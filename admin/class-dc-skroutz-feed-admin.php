@@ -1308,7 +1308,7 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Get the default file path for the feed.
 	 *
-	 * @return string The full path to the default feed directory.
+	 * @return string The full path to the default feed directory, with slash (/) at the end.
 	 */
 	public static function get_default_feed_filepath(): string {
 

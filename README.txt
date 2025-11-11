@@ -1,11 +1,11 @@
 === XML Feed for Skroutz & BestPrice for WooCommerce ===
 Contributors: dichagr, theogk
 Tags: skroutz, bestprice, xml, feed, marketplace
-Stable tag: 1.2.1
+Stable tag: 1.2.2
 Requires at least: 5.6
 Tested up to: 6.8.3
 WC requires at least: 6.2.0
-WC tested up to: 10.3
+WC tested up to: 10.3.4
 Requires PHP: 7.4
 License: GPL-2.0+
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
@@ -125,6 +125,12 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 4. Setup the plugin settings navigating through the left main menu: Digital Challenge > Skroutz/BestPrice XML
 
 == Changelog ==
+= 1.2.2 =
+*Release Date - 11 Nov 2025*
+* Improvement: Improve the calculation of MPN in edge cases of non-size variations.
+* Improvement: Improve the calculation of quantity in edge cases of variations with enabled parent-level stock management.
+* Improvement: Always create a zipped XML file. Previously, code customization was needed to enable the functionality.
+
 = 1.2.1 =
 *Release Date - 10 Oct 2025*
 * Fix: Fix a filter not firing when attribute inputs are empty in plugin settings.

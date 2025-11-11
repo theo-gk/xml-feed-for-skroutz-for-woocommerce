@@ -407,7 +407,7 @@ class Dicha_Skroutz_Feed_Creator {
 	 *
 	 * @return void
 	 */
-	public function create_feed_manual_mode() {
+	public function create_feed_manual_mode(): void {
 
 		$feed_generation_result = $this->create_feed();
 		$result_param_value     = $feed_generation_result ? 1 : 0;
@@ -588,7 +588,7 @@ class Dicha_Skroutz_Feed_Creator {
 		// To set stock for a single variation, you should enable manage stock and add stock quantity
 		$parent_manages_stock = $parent_product->managing_stock();
 		$parent_stock         = $parent_manages_stock ? max( $parent_product->get_stock_quantity(), 0 ) : false;
-		$group_quantity       = $parent_stock !== false ? $parent_stock : 0;
+		$group_quantity       = 0;
 
 		// Get parent weight - If it's empty, try to get weight if exists on any variation
 		$group_weight = $this->data_helper->skroutz_get_weight( $parent_product );
@@ -596,9 +596,21 @@ class Dicha_Skroutz_Feed_Creator {
 		// parent main product image
 		$parent_main_image = $this->data_helper->skroutz_get_main_image_url( $parent_product );
 
-		// if parent product has only one group (usually just size variations, without non-size attrs), then keep parent mpn for whole group
-		// if multiple groups exist, leave empty so that later gets filled with a variation's sku (avoid duplicate sku in different groups)
-		if ( $groups_count === 1 ) {
+		/**
+		 * Group MPN calculation notes.
+		 *
+		 * If the parent product has only one group with size variations only (without any non-size attrs), then set parent MPN as the group MPN.
+		 * This way, the parent node will have the parent MPN, and the size variations sub-nodes will have their own variation MPN.
+		 *
+		 * If multiple groups exist (when size and non-size variations exist), we skip setting a parent MPN at this point,
+		 * so that it gets filled later with the first variation's sku. This way, we avoid a duplicate MPN notice, because
+		 * we avoid using the same parent MPN in different groups/nodes.
+		 *
+		 * If only one group exists AND there are no size variations, then this product will have only one non-size variation,
+		 * so skip setting a group MPN, so that the group MPN will be the single variation's SKU.
+		 *
+		 */
+		if ( $has_size_variations && $groups_count === 1 ) {
 			$group_sku = $this->data_helper->skroutz_get_mpn( $parent_product );
 		}
 
@@ -633,7 +645,8 @@ class Dicha_Skroutz_Feed_Creator {
 			$variation_manages_stock = $variation->get_manage_stock();
 
 			// if variation not managing stock, but parent does, then variation quantity equals parent quantity
-			// in this rare edge case, the total parent stock will not match with the variations' stock sum, but it is  more correct in this way
+			// in this case, the variation stock will be added to the total group stock, which will make it greater than parent stock
+			// (not a big problem, but creates an inaccurate group stock because some variation stocks may be added multiple times)
 			if ( $parent_manages_stock && 'parent' === $variation_manages_stock ) {
 				$variation_quantity = $parent_stock;
 			}
@@ -663,10 +676,10 @@ class Dicha_Skroutz_Feed_Creator {
 					// continue foreach loop to next group variation
 					continue;
 				}
-				else {
-					$group_quantity += $variation_quantity;
-				}
 			}
+
+			// Add variation quantity to group quantity
+			$group_quantity += $variation_quantity;
 
 
 			if ( empty( $group_sku ) ) {
@@ -1212,11 +1225,10 @@ class Dicha_Skroutz_Feed_Creator {
 		}
 
 		// Zip XML
-		// todo always create zip
-		if ( apply_filters( 'dicha_skroutz_feed_zip_xml', false, $this->feed_type ) && class_exists( 'ZipArchive' ) ) {
+		if ( apply_filters( 'dicha_skroutz_feed_zip_xml', true, $this->feed_type ) && class_exists( 'ZipArchive' ) ) {
 
 			$zip = new ZipArchive();
-			$success_open = $zip->open( $filename_with_path . '.zip', ZipArchive::CREATE );
+			$success_open = $zip->open( $filename_with_path . '.zip', ZipArchive::CREATE | ZipArchive::OVERWRITE );
 
 			if ( $success_open === true ) {
 				$zip->addFile( $filename_with_path, $feed_filename );
