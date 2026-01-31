@@ -1,11 +1,11 @@
 === XML Feed for Skroutz & BestPrice for WooCommerce ===
 Contributors: dichagr, theogk
 Tags: skroutz, bestprice, xml, feed, marketplace
-Stable tag: 1.2.2
+Stable tag: 1.2.3
 Requires at least: 5.6
-Tested up to: 6.8.3
+Tested up to: 6.9.1
 WC requires at least: 6.2.0
-WC tested up to: 10.3.4
+WC tested up to: 10.5
 Requires PHP: 7.4
 License: GPL-2.0+
 License URI: http://www.gnu.org/licenses/gpl-2.0.txt
@@ -125,6 +125,11 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 4. Setup the plugin settings navigating through the left main menu: Digital Challenge > Skroutz/BestPrice XML
 
 == Changelog ==
+= 1.2.3 =
+*Release Date - 1 Feb 2026*
+* Improvement: Protection against illegal characters that may break an XML file.
+* Compatibility: Checked with the latest WordPress and WooCommerce versions.
+
 = 1.2.2 =
 *Release Date - 11 Nov 2025*
 * Improvement: Improve the calculation of MPN in edge cases of non-size variations.

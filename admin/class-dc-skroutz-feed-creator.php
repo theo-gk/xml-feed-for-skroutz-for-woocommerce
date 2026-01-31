@@ -1298,9 +1298,11 @@ class Dicha_Skroutz_Feed_Creator {
 				}
 			}
 			else {
+				// clean text from illegal characters that will break the XML
+				$value = $this->sanitize_xml_text( $value );
 
 				// don't print empty nodes
-				if ( $value === '' || $value === NULL ) continue;
+				if ( $value === '' ) continue;
 
 				if ( in_array( $node_name, $this->fields_in_cdata ) ) {
 					$xml_data->addChildCData( $node_name, (string) $value );
@@ -1310,6 +1312,27 @@ class Dicha_Skroutz_Feed_Creator {
 				}
 			}
 		}
+	}
+
+
+	/**
+	 * Remove characters that are not allowed in XML 1.0 documents.
+	 *
+	 * @param mixed $value
+	 *
+	 * @return string
+	 */
+	private function sanitize_xml_text( $value ): string {
+
+		if ( $value === null ) {
+			return '';
+		}
+
+		// Remove ASCII control characters that are illegal in XML 1.0
+		// Allowed controls in XML 1.0 are: \x09 (tab), \x0A (lf), \x0D (cr)
+		$value = preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', ' ', (string) $value );
+
+		return trim( $value );
 	}
 
 
