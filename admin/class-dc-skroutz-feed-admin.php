@@ -742,6 +742,9 @@ class Dicha_Skroutz_Feed_Admin {
 			if ( isset( $options['custom_taxonomies']['pwb-brand'] ) ) {
 				$custom_brand_options['pwb-brand'] = 'Perfect Brands for WooCommerce';
 			}
+			if ( isset( $options['custom_taxonomies']['yith_product_brand'] ) ) {
+				$custom_brand_options['yith_product_brand'] = 'YITH Brands Add-On';
+			}
 			if ( isset( $options['custom_taxonomies']['product_brand'] ) ) {
 				$custom_brand_options['woo__product_brand'] = 'WooCommerce Brands';
 			}
@@ -884,6 +887,9 @@ class Dicha_Skroutz_Feed_Admin {
 		if ( ! empty( $options['custom_taxonomies'] ) ) {
 			if ( isset( $options['custom_taxonomies']['pwb-brand'] ) ) {
 				$custom_taxonomy_options['pwb-brand'] = 'Perfect Brands for WooCommerce';
+			}
+			if ( isset( $options['custom_taxonomies']['yith_product_brand'] ) ) {
+				$custom_taxonomy_options['yith_product_brand'] = 'YITH Brands Add-On';
 			}
 			if ( isset( $options['custom_taxonomies']['product_brand'] ) ) {
 				$custom_taxonomy_options['woo__product_brand'] = 'WooCommerce Brands';

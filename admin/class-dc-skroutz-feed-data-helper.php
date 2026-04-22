@@ -112,6 +112,10 @@ class Dicha_Skroutz_Feed_Data_Helper {
 				// Support for native WooCommerce Brands
 				$terms_to_add = array_merge( $terms_to_add, [ 'woo__product_brand' => $this->get_wc_brands_native( $product ) ] );
 			}
+			if ( in_array( 'pa_yith_product_brand', $allowed_taxonomies_in_title ) ) {
+				// Support for YITH Brands Add-On
+				$terms_to_add = array_merge( $terms_to_add, [ 'yith_product_brand' => $this->get_yith_brands_terms( $product ) ] );
+			}
 			if ( in_array( 'pa_pwb-brand', $allowed_taxonomies_in_title ) ) {
 				// Support for Perfect Brands for WooCommerce
 				$terms_to_add = array_merge( $terms_to_add, [ 'pwb-brand' => $this->get_perfect_brands_terms( $product ) ] );
@@ -427,6 +431,10 @@ class Dicha_Skroutz_Feed_Data_Helper {
 					// Support for native WooCommerce Brands taxonomy
 					$manufacturer_name = implode( ', ', wp_list_pluck( $this->get_wc_brands_native( $product ), 'name' ) );
 				}
+				elseif ( 'pa_yith_product_brand' === $manufacturer_attribute ) {
+					// Support for YITH Brands Add-On
+					$manufacturer_name = implode( ', ', wp_list_pluck( $this->get_yith_brands_terms( $product ), 'name' ) );
+				}
 				elseif ( 'pa_pwb-brand' === $manufacturer_attribute ) {
 					// Support for Perfect Brands for WooCommerce
 					$manufacturer_name = implode( ', ', wp_list_pluck( $this->get_perfect_brands_terms( $product ), 'name' ) );
@@ -478,6 +486,30 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	private function get_perfect_brands_terms( WC_Product $product ): array {
 
 		$brands = get_the_terms( $product->get_id(), 'pwb-brand' );
+
+		if ( empty( $brands ) || is_wp_error( $brands ) ) {
+			return [];
+		}
+
+		return $brands;
+	}
+
+
+	/**
+	 * Retrieves the terms associated with the YITH Brands Add-On plugin 'yith_product_brand' taxonomy for a given product.
+	 *
+	 * @param WC_Product $product The WooCommerce product object.
+	 *
+	 * @return array A WP_Term[] array representing the brands associated with the product,
+	 *               or an empty array if no brands are found or there is an error.
+	 */
+	private function get_yith_brands_terms( WC_Product $product ): array {
+
+		if ( ! class_exists( 'YITH_WCBR', false ) ) {
+			return [];
+		}
+
+		$brands = get_the_terms( $product->get_id(), YITH_WCBR::$brands_taxonomy );
 
 		if ( empty( $brands ) || is_wp_error( $brands ) ) {
 			return [];
