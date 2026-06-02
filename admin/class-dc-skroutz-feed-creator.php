@@ -217,9 +217,9 @@ class Dicha_Skroutz_Feed_Creator {
 					$this->get_simple_product_data( $product )
 				);
 
-				$data_contain_no_errors = $this->detect_data_errors( $node_data );
-
 				$node_data = apply_filters( 'dicha_skroutz_feed_custom_node_data', $node_data, $product, [], $this->feed_type );
+
+				$data_contain_no_errors = $this->detect_data_errors( $node_data );
 
 				if ( $data_contain_no_errors ) {
 					$this->products_for_export[ $unique_id ] = $node_data;
@@ -383,10 +383,10 @@ class Dicha_Skroutz_Feed_Creator {
 							$this->get_variations_group_data( $product, $variations_group['group_variations'], $has_size_variations, $groups_skus_list, $groups_count ),
 						);
 
+						$node_data = apply_filters( 'dicha_skroutz_feed_custom_node_data', $node_data, $product, $variations_group, $this->feed_type );
+
 						// check if errors exist
 						$data_contain_no_errors = $this->detect_data_errors( $node_data );
-
-						$node_data = apply_filters( 'dicha_skroutz_feed_custom_node_data', $node_data, $product, $variations_group, $this->feed_type );
 
 						if ( $data_contain_no_errors ) {
 							$this->products_for_export[ $variations_group['unique_id'] ] = $node_data;
