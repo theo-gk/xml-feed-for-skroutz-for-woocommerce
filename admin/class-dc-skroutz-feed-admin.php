@@ -1550,14 +1550,18 @@ class Dicha_Skroutz_Feed_Admin {
 	 *
 	 * @return array
 	 */
-	public function register_new_exports_tab( array $product_data_tabs ): array {
+	public function register_export_feeds_tab( array $product_data_tabs ): array {
 
-		$product_data_tabs['dicha_export_feeds_settings'] = [
-			'label'  => __( 'Export Feeds', 'xml-feed-for-skroutz-for-woocommerce' ),
-			'target' => 'dicha_export_feeds_settings_product_data',
-			'class'    => [ 'hide_if_grouped', 'hide_if_external' ], // maybe add 'hide_if_virtual'
-			'priority' => 75, // after advanced tab (70)
-		];
+		// Shared tab across all DC feed plugins: register only if no other feed plugin did it already.
+		if ( ! isset( $product_data_tabs['dicha_export_feeds_settings'] ) ) {
+
+			$product_data_tabs['dicha_export_feeds_settings'] = [
+				'label'  => __( 'Export Feeds', 'xml-feed-for-skroutz-for-woocommerce' ),
+				'target' => 'dicha_export_feeds_settings_product_data',
+				'class'    => [ 'hide_if_grouped', 'hide_if_external' ], // maybe add 'hide_if_virtual'
+				'priority' => 75, // after advanced tab (70)
+			];
+		}
 
 		return $product_data_tabs;
 	}
@@ -1566,7 +1570,15 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Create Export Feeds settings tab content.
 	 */
-	public function print_exports_tab_content(): void {
+	public function render_export_feeds_panel(): void {
+
+		// Shared panel across all DC feed plugins: render the container only once.
+		if ( ! empty( $GLOBALS['dc_feeds_export_panel_rendered'] ) ) {
+			return;
+		}
+
+		$GLOBALS['dc_feeds_export_panel_rendered'] = true;
+
 		global $post;
 		?>
 		<div id='dicha_export_feeds_settings_product_data' class='panel woocommerce_options_panel'>
@@ -1583,6 +1595,7 @@ class Dicha_Skroutz_Feed_Admin {
 					'value'       => get_post_meta( $post->ID, 'dicha_skroutz_feed_custom_availability', true ),
 				] );
 
+				// Do not remove: All DC feed plugins inject their own fields in this hook
 				do_action( 'dicha_export_feeds_settings_tab_fields_inside' );
 
 				wp_nonce_field( 'dicha_skroutz_save_product_fields', 'dicha_skroutz_save_product_fields_nonce' );

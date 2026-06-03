@@ -129,8 +129,8 @@ class Dicha_Skroutz_Feed {
 
 
 		// Product tabs and custom product/variation fields
-		$this->loader->add_filter( 'woocommerce_product_data_tabs', $plugin_admin, 'register_new_exports_tab' );
-		$this->loader->add_filter( 'woocommerce_product_data_panels', $plugin_admin, 'print_exports_tab_content' );
+		$this->loader->add_filter( 'woocommerce_product_data_tabs', $plugin_admin, 'register_export_feeds_tab' );
+		$this->loader->add_filter( 'woocommerce_product_data_panels', $plugin_admin, 'render_export_feeds_panel', 1 ); // note: Smaller priority than other DC Feeds plugins
 		$this->loader->add_action( 'woocommerce_product_options_sku', $plugin_admin, 'add_ean_field_under_sku', 50 );
 		$this->loader->add_action( 'woocommerce_product_options_pricing', $plugin_admin, 'add_skroutz_price_field', 50 );
 		$this->loader->add_action( 'woocommerce_process_product_meta', $plugin_admin, 'save_product_custom_fields' );
