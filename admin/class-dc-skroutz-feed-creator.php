@@ -93,7 +93,7 @@ class Dicha_Skroutz_Feed_Creator {
 	/**
 	 * Constructor.
 	 *
-	 * @param string $feed_type
+	 * @param string $feed_type The feed type, empty for the default skroutz.
 	 */
 	public function __construct( string $feed_type = '' ) {
 
@@ -509,7 +509,7 @@ class Dicha_Skroutz_Feed_Creator {
 	/**
 	 * Builds node data for simple products.
 	 *
-	 * @param $product WC_Product_Simple
+	 * @param WC_Product_Simple $product The product.
 	 *
 	 * @return array
 	 */
@@ -539,7 +539,7 @@ class Dicha_Skroutz_Feed_Creator {
 	/**
 	 * Builds node data for variable products (Only parent-related data).
 	 *
-	 * @param $parent_product WC_Product_Variable
+	 * @param WC_Product_Variable $parent_product The parent variable product.
 	 *
 	 * @return array
 	 */
@@ -859,7 +859,8 @@ class Dicha_Skroutz_Feed_Creator {
 	/**
 	 * Checks if a "size" attribute exists.
 	 *
-	 * @param $variation_attributes array of variation attributes slugs and values
+	 * @param array $variation_attributes Variation attribute slugs and values.
+	 * @param array $size_var_atts_for_product Size attribute slugs of the product.
 	 *
 	 * @return bool True if a "size" attribute exists.
 	 */
@@ -871,7 +872,8 @@ class Dicha_Skroutz_Feed_Creator {
 	/**
 	 * Checks if any non "size" attribute exists.
 	 *
-	 * @param $variation_attributes array of variation attributes slugs and values
+	 * @param array $variation_attributes Variation attribute slugs and values.
+	 * @param array $size_var_atts_for_product Size attribute slugs of the product.
 	 *
 	 * @return bool True if any non "size" attribute exists.
 	 */
@@ -883,7 +885,7 @@ class Dicha_Skroutz_Feed_Creator {
 	/**
 	 * Checks if a "color" attribute exists.
 	 *
-	 * @param $variation_attributes array of variation attributes slugs and values
+	 * @param array $variation_attributes Variation attribute slugs and values.
 	 *
 	 * @return bool True if a "color" attribute exists.
 	 */
@@ -895,7 +897,7 @@ class Dicha_Skroutz_Feed_Creator {
 	/**
 	 * Adds the 'pa_' prefix to attributes slugs, only if missing.
 	 *
-	 * @param $atts_array string[] Attributes slugs.
+	 * @param string[] $atts_array Attributes slugs.
 	 *
 	 * @return string[]
 	 */
@@ -910,7 +912,7 @@ class Dicha_Skroutz_Feed_Creator {
 	/**
 	 * Detect if WP_Errors exist in node data and also adds the problematic node to the errors array.
 	 *
-	 * @param $node_data array The node data.
+	 * @param array $node_data The node data.
 	 *
 	 * @return bool True if no errors found. False otherwise.
 	 */
@@ -937,7 +939,7 @@ class Dicha_Skroutz_Feed_Creator {
 	/**
 	 * Prepares error data to be printed in log files.
 	 *
-	 * @param $error_data array Original error data containing WP_Errors.
+	 * @param array $error_data Original error data containing WP_Errors.
 	 *
 	 * @return array|false Error data ready for printing in log file, or false if no errors remain after removing unwanted errors.
 	 */
@@ -1259,9 +1261,9 @@ class Dicha_Skroutz_Feed_Creator {
 	 * Weight: Can be missing 100% *** can NOT be all empty *** can NOT be only one node, at least 2 even if one of them empty *** can be some filled, some missing, some empty
 	 *
 	 *
-	 * @param $data        array
-	 * @param $xml_data Dicha_SimpleXMLElement_Extension | SimpleXMLElement
-	 * @param $parent_node string
+	 * @param array $data The data to turn into XML nodes.
+	 * @param Dicha_SimpleXMLElement_Extension $xml_data The XML object the nodes are added to.
+	 * @param string $parent_node The name of the parent node.
 	 *
 	 * @return void
 	 */
@@ -1322,7 +1324,7 @@ class Dicha_Skroutz_Feed_Creator {
 	/**
 	 * Remove characters that are not allowed in XML 1.0 documents.
 	 *
-	 * @param mixed $value
+	 * @param mixed $value The raw text value.
 	 *
 	 * @return string
 	 */

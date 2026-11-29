@@ -342,7 +342,9 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Sanitizes our own settings.
 	 *
-	 * @param mixed $value The sanitized option value.
+	 * @param mixed $value The raw option value.
+	 *
+	 * @return mixed The sanitized option value.
 	 */
 	function sanitize_own_settings( $value ) {
 
@@ -471,7 +473,7 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Updates the scheduled cron actions for XML feed generation.
 	 *
-	 * @param array $new_cron_options
+	 * @param array $new_cron_options The new cron schedule options (hour and minute).
 	 *
 	 * @return void
 	 */
@@ -682,7 +684,7 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Prints the HTML for the cron schedule hour field in the settings.
 	 *
-	 * @param $current_cron_options array
+	 * @param array $current_cron_options The saved cron schedule options (hour 'h' and minute 'm').
 	 *
 	 * @return string
 	 */
@@ -713,7 +715,7 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Prints the HTML for the cron schedule minute field in the settings.
 	 *
-	 * @param $current_cron_options array
+	 * @param array $current_cron_options The saved cron schedule options (hour 'h' and minute 'm').
 	 *
 	 * @return string
 	 */
@@ -1218,11 +1220,11 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Adds recursively taxonomy terms to the hierarchical list.
 	 *
-	 * @param array          $taxonomy_terms_list
-	 * @param array|WP_Error $parent_terms
-	 * @param string         $taxonomy
-	 * @param int            $depth
-	 * @param string         $separator
+	 * @param array          $taxonomy_terms_list The hierarchical list being built (by reference).
+	 * @param array|WP_Error $parent_terms The terms of the current level.
+	 * @param string         $taxonomy The taxonomy slug.
+	 * @param int            $depth The current depth in the tree.
+	 * @param string         $separator The prefix repeated per depth level.
 	 */
 	function build_taxonomy_tree( array &$taxonomy_terms_list, $parent_terms, string $taxonomy, int $depth = 0, string $separator = '— ' ): void {
 
@@ -1253,9 +1255,9 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Returns an array with the availability options.
 	 *
-	 * @param $include_default bool If a default option is included in the beggining of the returned array.
-	 * @param $for_admin       bool If true, a localized version of the options is returned for display inside admin UI, depending on admin lanuguage.
-	 *                         If false, greek strings will be returned, ready for display in the XML.
+	 * @param bool $include_default If a default option is included in the beggining of the returned array.
+	 * @param bool $for_admin If true, a localized version of the options is returned for display inside admin UI, depending on admin lanuguage.
+	 *            If false, greek strings will be returned, ready for display in the XML.
 	 *
 	 * @return array
 	 */
@@ -1551,7 +1553,7 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Add a new product tab for Export Feeds settings.
 	 *
-	 * @param array $product_data_tabs
+	 * @param array $product_data_tabs The registered product data tabs.
 	 *
 	 * @return array
 	 */
@@ -1759,8 +1761,8 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Save skroutz fields in variations.
 	 *
-	 * @param int $variation_id
-	 * @param int $i
+	 * @param int $variation_id The variation ID.
+	 * @param int $i The index of the variation in the loop.
 	 */
 	function save_variation_skroutz_fields( int $variation_id, int $i ): void {
 
@@ -1969,7 +1971,7 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Save skroutz availability field for quick edit and bulk edit actions.
 	 *
-	 * @param int $post_id
+	 * @param int $post_id The product ID.
 	 */
 	function quick_and_bulk_edit_save_availability( int $post_id ): void {
 

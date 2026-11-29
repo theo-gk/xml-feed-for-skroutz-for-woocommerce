@@ -16,8 +16,8 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Initializes the helper class.
 	 *
-	 * @param $options   array The plugin options (user settings).
-	 * @param $feed_type string The feed type.
+	 * @param array $options The plugin options (user settings).
+	 * @param string $feed_type The feed type.
 	 */
 	public function __construct( array $options, string $feed_type ) {
 
@@ -35,7 +35,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Checks if a product should be excluded from XML.
 	 *
-	 * @param $product WC_Product
+	 * @param WC_Product $product The product.
 	 *
 	 * @return bool True to exclude.
 	 */
@@ -48,8 +48,8 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Checks if a variation should be excluded from XML.
 	 *
-	 * @param $variation WC_Product_Variation
-	 * @param $parent_product WC_Product_Variable
+	 * @param WC_Product_Variation $variation The product variation.
+	 * @param WC_Product_Variable $parent_product The parent variable product.
 	 *
 	 * @return bool True to exclude.
 	 */
@@ -64,9 +64,9 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Getter for product name.
 	 *
-	 * @param $product   WC_Product
-	 * @param $name_base string|NULL
-	 * @param $variation WC_Product_Variation|NULL
+	 * @param WC_Product $product The product.
+	 * @param string|null $name_base The base name to build the product name from.
+	 * @param WC_Product_Variation|null $variation The product variation.
 	 *
 	 * @return string
 	 */
@@ -160,8 +160,8 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Getter for product link.
 	 *
-	 * @param      $product            WC_Product
-	 * @param      $remove_size_params bool
+	 * @param WC_Product $product The product.
+	 * @param bool $remove_size_params Whether to remove the size attribute query args from the URL.
 	 *
 	 * @return string
 	 */
@@ -183,7 +183,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Getter for product main image URL.
 	 *
-	 * @param $product WC_Product
+	 * @param WC_Product $product The product.
 	 *
 	 * @return string|WP_Error
 	 */
@@ -203,7 +203,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Getter for product gallery images URLs.
 	 *
-	 * @param $product WC_Product
+	 * @param WC_Product $product The product.
 	 *
 	 * @return array
 	 */
@@ -225,7 +225,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Getter for product category tree.
 	 *
-	 * @param $product WC_Product
+	 * @param WC_Product $product The product.
 	 *
 	 * @return string|WP_Error
 	 */
@@ -305,7 +305,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Getter for product description.
 	 *
-	 * @param $product WC_Product
+	 * @param WC_Product $product The product.
 	 *
 	 * @return string
 	 */
@@ -321,7 +321,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Getter for product EAN code.
 	 *
-	 * @param $product WC_Product
+	 * @param WC_Product $product The product.
 	 *
 	 * @return string
 	 */
@@ -345,8 +345,8 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Getter for product MPN (SKU) code.
 	 *
-	 * @param $product WC_Product
-	 * @param $context string Options: 'view' or 'not_inherit_from_parent'.
+	 * @param WC_Product $product The product.
+	 * @param string $context Options: 'view' or 'not_inherit_from_parent'.
 	 *
 	 * @return string
 	 */
@@ -361,7 +361,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Getter for product price.
 	 *
-	 * @param $product WC_Product
+	 * @param WC_Product $product The product.
 	 *
 	 * @return string|WP_Error
 	 */
@@ -393,7 +393,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Getter for product VAT.
 	 *
-	 * @param $product WC_Product
+	 * @param WC_Product $product The product.
 	 *
 	 * @return float|string
 	 */
@@ -422,7 +422,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Getter for product manufacturer.
 	 *
-	 * @param $product WC_Product
+	 * @param WC_Product $product The product.
 	 *
 	 * @return string
 	 */
@@ -466,7 +466,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Retrieves the native WooCommerce product brands associated with a given product.
 	 *
-	 * @param WC_Product $product
+	 * @param WC_Product $product The product.
 	 *
 	 * @return array A WP_Term[] array with product brand term objects or an empty array if no brands are found or an error occurs.
 	 */
@@ -529,7 +529,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Getter for product weight.
 	 *
-	 * @param $product WC_Product
+	 * @param WC_Product $product The product.
 	 *
 	 * @return float|int|string
 	 */
@@ -547,7 +547,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Getter for product weight.
 	 *
-	 * @param $product WC_Product
+	 * @param WC_Product $product The product.
 	 *
 	 * @return float|int|string
 	 */
@@ -572,7 +572,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Getter for product quantity.
 	 *
-	 * @param $product WC_Product
+	 * @param WC_Product $product The product.
 	 *
 	 * @return int|WP_Error
 	 */
@@ -612,7 +612,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Getter for product color.
 	 *
-	 * @param $product WC_Product
+	 * @param WC_Product $product The product.
 	 *
 	 * @return string
 	 */
@@ -674,7 +674,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Getter for product size.
 	 *
-	 * @param $product WC_Product
+	 * @param WC_Product $product The product.
 	 *
 	 * @return string
 	 */
@@ -743,7 +743,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Getter for product availability.
 	 *
-	 * @param $product WC_Product
+	 * @param WC_Product $product The product.
 	 *
 	 * @return string|WP_Error
 	 */
@@ -777,7 +777,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	/**
 	 * Get availability display text based on availability value.
 	 *
-	 * @param $availability_value string
+	 * @param string $availability_value The availability value.
 	 *
 	 * @return string|WP_Error
 	 */

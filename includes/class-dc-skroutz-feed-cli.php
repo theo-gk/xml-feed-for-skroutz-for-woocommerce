@@ -17,8 +17,8 @@ class Dicha_Skroutz_Feed_WP_Cli {
 	 *
 	 *     wp dicha-skroutz-xml generate --type=skroutz
 	 *
-	 * @param array $args
-	 * @param array $flags
+	 * @param array $args The positional command arguments.
+	 * @param array $flags The command flags (--type).
 	 */
 	public function generate( array $args, array $flags ) {
 

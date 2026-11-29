@@ -24,7 +24,7 @@ class Dicha_SimpleXMLElement_Extension extends SimpleXMLElement {
 
     /**
      * Add SimpleXMLElement code into a SimpleXMLElement
-     * @param SimpleXMLElement $append
+     * @param SimpleXMLElement $append The element to append.
      */
     public function appendXML( $append ) {
         if ( $append ) {
