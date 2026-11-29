@@ -1,0 +1,22 @@
+name: Release plugin
+
+on:
+    workflow_dispatch:
+        inputs:
+            version:
+                description: 'Version to release (must match the Version: header, e.g. 5.12.0).'
+                required: true
+                type: string
+
+run-name: Release ${{ github.event.repository.name }} v${{ inputs.version }}
+
+jobs:
+    call-release:
+        # Lets the shared workflow create the tag + GitHub Release.
+        permissions:
+            contents: write
+        uses: Digital-Challenge/dc-plugin-release-workflows/.github/workflows/release.yml@main
+        with:
+            version: ${{ inputs.version }}
+            upload_to_update_server: false
+        secrets: inherit
