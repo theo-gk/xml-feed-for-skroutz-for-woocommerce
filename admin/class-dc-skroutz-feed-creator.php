@@ -13,6 +13,20 @@ class Dicha_Skroutz_Feed_Creator {
 	private bool $blocked_by_lock = false;
 
 	/**
+	 * The lock of the running generation.
+	 *
+	 * @var Dicha_Skroutz_Feed_Generation_Lock|null
+	 */
+	private ?Dicha_Skroutz_Feed_Generation_Lock $lock = null;
+
+	/**
+	 * If the running generation lost its lock (another run took it over).
+	 *
+	 * @var bool
+	 */
+	private bool $lock_lost = false;
+
+	/**
 	 * The plugin options (user settings).
 	 * @var array $options
 	 */
@@ -117,7 +131,9 @@ class Dicha_Skroutz_Feed_Creator {
 
 		$this->blocked_by_lock = false;
 
-		$lock = new Dicha_Skroutz_Feed_Generation_Lock( $this->feed_type );
+		$this->lock_lost = false;
+		$this->lock      = new Dicha_Skroutz_Feed_Generation_Lock( $this->feed_type );
+		$lock            = $this->lock;
 
 		if ( ! $lock->acquire() ) {
 			$this->blocked_by_lock = true;
@@ -142,6 +158,26 @@ class Dicha_Skroutz_Feed_Creator {
 	public function was_blocked_by_lock(): bool {
 
 		return $this->blocked_by_lock;
+	}
+
+
+	/**
+	 * Refreshes the lock of this run (throttled inside the lock). If the lock was lost, logs a warning and flags the run to stop.
+	 *
+	 * @return void
+	 */
+	private function heartbeat(): void {
+
+		if ( $this->lock_lost || null === $this->lock || $this->lock->refresh() ) return;
+
+		$this->lock_lost = true;
+
+		if ( 'disabled' === get_option( 'dicha_skroutz_feed_log_level', 'minimal' ) ) return;
+
+		wc_get_logger()->warning(
+			sprintf( 'XML generation stopped for feed type %s: the generation lock was lost to another run.', $this->feed_type ),
+			[ 'source' => DICHA_SKROUTZ_FEED_SLUG ]
+		);
 	}
 
 
@@ -187,6 +223,12 @@ class Dicha_Skroutz_Feed_Creator {
 
 		// Add compatibility with RightPress - Pricepep - WooCommerce Dynamic Pricing, Discounts & Fees
 		remove_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
+
+		$this->heartbeat();
+
+		if ( $this->lock_lost ) {
+			return false;
+		}
 
 		// Create XML and save
 		$this->saveXML();
@@ -241,6 +283,12 @@ class Dicha_Skroutz_Feed_Creator {
 				$product_counter = 0;
 
 				$this->maybe_flush_runtime_cache();
+
+				$this->heartbeat();
+
+				if ( $this->lock_lost ) {
+					return;
+				}
 			}
 
 			// if ( $product_id != 1186 ) continue; // Skroutz variable with Size + Color

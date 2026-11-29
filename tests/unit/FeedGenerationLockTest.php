@@ -118,4 +118,79 @@ class FeedGenerationLockTest extends Dicha_Skroutz_Feed_Test_Case {
 			( new Dicha_Skroutz_Feed_Generation_Lock( 'bestprice' ) )->get_option_name()
 		);
 	}
+
+	/**
+	 * Takes a lock on the mocked database (the INSERT adds a row) and makes its last heartbeat old enough for a new one.
+	 */
+	private function take_lock(): Dicha_Skroutz_Feed_Generation_Lock {
+
+		$this->wpdb->shouldReceive( 'query' )->with( Mockery::pattern( '/^INSERT IGNORE/' ) )->andReturn( 1 );
+
+		$lock = new Dicha_Skroutz_Feed_Generation_Lock( 'skroutz' );
+		$lock->acquire();
+
+		$beat = new ReflectionProperty( $lock, 'last_beat' );
+		$beat->setAccessible( true );
+		$beat->setValue( $lock, 0 );
+
+		return $lock;
+	}
+
+	/**
+	 * regression: the heartbeat writes a new token with the current time and the release then deletes that new token.
+	 */
+	public function test_heartbeat_updates_the_token(): void {
+
+		$lock = $this->take_lock();
+
+		$this->wpdb->shouldReceive( 'query' )->once()->with( Mockery::pattern( '/^UPDATE.*\|\d+:abc\|[a-z_]+skroutz\|\d+:abc$/' ) )->andReturn( 1 );
+		$this->wpdb->shouldReceive( 'query' )->once()->with( Mockery::pattern( '/^DELETE/' ) )->andReturn( 1 );
+
+		$this->assertTrue( $lock->refresh() );
+		// throttled: no second write within 30 seconds
+		$this->assertTrue( $lock->refresh() );
+		$lock->release();
+	}
+
+	/**
+	 * regression: a run that lost its lock stops (no final files) and never deletes the lock of the new owner.
+	 */
+	public function test_lost_lock_stops_the_run(): void {
+
+		$lock = $this->take_lock();
+
+		$this->wpdb->shouldReceive( 'query' )->once()->with( Mockery::pattern( '/^UPDATE/' ) )->andReturn( 0 );
+		$this->wpdb->shouldReceive( 'query' )->with( Mockery::pattern( '/^DELETE/' ) )->never();
+		Functions\when( 'get_option' )->justReturn( 'disabled' );
+
+		$creator = new Dicha_Skroutz_Feed_Creator( 'skroutz' );
+		foreach ( [ 'lock' => $lock ] as $name => $value ) {
+			$property = new ReflectionProperty( $creator, $name );
+			$property->setAccessible( true );
+			$property->setValue( $creator, $value );
+		}
+
+		$heartbeat = new ReflectionMethod( $creator, 'heartbeat' );
+		$heartbeat->setAccessible( true );
+		$heartbeat->invoke( $creator );
+
+		$lost = new ReflectionProperty( $creator, 'lock_lost' );
+		$lost->setAccessible( true );
+		$this->assertTrue( $lost->getValue( $creator ) );
+
+		$lock->release();
+	}
+
+	/**
+	 * regression: a lock without heartbeat is stale after 10 minutes, not before.
+	 */
+	public function test_lock_is_stale_after_ten_minutes(): void {
+
+		$this->assertSame( 600, Dicha_Skroutz_Feed_Generation_Lock::STALE_AFTER );
+
+		$this->wpdb->shouldReceive( 'query' )->with( Mockery::pattern( '/^INSERT IGNORE/' ) )->andReturn( 0 );
+		$this->wpdb->shouldReceive( 'get_var' )->andReturn( (string) ( time() - 500 ) );
+
+		$this->assertFalse( ( new Dicha_Skroutz_Feed_Generation_Lock( 'skroutz' ) )->acquire() );
+	}
 }

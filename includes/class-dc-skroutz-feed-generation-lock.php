@@ -14,9 +14,14 @@ class Dicha_Skroutz_Feed_Generation_Lock {
 	public const OPTION_PREFIX = 'dicha_skroutz_feed_generation_lock_';
 
 	/**
-	 * Seconds after which a lock counts as stale (a crashed run).
+	 * Seconds without a heartbeat after which a lock counts as stale (a crashed run).
 	 */
-	public const STALE_AFTER = 1800;
+	public const STALE_AFTER = 600;
+
+	/**
+	 * Minimum seconds between two heartbeat writes.
+	 */
+	public const HEARTBEAT_EVERY = 30;
 
 	/**
 	 * The name of the lock option of this feed type.
@@ -31,6 +36,13 @@ class Dicha_Skroutz_Feed_Generation_Lock {
 	 * @var string
 	 */
 	private string $token = '';
+
+	/**
+	 * When the lock was last written by this run.
+	 *
+	 * @var int
+	 */
+	private int $last_beat = 0;
 
 
 	/**
@@ -101,6 +113,46 @@ class Dicha_Skroutz_Feed_Generation_Lock {
 
 
 	/**
+	 * Heartbeat: refreshes the timestamp of the lock this run holds, so a long run is not taken over as stale.
+	 *
+	 * Writes at most once per HEARTBEAT_EVERY seconds.
+	 *
+	 * @return bool False if this run lost the lock (it was taken over), true otherwise.
+	 */
+	public function refresh(): bool {
+
+		global $wpdb;
+
+		if ( '' === $this->token ) return false;
+
+		if ( ( time() - $this->last_beat ) < self::HEARTBEAT_EVERY ) return true;
+
+		$new_token = time() . ':' . wp_generate_password( 12, false );
+
+		$updated = $wpdb->query(
+			$wpdb->prepare(
+				"UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s",
+				$new_token,
+				$this->option_name,
+				$this->token
+			)
+		);
+
+		$this->flush_cache();
+
+		if ( 1 !== $updated ) {
+			$this->token = '';
+			return false;
+		}
+
+		$this->token     = $new_token;
+		$this->last_beat = time();
+
+		return true;
+	}
+
+
+	/**
 	 * Releases the lock, only if this run holds it.
 	 *
 	 * @return void
@@ -133,7 +185,8 @@ class Dicha_Skroutz_Feed_Generation_Lock {
 	 */
 	private function took( string $token ): bool {
 
-		$this->token = $token;
+		$this->token     = $token;
+		$this->last_beat = time();
 		$this->flush_cache();
 
 		return true;
