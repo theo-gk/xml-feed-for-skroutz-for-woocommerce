@@ -36,6 +36,12 @@ each section.
 - **Greek outside i18n functions** (17 lines: Skroutz availability values, `WP_Error` messages
   compared in `detect_data_errors()`) is feed output or logic, not part of DCP-017. Changing it is a
   behaviour change that needs its own spec.
+- **Release (Theo, 2026-11-30).** The plugin is released to wordpress.org over SVN by hand. The
+  shared DC release workflow is not used (DCP-006 skipped). `.github/workflows/release.yml` only
+  makes the GitHub side: it checks that the `Version:` header, the version constant, `Stable tag`
+  and a `= x.y.z =` changelog entry agree, builds the zip from `.distignore`, creates the tag
+  `x.y.z` (no `v`, as the wordpress.org SVN tags) and the GitHub Release with the changelog entry as
+  notes and the zip attached. Run by a human only.
 - **PHPStan** also scans `woocommerce-packages-stubs.php` (Action Scheduler functions), which the
   dc-dev-team template does not list. Without it every `as_*()` call is a false "function not found".
 
@@ -51,7 +57,7 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 | DCP-003 | pending | 2026-11-30 | | Old version: mostly house style already (tabs, `[]`), but `admin/mod_simplexml.php` is space-indented, 9 single-line `if ( ... ) return;`, `else if` at `admin/class-dc-skroutz-feed-admin.php:2076`; 173 errors / 54 warnings of `.phpcs.xml.dist`, 101 fixable by phpcbf. Theo chose "now": own PR with DCP-015 right after the adopt PR. |
 | DCP-004 | pending | 2026-11-30 | | Old version: key order right, but `Plugin Name` without "by Digital Challenge" (`xml-feed-for-skroutz-for-woocommerce.php:12`), `Plugin URI` on GitHub, `Author URI` not `/plugins`, README.txt without the DC header lines. `Stable tag` stays (wordpress.org, no `dc-update/`). |
 | DCP-005 | pending | 2026-11-30 | | Old version: `declare_compatibility_with_wc_features()` in the admin class (`admin/class-dc-skroutz-feed-admin.php:2043`), hooked at `includes/class-dc-skroutz-feed.php:128`, no explicit true/false per feature, uses `DICHA_SKROUTZ_FEED_FILE`. |
-| DCP-006 | applied | 2026-11-30 | chore/dc-dev-team-adopt | With `upload_to_update_server: false` (wordpress.org plugin). |
+| DCP-006 | skipped | 2026-11-30 | #1 | Theo: releases go to wordpress.org over SVN, by hand; the shared workflow is not needed. `.github/workflows/release.yml` is a GitHub-only release instead (checks the versions, tag, GitHub Release with the changelog and the zip). Re-open only if the plugin moves to the dicha.gr update server. |
 | DCP-007 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `.distignore` before; no plugin-specific lines needed. |
 | DCP-008 | applied | 2026-11-30 | chore/dc-dev-team-adopt | |
 | DCP-009 | pending | 2026-11-30 | | Old version: `load_plugin_textdomain` on `plugins_loaded` (`includes/class-dc-skroutz-feed.php:101`). |
