@@ -17,9 +17,9 @@
  * Version:               1.2.4
  * Text Domain:           xml-feed-for-skroutz-for-woocommerce
  * Domain Path:           /languages
- * Requires at least:     5.6
+ * Requires at least:     6.0
  * Tested up to:          7.0
- * WC requires at least:  6.2.0
+ * WC requires at least:  6.5.0
  * WC tested up to:       10.7
  * Requires PHP:          7.4
  * Requires Plugins:      woocommerce

@@ -3,9 +3,9 @@ Contributors: dichagr, theogk
 Tags: skroutz, bestprice, xml, feed, marketplace
 Version: 1.2.4
 Stable tag: 1.2.4
-Requires at least: 5.6
+Requires at least: 6.0
 Tested up to: 7.0
-WC requires at least: 6.2.0
+WC requires at least: 6.5.0
 WC tested up to: 10.7
 Requires PHP: 7.4
 License: GPL-2.0+
@@ -57,8 +57,8 @@ This plugin will help you to easily pass the strict and challenging Skroutz XML 
 
 = Minimum Requirements =
 
-* WooCommerce 6.2.0 or later
-* WordPress 5.6 or later
+* WooCommerce 6.5.0 or later
+* WordPress 6.0 or later
 * Minimum server PHP memory limit: 256MB (Recommended: 512MB)
 
 == Screenshots ==
@@ -113,7 +113,7 @@ Please read the [documentation for developers](https://doc.clickup.com/2582906/p
 Yes, you can enable the XML monitor and enter your email in the appropriate field in plugin settings and you will get notified if the XML has not updated for over 4 hours (also customizable).
 
  = What are the system requirements for using this plugin? =
-The plugin requires WooCommerce 6.2.0 or later and WordPress 5.6 or later.
+The plugin requires WooCommerce 6.5.0 or later and WordPress 6.0 or later.
 The recommended available PHP memory for optimal performance is 512MB-1024MB+.
 It is optimized to run on servers with low resources and the minimum PHP memory officially required is 256MB, but it can run with even lower memory for small-sized eshops.
 

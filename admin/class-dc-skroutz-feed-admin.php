@@ -50,7 +50,7 @@ class Dicha_Skroutz_Feed_Admin {
 
 		$this->plugin_name = $plugin_name;
 		$this->version     = $version;
-		$this->woo_version = defined( 'WC_VERSION' ) ? WC_VERSION : '6.2.0';
+		$this->woo_version = defined( 'WC_VERSION' ) ? WC_VERSION : '6.5.0';
 	}
 
 

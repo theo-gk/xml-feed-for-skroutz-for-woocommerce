@@ -49,8 +49,7 @@ Code and its spec flow.
   `dicha_skroutz_feed_change_log` (DCP-019, pending too).
 - Source strings in English (one Greek source string left, DCP-017 pending), translations in
   `languages/`; the repo has only the `.pot` today
-- Minimum versions declared today: PHP 7.4, WordPress 5.6, WooCommerce 6.2.0. DCP-011 (pending)
-  raises them to the DC minimums, WordPress 6.0 and WooCommerce 6.5.0
+- Minimum versions: PHP 7.4, WordPress 6.0, WooCommerce 6.5.0 (the DC minimums, DCP-011)
 - Default branch: `main`. Humans merge, except small fixes that pass the dc-dev-team
   merge gate. Releases only via the GitHub Action "Release plugin", run by a human.
 
