@@ -55,20 +55,20 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 | DCP-001 | not-applicable | 2026-11-30 | | No license key: free plugin distributed through wordpress.org. |
 | DCP-002 | already-present | 2026-11-30 | | `.editorconfig` byte-identical to the canonical one (`cmp` clean). |
 | DCP-003 | pending | 2026-11-30 | | Old version: mostly house style already (tabs, `[]`), but `admin/mod_simplexml.php` is space-indented, 9 single-line `if ( ... ) return;`, `else if` at `admin/class-dc-skroutz-feed-admin.php:2076`; 173 errors / 54 warnings of `.phpcs.xml.dist`, 101 fixable by phpcbf. Theo chose "now": own PR with DCP-015 right after the adopt PR. |
-| DCP-004 | pending | 2026-11-30 | | Old version: key order right, but `Plugin Name` without "by Digital Challenge" (`xml-feed-for-skroutz-for-woocommerce.php:12`), `Plugin URI` on GitHub, `Author URI` not `/plugins`, README.txt without the DC header lines. `Stable tag` stays (wordpress.org, no `dc-update/`). |
+| DCP-004 | applied | 2026-11-30 | #1 | Plugin Name, README name line, Contributors and Stable tag kept (wordpress.org listing); Plugin URI is the wordpress.org page; header order, Author URI and README `Version` line done. |
 | DCP-005 | pending | 2026-11-30 | | Old version: `declare_compatibility_with_wc_features()` in the admin class (`admin/class-dc-skroutz-feed-admin.php:2043`), hooked at `includes/class-dc-skroutz-feed.php:128`, no explicit true/false per feature, uses `DICHA_SKROUTZ_FEED_FILE`. |
 | DCP-006 | skipped | 2026-11-30 | #1 | Theo: releases go to wordpress.org over SVN, by hand; the shared workflow is not needed. `.github/workflows/release.yml` is a GitHub-only release instead (checks the versions, tag, GitHub Release with the changelog and the zip). Re-open only if the plugin moves to the dicha.gr update server. |
 | DCP-007 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `.distignore` before; no plugin-specific lines needed. |
 | DCP-008 | applied | 2026-11-30 | chore/dc-dev-team-adopt | |
-| DCP-009 | pending | 2026-11-30 | | Old version: `load_plugin_textdomain` on `plugins_loaded` (`includes/class-dc-skroutz-feed.php:101`). |
+| DCP-009 | applied | 2026-11-30 | #1 | `load_plugin_textdomain` hooked on `init`; no string is translated before `init`. |
 | DCP-010 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No runtime `vendor/` and no root `composer.json` before; root `composer.json` has only `php`, no root `composer.lock`. |
-| DCP-011 | pending | 2026-11-30 | | Old version: WordPress 5.6 and WooCommerce 6.2.0 (main file header, README.txt, WC fallback at `admin/class-dc-skroutz-feed-admin.php:53`); PHP 7.4 already right. Gates use 5.6 until then. |
+| DCP-011 | applied | 2026-11-30 | #1 | WordPress 6.0, WooCommerce 6.5.0 in header, README.txt, WC fallback, `.phpcs.xml.dist`, AGENTS.md; PHP 7.4 kept. |
 | DCP-012 | pending | 2026-11-30 | | Old version: all `define()` (`xml-feed-for-skroutz-for-woocommerce.php:38-42`), `_FILE` instead of `_PLUGIN_FILE`, `_PLUGIN_DIR_URL` instead of `_PLUGIN_URL`, no `_PLUGIN_DIR`, `_BASE_FILE` not from `plugin_basename()`, `defined()` checks at `includes/class-dc-skroutz-feed.php:42-43`. `tests/bootstrap.php` and `tools/phpstan-bootstrap.php` use today's names and change with it. |
 | DCP-013 | not-applicable | 2026-11-30 | | Updates from wordpress.org, not from dicha.gr. |
-| DCP-014 | pending | 2026-11-30 | | Old version: no `get_assets_version()`, the version logic is copied in `enqueue_styles` and `enqueue_scripts` (`admin/class-dc-skroutz-feed-admin.php:2063`, `:2092`); `defer` and selectWoo from WooCommerce already right. |
+| DCP-014 | applied | 2026-11-30 | #1 | `Dicha_Skroutz_Feed::get_assets_version()` used by both enqueue methods; `defer` and selectWoo kept. |
 | DCP-015 | pending | 2026-11-30 | | Old version: every method has a docblock, about 67 without `@return`. With DCP-003 (Theo chose "now"). |
 | DCP-016 | pending | 2026-11-30 | | Old version: menu, tab and settings inside the admin class, custom `admin_post_save_settings` handler (`includes/class-dc-skroutz-feed.php:123`), untranslated tab labels, no `settings_errors()`. Together with the admin class split (above). |
-| DCP-017 | pending | 2026-11-30 | | Old version: 1 Greek source string, `admin/class-dc-skroutz-feed-admin.php:140`. Greek feed output is out of scope (above). |
+| DCP-017 | applied | 2026-11-30 | #1 | Greek link text now English; no `-el.po` in the repo (translations from wordpress.org), so the Greek is not moved; `.pot` updated by hand. |
 | DCP-018 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `CLAUDE.md` or `.junie/` in the repo before. |
 | DCP-019 | pending | 2026-11-30 | | Absent: no change log of settings. |
 | DCP-020 | pending | 2026-11-30 | | Absent: no AI access level, no abilities. Needs DCP-019. |
