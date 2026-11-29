@@ -78,6 +78,7 @@ class Dicha_Skroutz_Feed {
 		 * The class responsible for defining all actions that occur in the admin area.
 		 */
 		require_once plugin_dir_path( __DIR__ ) . 'admin/class-dc-skroutz-feed-admin.php';
+		require_once plugin_dir_path( __DIR__ ) . 'includes/class-dc-skroutz-feed-generation-lock.php';
 		require_once plugin_dir_path( __DIR__ ) . 'admin/class-dc-skroutz-feed-creator.php';
 
 		/**

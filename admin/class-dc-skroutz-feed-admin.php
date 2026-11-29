@@ -389,6 +389,7 @@ class Dicha_Skroutz_Feed_Admin {
 					       value="<?php echo esc_html( $last_run ? __( 'Update XML feed', 'xml-feed-for-skroutz-for-woocommerce' ) : __( 'Create XML feed', 'xml-feed-for-skroutz-for-woocommerce' ) ); ?>">
 				</p>
 				<input type="hidden" name="action" value="dicha_skroutz_feed_create_feed">
+				<?php wp_nonce_field( 'dicha_skroutz_feed_create_feed' ); ?>
 			</form>
 			<div class="dicha-skroutz-feed-documentation-wrapper">
 				<h2><?php esc_html_e( 'Setup Guide & Documentation', 'xml-feed-for-skroutz-for-woocommerce' ); ?></h2>
@@ -465,7 +466,7 @@ class Dicha_Skroutz_Feed_Admin {
 		$this->maybe_set_monitor_cron( wc_string_to_bool( wc_clean( wp_unslash( $_POST['dicha_skroutz_feed_monitor_enabled'] ?? '' ) ) ) );
 
 		// redirect with success update notice
-		wp_redirect( admin_url( 'admin.php?page=' . DICHA_SKROUTZ_FEED_SLUG . '&updated=1' ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . DICHA_SKROUTZ_FEED_SLUG . '&updated=1' ) );
 		exit;
 	}
 
@@ -540,6 +541,10 @@ class Dicha_Skroutz_Feed_Admin {
 						<a href="<?php echo esc_url( $this->get_default_xml_file_url() ); ?>"
 						   target="_blank"><?php esc_html_e( 'View XML', 'xml-feed-for-skroutz-for-woocommerce' ); ?></a>
 					</p>
+				</div>
+			<?php elseif ( '2' === $_GET['feed_success'] ) : ?>
+				<div class="notice notice-warning">
+					<p><?php esc_html_e( 'A feed generation is already running. Please try again in a few minutes.', 'xml-feed-for-skroutz-for-woocommerce' ); ?></p>
 				</div>
 			<?php else : ?>
 				<div class="notice notice-error">
@@ -1128,7 +1133,7 @@ class Dicha_Skroutz_Feed_Admin {
 			<?php esc_html_e( 'Enable a monitor to alert you if the XML generation fails. An email will be sent to the email address below.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 		</label>
 		<p class="desc">
-			<?php printf( esc_html__( 'The alert is sent if the XML has not been updated for more than %s hours.', 'xml-feed-for-skroutz-for-woocommerce' ), $max_hours_allowed ); ?>
+			<?php printf( esc_html__( 'The alert is sent if the XML has not been updated for more than %s hours.', 'xml-feed-for-skroutz-for-woocommerce' ), esc_html( $max_hours_allowed ) ); ?>
 			<?php esc_html_e( 'To change this limit, check out the documentation for developers.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 		</p>
 		<?php
@@ -1249,6 +1254,22 @@ class Dicha_Skroutz_Feed_Admin {
 				}
 			}
 		}
+	}
+
+
+	/**
+	 * Tells if a value is one of the availability options keys.
+	 *
+	 * @param mixed $value The value to check.
+	 *
+	 * @return bool
+	 */
+	private static function is_valid_availability( $value ): bool {
+
+		// array keys like '1' are integers in PHP, so compare as strings
+		$allowed_keys = array_map( 'strval', array_keys( self::skroutz_get_availability_options() ) );
+
+		return is_string( $value ) && in_array( $value, $allowed_keys, true );
 	}
 
 
@@ -1685,7 +1706,10 @@ class Dicha_Skroutz_Feed_Admin {
 		$dicha_skroutz_feed_custom_availability = wc_clean( wp_unslash( $_POST['dicha_skroutz_feed_custom_availability'] ?? '' ) );
 
 		if ( ! empty( $dicha_skroutz_feed_custom_availability ) ) {
-			update_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', $dicha_skroutz_feed_custom_availability );
+			// an unknown value is not saved
+			if ( self::is_valid_availability( $dicha_skroutz_feed_custom_availability ) ) {
+				update_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', $dicha_skroutz_feed_custom_availability );
+			}
 		}
 		else {
 			delete_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability' );
@@ -1789,7 +1813,10 @@ class Dicha_Skroutz_Feed_Admin {
 		$custom_availability = wc_clean( wp_unslash( $_POST['variable_dicha_skroutz_feed_custom_availability'][ $i ] ?? '' ) );
 
 		if ( ! empty( $custom_availability ) ) {
-			update_post_meta( $variation_id, 'dicha_skroutz_feed_custom_availability', $custom_availability );
+			// an unknown value is not saved
+			if ( self::is_valid_availability( $custom_availability ) ) {
+				update_post_meta( $variation_id, 'dicha_skroutz_feed_custom_availability', $custom_availability );
+			}
 		}
 		else {
 			delete_post_meta( $variation_id, 'dicha_skroutz_feed_custom_availability' );
@@ -1982,7 +2009,13 @@ class Dicha_Skroutz_Feed_Admin {
 		if ( isset( $_REQUEST['_inline_edit'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['_inline_edit'] ) ), 'inlineeditnonce' ) ) {
 
 			if ( isset( $_REQUEST['dicha_skroutz_feed_custom_availability'] ) ) {
-				update_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', sanitize_text_field( wp_unslash( $_REQUEST['dicha_skroutz_feed_custom_availability'] ) ) );
+
+				$quick_edit_availability = sanitize_text_field( wp_unslash( $_REQUEST['dicha_skroutz_feed_custom_availability'] ) );
+
+				// empty is the "Default availability" option, an unknown value is not saved
+				if ( '' === $quick_edit_availability || self::is_valid_availability( $quick_edit_availability ) ) {
+					update_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', $quick_edit_availability );
+				}
 			}
 		}
 		// if bulk edit save
@@ -1994,7 +2027,13 @@ class Dicha_Skroutz_Feed_Admin {
 					delete_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability' );
 				}
 				elseif ( ! empty( $_REQUEST['change_dicha_skroutz_feed_custom_availability'] ) ) { // empty value means "No change" was selected
-					update_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', sanitize_text_field( wp_unslash( $_REQUEST['change_dicha_skroutz_feed_custom_availability'] ) ) );
+
+					$bulk_edit_availability = sanitize_text_field( wp_unslash( $_REQUEST['change_dicha_skroutz_feed_custom_availability'] ) );
+
+					// an unknown value is not saved
+					if ( self::is_valid_availability( $bulk_edit_availability ) ) {
+						update_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', $bulk_edit_availability );
+					}
 				}
 			}
 		}

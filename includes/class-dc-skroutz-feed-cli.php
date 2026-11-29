@@ -5,6 +5,13 @@ if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) return;
 class Dicha_Skroutz_Feed_WP_Cli {
 
 	/**
+	 * If the last generation was refused because another one is running.
+	 *
+	 * @var bool
+	 */
+	private bool $blocked_by_lock = false;
+
+	/**
 	 * CLI command to generate the Skroutz XML file.
 	 *
 	 * ## OPTIONS
@@ -30,7 +37,7 @@ class Dicha_Skroutz_Feed_WP_Cli {
 			WP_CLI::success( "XML file generated successfully for '$feed_type'." );
 		}
 		else {
-			WP_CLI::error( 'Failed to generate XML file.' );
+			WP_CLI::error( $this->blocked_by_lock ? 'A feed generation is already running. Please try again in a few minutes.' : 'Failed to generate XML file.' );
 		}
 	}
 
@@ -46,7 +53,11 @@ class Dicha_Skroutz_Feed_WP_Cli {
 
 		$xml_creator = new Dicha_Skroutz_Feed_Creator( $feed_type );
 
-		return $xml_creator->create_feed();
+		$result = $xml_creator->create_feed();
+
+		$this->blocked_by_lock = $xml_creator->was_blocked_by_lock();
+
+		return $result;
 	}
 }
 

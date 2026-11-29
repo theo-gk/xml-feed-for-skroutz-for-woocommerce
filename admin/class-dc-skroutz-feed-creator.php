@@ -6,6 +6,13 @@
 class Dicha_Skroutz_Feed_Creator {
 
 	/**
+	 * If the last create_feed() call was refused because another generation is running.
+	 *
+	 * @var bool
+	 */
+	private bool $blocked_by_lock = false;
+
+	/**
 	 * The plugin options (user settings).
 	 * @var array $options
 	 */
@@ -107,6 +114,59 @@ class Dicha_Skroutz_Feed_Creator {
 	 * @return bool True if XML creation was successful. False otherwise.
 	 */
 	public function create_feed(): bool {
+
+		$this->blocked_by_lock = false;
+
+		$lock = new Dicha_Skroutz_Feed_Generation_Lock();
+
+		if ( ! $lock->acquire() ) {
+			$this->blocked_by_lock = true;
+			$this->log_generation_refused();
+			return false;
+		}
+
+		try {
+			return $this->run_generation();
+		}
+		finally {
+			$lock->release();
+		}
+	}
+
+
+	/**
+	 * Tells if the last create_feed() call was refused because another generation is running.
+	 *
+	 * @return bool
+	 */
+	public function was_blocked_by_lock(): bool {
+
+		return $this->blocked_by_lock;
+	}
+
+
+	/**
+	 * Writes in the log that a generation was refused because another one is running.
+	 *
+	 * @return void
+	 */
+	private function log_generation_refused(): void {
+
+		if ( 'disabled' === get_option( 'dicha_skroutz_feed_log_level', 'minimal' ) ) return;
+
+		wc_get_logger()->warning(
+			sprintf( 'XML generation skipped for feed type %s: another generation is already running.', $this->feed_type ),
+			[ 'source' => DICHA_SKROUTZ_FEED_SLUG ]
+		);
+	}
+
+
+	/**
+	 * Runs the generation, once the lock is taken.
+	 *
+	 * @return bool True if XML creation was successful. False otherwise.
+	 */
+	private function run_generation(): bool {
 
 		$this->start_full_time = microtime( true );
 
@@ -409,11 +469,20 @@ class Dicha_Skroutz_Feed_Creator {
 	 */
 	public function create_feed_manual_mode(): void {
 
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You are not allowed to generate the XML feed.', 'xml-feed-for-skroutz-for-woocommerce' ), '', [ 'response' => 403 ] );
+		}
+
+		check_admin_referer( 'dicha_skroutz_feed_create_feed' );
+
 		$feed_generation_result = $this->create_feed();
 		$result_param_value     = $feed_generation_result ? 1 : 0;
 
-		// enable this after testing
-		wp_redirect( admin_url( 'admin.php?page=' . DICHA_SKROUTZ_FEED_SLUG . '&feed_success=' . $result_param_value ) );
+		if ( $this->was_blocked_by_lock() ) {
+			$result_param_value = 2;
+		}
+
+		wp_safe_redirect( admin_url( 'admin.php?page=' . DICHA_SKROUTZ_FEED_SLUG . '&feed_success=' . $result_param_value ) );
 		exit;
 	}
 
@@ -476,6 +545,7 @@ class Dicha_Skroutz_Feed_Creator {
 			'virtual'      => false,
 			'downloadable' => false,
 			'stock_status' => wc_string_to_bool( $this->options['include_backorders'] ) ? [ 'instock', 'onbackorder' ] : 'instock',
+			'has_password' => false,
 		];
 
 		// include/exclude products by category
@@ -1223,10 +1293,15 @@ class Dicha_Skroutz_Feed_Creator {
 		// save XML
 		$xml_datas = $dom->saveXML();
 
-		$file_creation_result = $wp_filesystem->put_contents( $filename_with_path, $xml_datas );
+		// write to temporary files and rename them over the final ones when complete, so nobody downloads a half-written feed
+		$tmp_xml_path = $filename_with_path . '.tmp';
+		$tmp_zip_path = $filename_with_path . '.zip.tmp';
+
+		$file_creation_result = $wp_filesystem->put_contents( $tmp_xml_path, $xml_datas );
 
 		if ( ! $file_creation_result ) {
 			$this->xml_creation_errors[] = 'Could not create the file: ' . $filename_with_path;
+			$this->remove_temp_files( [ $tmp_xml_path ] );
 			return;
 		}
 
@@ -1234,12 +1309,24 @@ class Dicha_Skroutz_Feed_Creator {
 		if ( apply_filters( 'dicha_skroutz_feed_zip_xml', true, $this->feed_type ) && class_exists( 'ZipArchive' ) ) {
 
 			$zip = new ZipArchive();
-			$success_open = $zip->open( $filename_with_path . '.zip', ZipArchive::CREATE | ZipArchive::OVERWRITE );
+			$success_open = $zip->open( $tmp_zip_path, ZipArchive::CREATE | ZipArchive::OVERWRITE );
 
 			if ( $success_open === true ) {
-				$zip->addFile( $filename_with_path, $feed_filename );
+				$zip->addFile( $tmp_xml_path, $feed_filename );
 				$zip->close();
 			}
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- an atomic replace needs the native rename()
+		if ( ! rename( $tmp_xml_path, $filename_with_path ) ) {
+			$this->xml_creation_errors[] = 'Could not create the file: ' . $filename_with_path;
+			$this->remove_temp_files( [ $tmp_xml_path, $tmp_zip_path ] );
+			return;
+		}
+
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- an atomic replace needs the native rename()
+		if ( file_exists( $tmp_zip_path ) && ! rename( $tmp_zip_path, $filename_with_path . '.zip' ) ) {
+			$this->remove_temp_files( [ $tmp_zip_path ] );
 		}
 
 		echo "-> Saving: DONE!\n";
@@ -1247,6 +1334,23 @@ class Dicha_Skroutz_Feed_Creator {
 
 		// save last successful run time in UTC timestamp
 		update_option( 'dicha_skroutz_feed_last_run', current_time( 'timestamp', true ), false );
+	}
+
+
+	/**
+	 * Deletes the temporary files of a failed XML save.
+	 *
+	 * @param string[] $paths The paths of the temporary files.
+	 *
+	 * @return void
+	 */
+	private function remove_temp_files( array $paths ): void {
+
+		foreach ( $paths as $path ) {
+			if ( file_exists( $path ) ) {
+				wp_delete_file( $path );
+			}
+		}
 	}
 
 
