@@ -3,11 +3,45 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Overnight run (2026-11-30, decisions delegated by Theo, to review in PR #1)
+
+Theo asked for one PR with everything and delegated the decisions to Claude while away. Each
+decision below is Claude's, marked "(Claude)", and waits for Theo's review in the PR.
+
+- **One PR (Theo).** Adoption, reformat, security fixes and the low-risk patterns are all in PR #1,
+  each in its own commits, instead of the separate PRs repo-adopt and repo-update describe.
+- **Manual feed generation needs `manage_options` (Claude)**, the capability of the settings page
+  that shows the button, plus a nonce. A refused request gets a 403.
+- **Generation lock (Claude).** One lock per feed type (`dicha_skroutz_feed_generation_lock_<type>`),
+  taken atomically (`INSERT IGNORE`, own token), stale after 30 minutes (a crashed run), released
+  only by its owner. A second run of the same feed type while one runs: the button shows "A feed
+  generation is already running", the server-cron script prints it and exits with code 1, WP-CLI
+  reports it as an error. Different feed types (skroutz, bestprice) still run in parallel.
+- **Atomic feed write (Claude).** XML and zip are written to a unique temp file and renamed over the
+  final one, so Skroutz/BestPrice never download a half-written file. A failed zip rename is an
+  error of the run.
+- **Password-protected products leave the feed (Claude).** A product behind a password is not
+  meant for everybody, and Skroutz would send buyers to a page they cannot open. It is a behaviour
+  change for shops that have such products: it needs a changelog line, and a developer can bring
+  them back with the existing filter `dicha_skroutz_feed_product_query_args`. **Theo to confirm.**
+- **Custom availability is validated (Claude)** against the Skroutz values on every save path; an
+  unknown value is not saved, the existing value stays.
+- **wordpress.org exceptions of DCP-004 (Claude):** the plugin and listing name stay without "by
+  Digital Challenge" (that would rename the wordpress.org listing), `Stable tag` and `Contributors`
+  stay, Plugin URI is the wordpress.org page.
+- **DCP-017 (Claude):** the Greek link text became "See all Digital Challenge plugins". There is no
+  `-el.po` in the repo, so the Greek must be added on translate.wordpress.org for the new msgid.
+- **`.pot` edited by hand (Claude):** WP-CLI is not installed here; run `wp i18n make-pot` before
+  the next release so references and the creation date are right.
+- **Not applied tonight, need Theo's approval of a spec:** DCP-005, DCP-012, DCP-016 with the admin
+  class split, DCP-019, DCP-020. The dc-dev-team rule is that an agent never approves a spec, even
+  when told to work alone; the spec(s) are in `docs/specs/` with `Status: draft`.
+
 ## Adoption (dc-dev-team repo-adopt, 2026-11-30)
 
 - **Formatting (Theo, 2026-11-30): now.** The reformat to the house style (DCP-003) and the missing
-  docblocks (DCP-015) come in their own PR, two commits, opened right after the adopt PR is merged,
-  with nothing else in it. The adopt PR changes no plugin code.
+  docblocks (DCP-015). Done in PR #1 (commits 44802ad, 83164ef, 3d02dbb) after Theo asked for one
+  PR. The adopt commit itself changes no plugin code.
 - **Big classes (Theo, 2026-11-30).**
   - `Dicha_Skroutz_Feed_Admin` (`admin/class-dc-skroutz-feed-admin.php`, 2109 lines): **yes, after
     the patterns**, as a refactor spec through `/dc-dev-team:feature`, together with the settings
@@ -54,7 +88,7 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 |---|---|---|---|---|
 | DCP-001 | not-applicable | 2026-11-30 | | No license key: free plugin distributed through wordpress.org. |
 | DCP-002 | already-present | 2026-11-30 | | `.editorconfig` byte-identical to the canonical one (`cmp` clean). |
-| DCP-003 | pending | 2026-11-30 | | Old version: mostly house style already (tabs, `[]`), but `admin/mod_simplexml.php` is space-indented, 9 single-line `if ( ... ) return;`, `else if` at `admin/class-dc-skroutz-feed-admin.php:2076`; 173 errors / 54 warnings of `.phpcs.xml.dist`, 101 fixable by phpcbf. Theo chose "now": own PR with DCP-015 right after the adopt PR. |
+| DCP-003 | applied | 2026-11-30 | #1 | Commits 44802ad and 3d02dbb, checked with `git diff -w`. Strict comparisons and `current_time()` sniffs left as they are (they change behaviour). |
 | DCP-004 | applied | 2026-11-30 | #1 | Plugin Name, README name line, Contributors and Stable tag kept (wordpress.org listing); Plugin URI is the wordpress.org page; header order, Author URI and README `Version` line done. |
 | DCP-005 | pending | 2026-11-30 | | Old version: `declare_compatibility_with_wc_features()` in the admin class (`admin/class-dc-skroutz-feed-admin.php:2043`), hooked at `includes/class-dc-skroutz-feed.php:128`, no explicit true/false per feature, uses `DICHA_SKROUTZ_FEED_FILE`. |
 | DCP-006 | skipped | 2026-11-30 | #1 | Theo: releases go to wordpress.org over SVN, by hand; the shared workflow is not needed. `.github/workflows/release.yml` is a GitHub-only release instead (checks the versions, tag, GitHub Release with the changelog and the zip). Re-open only if the plugin moves to the dicha.gr update server. |
@@ -66,7 +100,7 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 | DCP-012 | pending | 2026-11-30 | | Old version: all `define()` (`xml-feed-for-skroutz-for-woocommerce.php:38-42`), `_FILE` instead of `_PLUGIN_FILE`, `_PLUGIN_DIR_URL` instead of `_PLUGIN_URL`, no `_PLUGIN_DIR`, `_BASE_FILE` not from `plugin_basename()`, `defined()` checks at `includes/class-dc-skroutz-feed.php:42-43`. `tests/bootstrap.php` and `tools/phpstan-bootstrap.php` use today's names and change with it. |
 | DCP-013 | not-applicable | 2026-11-30 | | Updates from wordpress.org, not from dicha.gr. |
 | DCP-014 | applied | 2026-11-30 | #1 | `Dicha_Skroutz_Feed::get_assets_version()` used by both enqueue methods; `defer` and selectWoo kept. |
-| DCP-015 | pending | 2026-11-30 | | Old version: every method has a docblock, about 67 without `@return`. With DCP-003 (Theo chose "now"). |
+| DCP-015 | applied | 2026-11-30 | #1 | Commit 83164ef; no `@return void` added, as the pattern says. |
 | DCP-016 | pending | 2026-11-30 | | Old version: menu, tab and settings inside the admin class, custom `admin_post_save_settings` handler (`includes/class-dc-skroutz-feed.php:123`), untranslated tab labels, no `settings_errors()`. Together with the admin class split (above). |
 | DCP-017 | applied | 2026-11-30 | #1 | Greek link text now English; no `-el.po` in the repo (translations from wordpress.org), so the Greek is not moved; `.pot` updated by hand. |
 | DCP-018 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `CLAUDE.md` or `.junie/` in the repo before. |
