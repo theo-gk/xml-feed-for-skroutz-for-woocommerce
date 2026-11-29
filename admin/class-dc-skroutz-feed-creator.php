@@ -117,7 +117,7 @@ class Dicha_Skroutz_Feed_Creator {
 
 		$this->blocked_by_lock = false;
 
-		$lock = new Dicha_Skroutz_Feed_Generation_Lock();
+		$lock = new Dicha_Skroutz_Feed_Generation_Lock( $this->feed_type );
 
 		if ( ! $lock->acquire() ) {
 			$this->blocked_by_lock = true;
@@ -1294,8 +1294,9 @@ class Dicha_Skroutz_Feed_Creator {
 		$xml_datas = $dom->saveXML();
 
 		// write to temporary files and rename them over the final ones when complete, so nobody downloads a half-written feed
-		$tmp_xml_path = $filename_with_path . '.tmp';
-		$tmp_zip_path = $filename_with_path . '.zip.tmp';
+		$tmp_suffix   = '.' . wp_generate_password( 8, false ) . '.tmp';
+		$tmp_xml_path = $filename_with_path . $tmp_suffix;
+		$tmp_zip_path = $filename_with_path . '.zip' . $tmp_suffix;
 
 		$file_creation_result = $wp_filesystem->put_contents( $tmp_xml_path, $xml_datas );
 
@@ -1326,7 +1327,9 @@ class Dicha_Skroutz_Feed_Creator {
 
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- an atomic replace needs the native rename()
 		if ( file_exists( $tmp_zip_path ) && ! rename( $tmp_zip_path, $filename_with_path . '.zip' ) ) {
+			$this->xml_creation_errors[] = 'Could not create the file: ' . $filename_with_path . '.zip';
 			$this->remove_temp_files( [ $tmp_zip_path ] );
+			return;
 		}
 
 		echo "-> Saving: DONE!\n";

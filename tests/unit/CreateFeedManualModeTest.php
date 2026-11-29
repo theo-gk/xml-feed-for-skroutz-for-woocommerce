@@ -16,13 +16,16 @@ class CreateFeedManualModeTest extends Dicha_Skroutz_Feed_Test_Case {
 		Functions\stubTranslationFunctions();
 		Functions\stubEscapeFunctions();
 		Functions\when( 'admin_url' )->returnArg();
-		// Another generation is running, so a request that gets past the checks ends in the "already running" redirect.
-		Functions\when( 'add_option' )->justReturn( false );
-		Functions\when( 'get_option' )->alias(
-			function ( $name, $default_value = false ) {
-				return Dicha_Skroutz_Feed_Generation_Lock::OPTION_NAME === $name ? time() : 'disabled';
-			}
-		);
+		// Another generation is running (the INSERT adds no row), so a request that gets past the checks ends in the "already running" redirect.
+		$GLOBALS['wpdb'] = Mockery::mock();
+		$GLOBALS['wpdb']->options = 'wp_options';
+		$GLOBALS['wpdb']->shouldReceive( 'prepare' )->andReturn( 'sql' );
+		$GLOBALS['wpdb']->shouldReceive( 'query' )->andReturn( 0 );
+		$GLOBALS['wpdb']->shouldReceive( 'get_var' )->andReturn( (string) time() );
+		Functions\when( 'sanitize_key' )->returnArg();
+		Functions\when( 'wp_generate_password' )->justReturn( 'x' );
+		Functions\when( 'wp_cache_delete' )->justReturn( true );
+		Functions\when( 'get_option' )->justReturn( 'disabled' );
 	}
 
 	/**
@@ -32,7 +35,6 @@ class CreateFeedManualModeTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		Functions\when( 'current_user_can' )->justReturn( false );
 		Functions\expect( 'check_admin_referer' )->never();
-		Functions\expect( 'add_option' )->never();
 		Functions\when( 'wp_die' )->alias(
 			function ( $message, $title = '', $args = [] ) {
 				throw new RuntimeException( 'die:' . $args['response'] );
@@ -55,7 +57,6 @@ class CreateFeedManualModeTest extends Dicha_Skroutz_Feed_Test_Case {
 				throw new RuntimeException( 'bad-nonce' );
 			}
 		);
-		Functions\expect( 'add_option' )->never();
 
 		$this->expectExceptionMessage( 'bad-nonce' );
 

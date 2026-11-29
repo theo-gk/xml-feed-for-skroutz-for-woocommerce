@@ -22,7 +22,7 @@ if ( $skroutz_creator->was_blocked_by_lock() ) {
 	exit( 1 );
 }
 
-echo esc_html( "XML file generated successfully for '$feed_type'." );
+echo "XML file generated successfully for '" . sanitize_key( $feed_type ) . "'.";
 
 
 /**

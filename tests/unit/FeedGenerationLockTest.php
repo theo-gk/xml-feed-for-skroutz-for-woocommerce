@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for the lock that keeps one feed generation running at a time.
+ * Tests for the lock that keeps one generation of a feed type running at a time.
  */
 
 use Brain\Monkey\Functions;
@@ -11,17 +11,32 @@ require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-creator.php';
 class FeedGenerationLockTest extends Dicha_Skroutz_Feed_Test_Case {
 
 	/**
-	 * Stubs get_option: the lock option holds $lock_value, the others return their default.
+	 * Mock of $wpdb whose prepare() returns "<sql>|<arg>|<arg>" so the queries can be told apart.
 	 *
-	 * @param int $lock_value The timestamp the lock was taken at.
+	 * @var \Mockery\MockInterface
 	 */
-	private function stub_options( int $lock_value ): void {
+	private $wpdb;
 
-		Functions\when( 'get_option' )->alias(
-			function ( $name, $default_value = false ) use ( $lock_value ) {
-				return Dicha_Skroutz_Feed_Generation_Lock::OPTION_NAME === $name ? $lock_value : $default_value;
+	protected function set_up(): void {
+		parent::set_up();
+
+		$this->wpdb          = Mockery::mock();
+		$this->wpdb->options = 'wp_options';
+		$this->wpdb->shouldReceive( 'prepare' )->andReturnUsing(
+			function ( $sql, ...$args ) {
+				return $sql . '|' . implode( '|', $args );
 			}
 		);
+		$GLOBALS['wpdb'] = $this->wpdb;
+
+		Functions\when( 'sanitize_key' )->returnArg();
+		Functions\when( 'wp_generate_password' )->justReturn( 'abc' );
+		Functions\when( 'wp_cache_delete' )->justReturn( true );
+	}
+
+	protected function tear_down(): void {
+		unset( $GLOBALS['wpdb'] );
+		parent::tear_down();
 	}
 
 	/**
@@ -29,13 +44,10 @@ class FeedGenerationLockTest extends Dicha_Skroutz_Feed_Test_Case {
 	 */
 	public function test_second_run_while_locked_does_not_generate(): void {
 
-		Functions\when( 'add_option' )->justReturn( false );
-		$this->stub_options( time() - 60 );
-		Functions\expect( 'delete_option' )->never();
+		$this->wpdb->shouldReceive( 'query' )->once()->with( Mockery::pattern( '/^INSERT IGNORE/' ) )->andReturn( 0 );
+		$this->wpdb->shouldReceive( 'get_var' )->andReturn( (string) ( time() - 60 ) );
 		Functions\expect( 'apply_filters' )->never();
-		$logger = Mockery::mock();
-		$logger->shouldReceive( 'warning' )->once();
-		Functions\when( 'wc_get_logger' )->justReturn( $logger );
+		Functions\when( 'get_option' )->justReturn( 'disabled' );
 
 		$creator = new Dicha_Skroutz_Feed_Creator();
 
@@ -44,38 +56,66 @@ class FeedGenerationLockTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * regression: a lock older than 30 minutes (a crashed run) is replaced.
+	 * regression: a lock older than 30 minutes is taken over only when the compare-and-swap updates one row.
 	 */
-	public function test_stale_lock_is_replaced(): void {
+	public function test_stale_lock_is_taken_over_only_with_compare_and_swap(): void {
 
-		$added = [ false, true ];
-		Functions\when( 'add_option' )->alias(
-			function () use ( &$added ) {
-				return array_shift( $added );
-			}
-		);
-		$this->stub_options( time() - Dicha_Skroutz_Feed_Generation_Lock::STALE_AFTER - 10 );
-		Functions\expect( 'delete_option' )->once()->with( Dicha_Skroutz_Feed_Generation_Lock::OPTION_NAME );
+		$stale = (string) ( time() - Dicha_Skroutz_Feed_Generation_Lock::STALE_AFTER - 10 );
+		$this->wpdb->shouldReceive( 'get_var' )->andReturn( $stale );
+		$this->wpdb->shouldReceive( 'query' )->with( Mockery::pattern( '/^INSERT IGNORE/' ) )->andReturn( 0 );
+		$this->wpdb->shouldReceive( 'query' )->with( Mockery::pattern( '/^UPDATE.*option_value = %s WHERE option_name = %s AND option_value = %s\|[^|]+\|[a-z_]+feed_a\|' . $stale . '$/' ) )->andReturn( 1, 0 );
 
-		$this->assertTrue( ( new Dicha_Skroutz_Feed_Generation_Lock() )->acquire() );
+		$this->assertTrue( ( new Dicha_Skroutz_Feed_Generation_Lock( 'feed_a' ) )->acquire() );
+		// someone else took it over first: the CAS updates no row
+		$this->assertFalse( ( new Dicha_Skroutz_Feed_Generation_Lock( 'feed_a' ) )->acquire() );
 	}
 
 	/**
-	 * regression: the lock is released when the generation throws.
+	 * regression: the lock is released (own token only) after the generation throws.
 	 */
 	public function test_lock_is_released_after_an_exception(): void {
 
-		Functions\when( 'add_option' )->justReturn( true );
-		$this->stub_options( time() );
+		$this->wpdb->shouldReceive( 'query' )->with( Mockery::pattern( '/^INSERT IGNORE/' ) )->andReturn( 1 );
+		$this->wpdb->shouldReceive( 'query' )->once()->with( Mockery::pattern( '/^DELETE.*\|[a-z_]+skroutz\|\d+:abc$/' ) )->andReturn( 1 );
+		Functions\when( 'get_option' )->alias(
+			function ( $name, $default_value = false ) {
+				return $default_value;
+			}
+		);
 		Functions\when( 'apply_filters' )->alias(
 			function () {
 				throw new RuntimeException( 'generation crashed' );
 			}
 		);
-		Functions\expect( 'delete_option' )->once()->with( Dicha_Skroutz_Feed_Generation_Lock::OPTION_NAME );
 
 		$this->expectExceptionMessage( 'generation crashed' );
 
 		( new Dicha_Skroutz_Feed_Creator() )->create_feed();
+	}
+
+	/**
+	 * regression: releasing a lock that was never taken by this run deletes nothing.
+	 */
+	public function test_release_without_own_token_deletes_nothing(): void {
+
+		$this->wpdb->shouldReceive( 'query' )->with( Mockery::pattern( '/^INSERT IGNORE/' ) )->andReturn( 0 );
+		$this->wpdb->shouldReceive( 'get_var' )->andReturn( (string) time() );
+		$this->wpdb->shouldReceive( 'query' )->with( Mockery::pattern( '/^DELETE/' ) )->never();
+
+		$lock = new Dicha_Skroutz_Feed_Generation_Lock( 'skroutz' );
+
+		$this->assertFalse( $lock->acquire() );
+		$lock->release();
+	}
+
+	/**
+	 * regression: two feed types use different lock options, so they do not block each other.
+	 */
+	public function test_feed_types_use_different_lock_names(): void {
+
+		$this->assertNotSame(
+			( new Dicha_Skroutz_Feed_Generation_Lock( 'skroutz' ) )->get_option_name(),
+			( new Dicha_Skroutz_Feed_Generation_Lock( 'bestprice' ) )->get_option_name()
+		);
 	}
 }
