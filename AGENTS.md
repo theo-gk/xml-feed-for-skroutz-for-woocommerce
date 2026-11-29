@@ -147,4 +147,4 @@ Deviations from the DC standards kept on purpose are only names that live sites 
 - **Uninstall (decided by Theo, 2026-11-30):** `uninstall.php` deletes every plugin option
   (`dicha_skroutz_feed_%` and the two `dicha_skroutz_incl_excl_mode_*`) and the scheduled actions,
   and keeps the product meta and the `uploads/dc-export-feeds/` folder. No "Delete all data"
-  setting. Today it misses the two `incl_excl_mode` options (fix pending, `docs/decisions.md`).
+  setting.
