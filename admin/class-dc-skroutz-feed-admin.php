@@ -137,7 +137,7 @@ class Dicha_Skroutz_Feed_Admin {
 	 */
 	function dc_render_settings_homepage(): void {
 		?>
-		<a href="https://www.dicha.gr/plugins/" target="_blank" title="Digital Challenge Plugins"><?php esc_html_e( 'Δείτε όλα τα plugins της Digital Challenge', 'xml-feed-for-skroutz-for-woocommerce' ); ?></a>
+		<a href="https://www.dicha.gr/plugins/" target="_blank" title="Digital Challenge Plugins"><?php esc_html_e( 'See all Digital Challenge plugins', 'xml-feed-for-skroutz-for-woocommerce' ); ?></a>
 		<?php
 	}
 

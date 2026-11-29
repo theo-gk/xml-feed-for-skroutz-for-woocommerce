@@ -533,9 +533,18 @@ msgid ""
 msgstr ""
 
 #: admin/class-dc-skroutz-feed-admin.php:140
-msgid "Δείτε όλα τα plugins της Digital Challenge"
+msgid "See all Digital Challenge plugins"
 msgstr ""
 
 #: admin/class-dc-skroutz-feed-admin.php:1930
 msgid "— No Change —"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-admin.php:547
+#: includes/dicha-skroutz-feed-create-cron.php:21
+msgid "A feed generation is already running. Please try again in a few minutes."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-creator.php:473
+msgid "You are not allowed to generate the XML feed."
 msgstr ""
