@@ -2109,8 +2109,7 @@ class Dicha_Skroutz_Feed_Admin {
 	public function enqueue_styles( string $hook ): void {
 		global $typenow;
 
-		$env_type               = wp_get_environment_type();
-		$assets_version         = in_array( $env_type, [ 'local', 'development' ] ) ? $this->version . time() : $this->version;
+		$assets_version         = Dicha_Skroutz_Feed::get_assets_version( $this->version );
 		$is_settings_page       = 'digital-challenge__page_' . DICHA_SKROUTZ_FEED_SLUG === $hook || 'digital-challenge_page_' . DICHA_SKROUTZ_FEED_SLUG === $hook;
 		$is_products_admin_list = 'edit.php' === $hook && 'product' === $typenow;
 		$is_product_edit_page   = ( 'post-new.php' === $hook || 'post.php' === $hook ) && 'product' === $typenow;
@@ -2138,8 +2137,7 @@ class Dicha_Skroutz_Feed_Admin {
 	public function enqueue_scripts( string $hook ): void {
 		global $typenow;
 
-		$env_type               = wp_get_environment_type();
-		$assets_version         = in_array( $env_type, [ 'local', 'development' ] ) ? $this->version . time() : $this->version;
+		$assets_version         = Dicha_Skroutz_Feed::get_assets_version( $this->version );
 		$is_settings_page       = 'digital-challenge__page_' . DICHA_SKROUTZ_FEED_SLUG === $hook || 'digital-challenge_page_' . DICHA_SKROUTZ_FEED_SLUG === $hook;
 		$is_products_admin_list = 'edit.php' === $hook && 'product' === $typenow;
 

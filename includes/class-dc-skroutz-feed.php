@@ -210,4 +210,17 @@ class Dicha_Skroutz_Feed {
 	public function get_version(): string {
 		return $this->version;
 	}
+
+	/**
+	 * Retrieves the assets version based on the current environment.
+	 *
+	 * @param string $plugin_version The current version of the plugin.
+	 *
+	 * @return string The plugin version plus a timestamp on local and development sites, else the plugin version.
+	 */
+	public static function get_assets_version( string $plugin_version ): string {
+		$env_type = function_exists( 'wp_get_environment_type' ) ? wp_get_environment_type() : 'production';
+
+		return in_array( $env_type, [ 'local', 'development' ], true ) ? $plugin_version . time() : $plugin_version;
+	}
 }
