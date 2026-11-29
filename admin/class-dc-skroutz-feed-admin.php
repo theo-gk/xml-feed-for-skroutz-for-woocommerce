@@ -322,7 +322,7 @@ class Dicha_Skroutz_Feed_Admin {
 						$item[1],
 						[
 							'class' => $key,
-							'label_for' => !in_array( $key, $no_input_label_for_these ) ? $key : ''
+							'label_for' => ! in_array( $key, $no_input_label_for_these ) ? $key : ''
 						]
 					);
 				}
@@ -485,7 +485,7 @@ class Dicha_Skroutz_Feed_Admin {
 
 		if ( $new_cron_options['h'] !== '' && $new_cron_options['m'] !== '' ) {
 
-			$cron_schedule = sprintf( '%1$d %2$s * * *', $new_cron_options['m'], $new_cron_options['h'] > 1 ? "*/{$new_cron_options['h']}" : "*" );
+			$cron_schedule = sprintf( '%1$d %2$s * * *', $new_cron_options['m'], $new_cron_options['h'] > 1 ? "*/{$new_cron_options['h']}" : '*' );
 
 			as_schedule_cron_action( time(), $cron_schedule, $hook, $args, $group, true, 9 );
 		}
@@ -539,7 +539,7 @@ class Dicha_Skroutz_Feed_Admin {
 						   target="_blank"><?php esc_html_e( 'View XML', 'xml-feed-for-skroutz-for-woocommerce' ); ?></a>
 					</p>
 				</div>
-			<?php else: ?>
+			<?php else : ?>
 				<div class="notice notice-error">
 					<p><?php esc_html_e( 'XML feed generation failed. Enable and then check plugin logs for more details.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 					</p>
@@ -595,7 +595,10 @@ class Dicha_Skroutz_Feed_Admin {
 	 */
 	function dicha_skroutz_feed_cron_callback(): void {
 
-		$current_cron_options = get_option( 'dicha_skroutz_feed_cron', [ 'h' => '', 'm' => '50' ] );
+		$current_cron_options = get_option( 'dicha_skroutz_feed_cron', [
+			'h' => '',
+			'm' => '50'
+		] );
 
 		// compatibility with old option
 		if ( is_string( $current_cron_options ) ) {
@@ -696,7 +699,7 @@ class Dicha_Skroutz_Feed_Admin {
 				<option value="<?php echo esc_attr( $cron_hour_option ); ?>"<?php selected( $current_cron_hour === $cron_hour_option ); ?>>
 					<?php
 					/* translators: %d: A number representing the hour interval. */
-					printf( esc_html( _n( 'Every %d hour', 'Every %d hours', $cron_hour_option , 'xml-feed-for-skroutz-for-woocommerce' ) ), esc_attr( $cron_hour_option ) );
+					printf( esc_html( _n( 'Every %d hour', 'Every %d hours', $cron_hour_option, 'xml-feed-for-skroutz-for-woocommerce' ) ), esc_attr( $cron_hour_option ) );
 					?>
 				</option>
 			<?php endforeach; ?>
@@ -1146,7 +1149,7 @@ class Dicha_Skroutz_Feed_Admin {
 	}
 
 
-	
+
 	/**
 	 *************************************
 	 ***** SETTINGS HELPER FUNCTIONS *****
@@ -1172,8 +1175,10 @@ class Dicha_Skroutz_Feed_Admin {
 			'product_shipping_class'
 		];
 
-		$attribute_taxonomies_prefixed = array_map( function( $v ) { return 'pa_' . $v; }, array_keys( $attribute_taxonomies ) );
-		$custom_taxonomies             = array_filter( $all_product_taxonomies, function( $tax_slug ) use ( $attribute_taxonomies_prefixed, $woo_native_taxonomies ) {
+		$attribute_taxonomies_prefixed = array_map( function ( $v ) {
+			return 'pa_' . $v;
+		}, array_keys( $attribute_taxonomies ) );
+		$custom_taxonomies             = array_filter( $all_product_taxonomies, function ( $tax_slug ) use ( $attribute_taxonomies_prefixed, $woo_native_taxonomies ) {
 			return ! in_array( $tax_slug, array_merge( $attribute_taxonomies_prefixed, $woo_native_taxonomies ) );
 		}, ARRAY_FILTER_USE_KEY );
 
@@ -1674,7 +1679,7 @@ class Dicha_Skroutz_Feed_Admin {
 			}
 		}
 
-		
+
 		$dicha_skroutz_feed_custom_availability = wc_clean( wp_unslash( $_POST['dicha_skroutz_feed_custom_availability'] ?? '' ) );
 
 		if ( ! empty( $dicha_skroutz_feed_custom_availability ) ) {
@@ -1684,7 +1689,7 @@ class Dicha_Skroutz_Feed_Admin {
 			delete_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability' );
 		}
 
-		
+
 		$dicha_skroutz_feed_price = wc_clean( wp_unslash( $_POST['dicha_skroutz_feed_price'] ?? '' ) );
 
 		if ( ! empty( $dicha_skroutz_feed_price ) ) {
@@ -1844,7 +1849,7 @@ class Dicha_Skroutz_Feed_Admin {
 		}
 	}
 
-	
+
 	/**
 	 * Add a filter for Skroutz Availability in admin products list.
 	 *
@@ -1906,7 +1911,7 @@ class Dicha_Skroutz_Feed_Admin {
 
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 	}
-	
+
 
 	/**
 	 * Add skroutz availability select field to quick edit box, along with other WooCommerce fields.
@@ -2073,12 +2078,12 @@ class Dicha_Skroutz_Feed_Admin {
 
 			wp_enqueue_style( 'dc-skroutz-product-list', DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL . 'admin/css/dc-skroutz-feed-product-list.css', [], $assets_version );
 		}
-		else if ( $is_settings_page ) {
+		elseif ( $is_settings_page ) {
 
 			wp_enqueue_style( 'select2', WC()->plugin_url() . '/assets/css/select2.css', [], WC()->version );
 			wp_enqueue_style( 'dc-skroutz-admin-settings', DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL . 'admin/css/dc-skroutz-feed-admin.css', [], $assets_version );
 		}
-		elseif( $is_product_edit_page ) {
+		elseif ( $is_product_edit_page ) {
 
 			wp_enqueue_style( 'dc-skroutz-product-edit', DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL . 'admin/css/dc-skroutz-feed-product-edit.css', [], $assets_version );
 		}
@@ -2106,5 +2111,4 @@ class Dicha_Skroutz_Feed_Admin {
 			wp_enqueue_script( 'dc-skroutz-quick-edit', DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL . 'admin/js/dc-skroutz-feed-quick-bulk-edit.js', [ 'jquery' ], $assets_version, [ 'strategy' => 'defer' ] );
 		}
 	}
-
 }

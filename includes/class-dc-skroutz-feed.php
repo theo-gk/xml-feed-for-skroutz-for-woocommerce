@@ -66,24 +66,24 @@ class Dicha_Skroutz_Feed {
 		 * The class responsible for orchestrating the actions and filters of the
 		 * core plugin.
 		 */
-		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/class-dc-skroutz-feed-loader.php';
+		require_once plugin_dir_path( __DIR__ ) . 'includes/class-dc-skroutz-feed-loader.php';
 
 		/**
 		 * The class responsible for defining internationalization functionality
 		 * of the plugin.
 		 */
-		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/class-dc-skroutz-feed-i18n.php';
+		require_once plugin_dir_path( __DIR__ ) . 'includes/class-dc-skroutz-feed-i18n.php';
 
 		/**
 		 * The class responsible for defining all actions that occur in the admin area.
 		 */
-		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'admin/class-dc-skroutz-feed-admin.php';
-		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'admin/class-dc-skroutz-feed-creator.php';
+		require_once plugin_dir_path( __DIR__ ) . 'admin/class-dc-skroutz-feed-admin.php';
+		require_once plugin_dir_path( __DIR__ ) . 'admin/class-dc-skroutz-feed-creator.php';
 
 		/**
 		 * The class responsible for WP CLI commands.
 		 */
-		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/class-dc-skroutz-feed-cli.php';
+		require_once plugin_dir_path( __DIR__ ) . 'includes/class-dc-skroutz-feed-cli.php';
 
 		$this->loader = new Dicha_Skroutz_Feed_Loader();
 	}
@@ -154,8 +154,8 @@ class Dicha_Skroutz_Feed {
 
 		// Feed monitor
 		$this->loader->add_action( 'dicha_skroutz_feed_monitor', $plugin_admin, 'check_feed_generation_status' );
-		
-		
+
+
 		// enqueues
 		$this->loader->add_action( 'admin_enqueue_scripts', $plugin_admin, 'enqueue_styles' );
 		$this->loader->add_action( 'admin_enqueue_scripts', $plugin_admin, 'enqueue_scripts' );

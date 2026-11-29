@@ -30,7 +30,7 @@ class Dicha_Skroutz_Feed_WP_Cli {
 			WP_CLI::success( "XML file generated successfully for '$feed_type'." );
 		}
 		else {
-			WP_CLI::error( "Failed to generate XML file." );
+			WP_CLI::error( 'Failed to generate XML file.' );
 		}
 	}
 

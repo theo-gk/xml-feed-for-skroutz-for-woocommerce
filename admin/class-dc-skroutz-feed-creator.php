@@ -175,7 +175,7 @@ class Dicha_Skroutz_Feed_Creator {
 				$product_id = apply_filters( 'wpml_object_id', $original_lang_product_id, 'product', true, 'el' );
 			}
 
-			$product_counter ++;
+			++$product_counter;
 
 			if ( $product_counter >= 20 ) {
 				$product_counter = 0;
@@ -454,7 +454,7 @@ class Dicha_Skroutz_Feed_Creator {
 	 */
 	private function init_data_helper(): void {
 
-		require_once( 'class-dc-skroutz-feed-data-helper.php' );
+		require_once 'class-dc-skroutz-feed-data-helper.php';
 
 		$this->data_helper = new Dicha_Skroutz_Feed_Data_Helper( $this->options, $this->feed_type );
 	}
@@ -751,7 +751,7 @@ class Dicha_Skroutz_Feed_Creator {
 			}
 			else {
 				// detect if "skroutz price" exists at least on one group variation (sufficient to trigger parent price recalculation)
-				if (  ! $variations_have_skroutz_price && max( 0.0, $variation->get_meta( 'dicha_skroutz_feed_price' ) ) > 0 ) {
+				if ( ! $variations_have_skroutz_price && max( 0.0, $variation->get_meta( 'dicha_skroutz_feed_price' ) ) > 0 ) {
 					$variations_have_skroutz_price = true;
 				}
 
@@ -900,7 +900,7 @@ class Dicha_Skroutz_Feed_Creator {
 	 * @return string[]
 	 */
 	private function prefix_attributes( array $atts_array ): array {
-		return array_map( function( $v ) {
+		return array_map( function ( $v ) {
 			if ( empty( $v ) ) return $v;
 			return strpos( $v, 'pa_' ) === 0 ? $v : 'pa_' . $v;
 			}, $atts_array );
@@ -1077,12 +1077,16 @@ class Dicha_Skroutz_Feed_Creator {
 			$memory_limit = '1G';
 		}
 
-		$this->memory_limit = preg_replace_callback('/^\s*([\d.]+)\s*(?:([kmgt]?)b?)?\s*$/i', function($matches) {
+		$this->memory_limit = preg_replace_callback('/^\s*([\d.]+)\s*(?:([kmgt]?)b?)?\s*$/i', function ( $matches ) {
 			switch ( strtolower( $matches[2] ) ) {
-				case 't': $matches[1] *= 1024;
-				case 'g': $matches[1] *= 1024;
-				case 'm': $matches[1] *= 1024;
-				case 'k': $matches[1] *= 1024;
+				case 't':
+					$matches[1] *= 1024;
+				case 'g':
+					$matches[1] *= 1024;
+				case 'm':
+					$matches[1] *= 1024;
+				case 'k':
+					$matches[1] *= 1024;
 			}
 			return $matches[1];
 		}, $memory_limit );
@@ -1162,7 +1166,7 @@ class Dicha_Skroutz_Feed_Creator {
 	 */
 	private function saveXML(): void {
 
-		require_once( 'mod_simplexml.php' );
+		require_once 'mod_simplexml.php';
 
 		echo "#========================================================================#\n";
 		echo "-> Saving Products XML...\n";
@@ -1170,7 +1174,7 @@ class Dicha_Skroutz_Feed_Creator {
 		$data_for_export = [];
 
 		try {
-			$dt = new DateTime( "now", new DateTimeZone( 'Europe/Athens' ) );
+			$dt = new DateTime( 'now', new DateTimeZone( 'Europe/Athens' ) );
 			$data_for_export['created_at'] = $dt->format( 'Y-m-d H:i:s' );
 		}
 		catch ( Exception $e ) {}
@@ -1185,14 +1189,14 @@ class Dicha_Skroutz_Feed_Creator {
 		// function call to convert array to xml
 		$this->xmlProcess( $data_for_export, $xml_data );
 
-		$dom                     = new DOMDocument( "1.0" );
+		$dom                     = new DOMDocument( '1.0' );
 		$dom->preserveWhiteSpace = false;
 		$dom->formatOutput       = apply_filters( 'dicha_skroutz_feed_format_output', true, $this->feed_type );
 		$dom->loadXML( $xml_data->asXML(), LIBXML_PARSEHUGE );
 
 		// Include the required files for WP_Filesystem
 		if ( ! function_exists( 'WP_Filesystem' ) ) {
-			require_once( ABSPATH . 'wp-admin/includes/file.php' );
+			require_once ABSPATH . 'wp-admin/includes/file.php';
 		}
 
 		// Initialize the WP_Filesystem
@@ -1352,5 +1356,4 @@ class Dicha_Skroutz_Feed_Creator {
 			'additional_imageurl'
 		], $this->feed_type );
 	}
-
 }

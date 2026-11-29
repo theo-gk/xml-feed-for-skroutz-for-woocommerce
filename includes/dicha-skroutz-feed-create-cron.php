@@ -1,7 +1,7 @@
 <?php
 
 if ( PHP_SAPI !== 'cli' ) {
-	die( "Nice try, but this script can only be run from the command line." );
+	die( 'Nice try, but this script can only be run from the command line.' );
 }
 
 $flags        = getopt( '', [ 'type::' ] );
@@ -9,7 +9,7 @@ $feed_type    = $flags['type'] ?? 'skroutz';
 $wp_load_path = dicha_skroutz_locate_wp_load_location( __DIR__ );
 
 if ( empty( $wp_load_path ) ) {
-	die( "Error: Could not locate wp-load.php. Ensure the WordPress root folder is accessible." );
+	die( 'Error: Could not locate wp-load.php. Ensure the WordPress root folder is accessible.' );
 }
 
 require_once $wp_load_path;

@@ -70,7 +70,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	 *
 	 * @return string
 	 */
-	public function skroutz_get_name( WC_Product $product, ?string $name_base = NULL, $variation = NULL ): string {
+	public function skroutz_get_name( WC_Product $product, ?string $name_base = null, $variation = null ): string {
 
 		// Find default name
 		$name_base = is_string( $name_base ) ? $name_base : $product->get_name();
@@ -83,9 +83,9 @@ class Dicha_Skroutz_Feed_Data_Helper {
 		 * If this filter is used and anything else than NULL is returned, then this value will be returned immediately.
 		 * This saves time because the rest function code will not be executed at all.
 		 */
-		$pre_product_name = apply_filters( 'dicha_skroutz_feed_custom_product_name_pre', NULL, $product, $name_base, $variation, $this->feed_type );
+		$pre_product_name = apply_filters( 'dicha_skroutz_feed_custom_product_name_pre', null, $product, $name_base, $variation, $this->feed_type );
 
-		if ( NULL !== $pre_product_name ) {
+		if ( null !== $pre_product_name ) {
 			return $pre_product_name;
 		}
 
@@ -100,12 +100,14 @@ class Dicha_Skroutz_Feed_Data_Helper {
 			// Get allowed attributes that are not used for variations (Variation attributes are included in $name_base already)
 			$attributes_to_add = array_filter(
 				$attributes,
-				function( $val, $key ) use( $allowed_taxonomies_in_title ) {
+				function ( $val, $key ) use ( $allowed_taxonomies_in_title ) {
 					return in_array( $key, $allowed_taxonomies_in_title ) && ! $val->get_variation();
 				}, ARRAY_FILTER_USE_BOTH );
 
 			// transform WC_Product_Attribute objects to WP_Term objects
-			$terms_to_add = array_map( function( $wc_attribute ) { return $wc_attribute->get_terms(); }, $attributes_to_add );
+			$terms_to_add = array_map( function ( $wc_attribute ) {
+				return $wc_attribute->get_terms();
+			}, $attributes_to_add );
 
 			// Add support for custom taxonomies
 			if ( in_array( 'pa_woo__product_brand', $allowed_taxonomies_in_title ) ) {
@@ -168,7 +170,9 @@ class Dicha_Skroutz_Feed_Data_Helper {
 		$link = $product->get_permalink();
 
 		if ( $remove_size_params && ! empty( $this->options['size'] ) ) {
-			$size_params = array_map( function( $size_slug ) { return "attribute_$size_slug"; }, $this->options['size'] );
+			$size_params = array_map( function ( $size_slug ) {
+				return "attribute_$size_slug";
+			}, $this->options['size'] );
 			$link        = remove_query_arg( $size_params, $link );
 		}
 
@@ -235,9 +239,9 @@ class Dicha_Skroutz_Feed_Data_Helper {
 		 * If this filter is used and anything else than NULL is returned, then this value will be returned immediately.
 		 * This saves time because the rest function code will not be executed at all.
 		 */
-		$pre_main_product_cat = apply_filters( 'dicha_skroutz_feed_custom_category_pre', NULL, $product, $this->categories_to_exclude, $this->feed_type );
+		$pre_main_product_cat = apply_filters( 'dicha_skroutz_feed_custom_category_pre', null, $product, $this->categories_to_exclude, $this->feed_type );
 
-		if ( NULL !== $pre_main_product_cat ) {
+		if ( null !== $pre_main_product_cat ) {
 			return $pre_main_product_cat;
 		}
 
@@ -785,11 +789,10 @@ class Dicha_Skroutz_Feed_Data_Helper {
 		if ( empty( $availability_text ) ) {
 			return new WP_Error( '20', 'Μη έγκυρη τιμή διαθεσιμότητας' );
 		}
-		elseif( '5' === $availability_value ) {
+		elseif ( '5' === $availability_value ) {
 			return new WP_Error( '60', 'Απόκρυψη από το XML λόγω ρύθμισης' );
 		}
 
 		return $availability_text;
 	}
-
 }
