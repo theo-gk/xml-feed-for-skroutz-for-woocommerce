@@ -9,22 +9,22 @@
  * that starts the plugin.
  *
  * @wordpress-plugin
- * Plugin Name:       XML Feed for Skroutz & BestPrice for WooCommerce
- * Plugin URI:        https://github.com/Digital-Challenge/xml-feed-for-skroutz-for-woocommerce
- * Description:       This plugin helps you create an XML feed for Skroutz and BestPrice marketplaces.
- * Author:            Digital Challenge
- * Author URI:        https://www.dicha.gr
- * Version:           1.2.4
- * Text Domain:       xml-feed-for-skroutz-for-woocommerce
- * Domain Path:       /languages
- * Requires at least: 5.6
- * Tested up to:      7.0
- * WC requires at least: 6.2.0
- * WC tested up to:   10.7
- * Requires PHP:      7.4
- * Requires Plugins:  woocommerce
- * License:           GPL-2.0+
- * License URI:       http://www.gnu.org/licenses/gpl-2.0.txt
+ * Plugin Name:           XML Feed for Skroutz & BestPrice for WooCommerce
+ * Plugin URI:            https://wordpress.org/plugins/xml-feed-for-skroutz-for-woocommerce/
+ * Description:           This plugin helps you create an XML feed for Skroutz and BestPrice marketplaces.
+ * Author:                Digital Challenge
+ * Author URI:            https://www.dicha.gr/plugins
+ * Version:               1.2.4
+ * Text Domain:           xml-feed-for-skroutz-for-woocommerce
+ * Domain Path:           /languages
+ * Requires at least:     5.6
+ * Tested up to:          7.0
+ * WC requires at least:  6.2.0
+ * WC tested up to:       10.7
+ * Requires PHP:          7.4
+ * Requires Plugins:      woocommerce
+ * License:               GPL-2.0+
+ * License URI:           http://www.gnu.org/licenses/gpl-2.0.txt
  */
 
 // If this file is called directly, abort.

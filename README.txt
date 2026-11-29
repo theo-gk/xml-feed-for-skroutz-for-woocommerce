@@ -1,6 +1,7 @@
 === XML Feed for Skroutz & BestPrice for WooCommerce ===
 Contributors: dichagr, theogk
 Tags: skroutz, bestprice, xml, feed, marketplace
+Version: 1.2.4
 Stable tag: 1.2.4
 Requires at least: 5.6
 Tested up to: 7.0
