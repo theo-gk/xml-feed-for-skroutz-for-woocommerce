@@ -99,7 +99,7 @@ class Dicha_Skroutz_Feed {
 
 		$plugin_i18n = new Dicha_Skroutz_Feed_i18n();
 
-		$this->loader->add_action( 'plugins_loaded', $plugin_i18n, 'load_plugin_textdomain' );
+		$this->loader->add_action( 'init', $plugin_i18n, 'load_plugin_textdomain' );
 	}
 
 	/**
