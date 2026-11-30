@@ -151,8 +151,8 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 | DCP-013 | not-applicable | 2026-11-30 | | Updates from wordpress.org, not from dicha.gr. |
 | DCP-014 | applied | 2026-11-30 | #1 | `Dicha_Skroutz_Feed::get_assets_version()` used by both enqueue methods; `defer` and selectWoo kept. |
 | DCP-015 | applied | 2026-11-30 | #1 | Commit 83164ef; no `@return void` added, as the pattern says. |
-| DCP-016 | pending | 2026-11-30 | | Old version: menu, tab and settings inside the admin class, custom `admin_post_save_settings` handler (`includes/class-dc-skroutz-feed.php:123`), untranslated tab labels, no `settings_errors()`. Together with the admin class split (above). |
+| DCP-016 | applied | 2026-11-30 | #4 | Old version: menu, tab and settings inside the admin class, custom `admin_post_save_settings` handler (`includes/class-dc-skroutz-feed.php:123`), untranslated tab labels, no `settings_errors()`. Together with the admin class split (above). |
 | DCP-017 | applied | 2026-11-30 | #1 | Greek link text now English; no `-el.po` in the repo (translations from wordpress.org), so the Greek is not moved; `.pot` updated by hand. |
 | DCP-018 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `CLAUDE.md` or `.junie/` in the repo before. |
-| DCP-019 | pending | 2026-11-30 | | Absent: no change log of settings. |
+| DCP-019 | applied | 2026-11-30 | spec 004 (PR number on opening) | Absent: no change log of settings. |
 | DCP-020 | pending | 2026-11-30 | | Absent: no AI access level, no abilities. Needs DCP-019. |
