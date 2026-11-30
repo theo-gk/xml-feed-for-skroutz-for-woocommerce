@@ -25,4 +25,4 @@ Translations: only the `.pot` exists, no `.po` to check with `msgfmt`.
 11. [ ] Admin screens load (Digital Challenge pages, product edit "Skroutz" tab, product list, Scheduled Actions) without PHP notices.
 12. [ ] Add to cart and checkout work on the storefront.
 13. [ ] No new JS console errors on the settings page.
-14. [ ] WP-CLI commands of the plugin (`wp skroutz-feed ...`, see docs/developer.md) run.
+14. [ ] WP-CLI commands of the plugin (`wp dicha-skroutz-xml generate`) run.
