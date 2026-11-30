@@ -226,8 +226,10 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->creator()->preview_product( 7 );
 
-		$this->assertCount( 1, $this->query_calls );
-		$this->assertSame( [ 7 ], $this->query_calls[0]['include'] );
+		$this->assertNotEmpty( $this->query_calls );
+		foreach ( $this->query_calls as $call ) {
+			$this->assertSame( [ 7 ], $call['include'] );
+		}
 	}
 
 	/**

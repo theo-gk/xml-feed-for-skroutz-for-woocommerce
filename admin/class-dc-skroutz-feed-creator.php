@@ -536,6 +536,65 @@ class Dicha_Skroutz_Feed_Creator {
 
 
 	/**
+	 * Builds the feed data of one product with the generation's own code, without a generation.
+	 * It takes no lock and writes no file, option or log. The filters of a generation run too.
+	 *
+	 * @param int $product_id The simple product, or the parent of the variations.
+	 *
+	 * @return array|WP_Error [ 'in_query' => bool, 'nodes' => array, 'errors' => array ], or the error
+	 *                        dicha_skroutz_feed_preview_unavailable when the build would empty a persistent object cache.
+	 */
+	public function preview_product( int $product_id ) {
+
+		// The build ends with flush_runtime_cache(), which would empty the whole persistent cache here.
+		if ( wp_using_ext_object_cache() && ! ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_runtime' ) ) ) {
+			return new WP_Error(
+				'dicha_skroutz_feed_preview_unavailable',
+				'The preview needs WordPress 6.1 or an object-cache drop-in that can flush only the runtime cache.',
+				[ 'status' => 503 ]
+			);
+		}
+
+		$this->products_for_export  = [];
+		$this->products_with_errors = [];
+
+		$this->init_options();
+		$this->init_data_helper();
+		$this->setup_wc_attributes_list();
+
+		$narrow_query = function ( $query_args ) use ( $product_id ) {
+
+			$include = ( is_array( $query_args ) && ! empty( $query_args['include'] ) ) ? array_map( 'intval', (array) $query_args['include'] ) : [];
+
+			$query_args['include'] = ( [] === $include || in_array( $product_id, $include, true ) ) ? [ $product_id ] : [ 0 ];
+
+			return $query_args;
+		};
+
+		add_filter( 'dicha_skroutz_feed_product_query_args', $narrow_query, PHP_INT_MAX );
+
+		try {
+			$in_query = in_array( $product_id, array_map( 'intval', $this->collect_products_for_export() ), true );
+
+			if ( $in_query ) {
+				add_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
+				$this->build_product_export_data();
+			}
+		}
+		finally {
+			remove_filter( 'dicha_skroutz_feed_product_query_args', $narrow_query, PHP_INT_MAX );
+			remove_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
+		}
+
+		return [
+			'in_query' => $in_query,
+			'nodes'    => $this->products_for_export,
+			'errors'   => $this->products_with_errors,
+		];
+	}
+
+
+	/**
 	 * Initializes options.
 	 *
 	 * @return void
