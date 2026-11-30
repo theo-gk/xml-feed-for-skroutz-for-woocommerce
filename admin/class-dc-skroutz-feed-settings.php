@@ -52,33 +52,26 @@ class Dicha_Skroutz_Feed_Settings {
 	const DC_MENU_ICON = 'data:image/svg+xml;base64,PHN2ZyBpZD0iZGNfbG9nb19zdmciIGRhdGEtbmFtZT0iZGNfbG9nb19zdmciIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgd2lkdGg9IjQwMCIgaGVpZ2h0PSI0MDAiIGZpbGwtcnVsZT0iZXZlbm9kZCI+PHBhdGggZmlsbD0iI2E3YWFhZCIgZD0iTTIwNy40IDQuNjQ5Yy0zOS41MDMgNC4wMTMtNzAuNTI5IDE3LjQyMy0xMDQuMjk1IDQ1LjA3Ni0xLjcwMiAxLjM5NS0xMS4xNTIgOC4yMjktMjEgMTUuMTg3TDQ4LjYgODguNjA1bC0yNS4zNzUgMTcuOTE4QzkuNzE3IDExNi4wMjYgOS4wOTQgMTE2LjY4IDEwLjY1OSAxMTkuNzJjLjM2Mi43MDQgNy4wODggMTAuMzcgMTQuOTQ2IDIxLjQ4QzQzLjA0NyAxNjUuODU5IDQxLjQ0OSAxNjMuMDEyIDQxLjIgMTY5Yy0uMzk0IDkuNDU5LS4yIDMwLjMzMi4zMjEgMzQuNkM1MC4yNzcgMjc1LjI1MyA5OS4wNSAzMzEuOTgxIDE2Ny40IDM1MC4wMDdjMi42NC42OTYgNS41MiAxLjY4MyA2LjQgMi4xOTQgMS45MjMgMS4xMTUgMS4xMjQuMDUxIDE4LjQzMyAyNC41NTEgMTQuMTU4IDIwLjA0MSAxNS4wMjkgMjEuMTIgMTYuNyAyMC43MDEuNTE2LS4xMyAxMy43MDItOS4yNjYgMjkuMzAyLTIwLjMwM2w2Ni4xNjUtNDYuMzM5YzU3LjkzOC0zNS4wMiA4OS4yODEtODcuNDI3IDg5LjM1Ny0xNDkuNDExLjA0Ni0zNy44NTYtOC44NjUtNjguNTk0LTI4LjI5Ny05Ny42LTMxLjMzNC00Ni43NzMtNjguNzY2LTcwLjMxNS0xMjQuNDM4LTc4LjI2Mi01LjM5NS0uNzctMjguNzIxLTEuMzg3LTMzLjYyMi0uODg5bTIxIDIyLjE2MWMxNy41MjkgMS4yMTMgNDMuNjk4IDcuNjgyIDQ4LjEgMTEuODg4IDEuODEgMS43MyAxLjYyMiAyLjQwOS03LjE1MSAyNS44NTMtMTEuMTI4IDI5LjczNC05LjU5NSAyNy40NTYtMTYuOTc5IDI1LjIzNS0zMy4wMzItOS45MzktNjAuMzQ3LTYuNTctODYuMDgyIDEwLjYxNy00MC42MjkgMjcuMTM0LTUzLjYzOCA3My45NzEtMzIuNTE4IDExNy4wODEgMjguMTI3IDU3LjQxMyA4OC41MzcgNzUuMTA2IDEzOC42MyA0MC42MDEgMjYuNzA2LTE4LjM5NSAzOS42My00Mi4zMyA0Mi4xNDItNzguMDQ1LjY0My05LjEzNC41NzctOS4wMzcgNi4zMzUtOS4zOSA4Ljc2Mi0uNTM4IDQ3LjMzNy0uNzE4IDQ4LjQxNy0uMjI2IDIuMDA4LjkxNiAyLjMwNiAyLjMyIDIuMzA2IDEwLjg4IDAgNTIuODY3LTI3Ljk4NCA5OS41MjQtNzcuNzEgMTI5LjU2My0zNy4wNTMgMjIuMzgzLTg0Ljc5MiAyOC41MDktMTI1LjY5IDE2LjEyOS0zNC4wNzktMTAuMzE2LTYwLjAyMS0yOS44ODUtODAuODYzLTYwLjk5Ni0yOC41NzEtNDIuNjQ4LTMyLjIzMi05Ni44NDMtOS44NDktMTQ1LjggMjYuMjY4LTU3LjQ1NCA5MS4wMzktOTcuNTM2IDE1MC45MTItOTMuMzltLTEuNDU0IDgxLjAyOWMzMy45NTQgNS4zNzEgNjUuMDg0IDQ2LjMxOSA2MS44ODMgODEuNC0yLjE1IDIzLjU1OS0xMy4zMTkgNDEuMDczLTM0LjEzMiA1My41MjMtNi45NTMgNC4xNTktMTYuNTIgOC4wMzgtMTkuODI1IDguMDM4LTIuODA0IDAtLjM4NCAzLjE1NS0zMy4yODctNDMuNGwtMzcuOTA4LTUzLjZjLTguNDk5LTEyLjAwOS04LjQwNC0xMS4zODktMi44MjItMTguNDU1IDExLjMxNS0xNC4zMjUgMjkuNDMzLTI1LjIwNSA0NS44MzktMjcuNTI1IDguMDAxLTEuMTMxIDEzLjAxLTEuMTI2IDIwLjI1Mi4wMTkiLz48L3N2Zz4=';
 
 	/**
-	 * The names of the options of the settings form.
+	 * The settings of the plugin, one entry each (DCP-016 shape); the data is in Dicha_Skroutz_Feed_Settings_Registry.
+	 *
+	 * Each entry: option, key (null for a whole option), label, description, type, choices (enum),
+	 * secret, sanitize (the method of this class that sanitizes the whole option, the one
+	 * register_setting() uses) and agent.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function registry(): array {
+		return Dicha_Skroutz_Feed_Settings_Registry::entries();
+	}
+
+
+	/**
+	 * The names of the options of the settings, from the registry.
 	 *
 	 * @return string[]
 	 */
 	public static function option_names(): array {
-		return [
-			'dicha_skroutz_feed_cron',
-			'dicha_skroutz_feed_manufacturer',
-			'dicha_skroutz_feed_color',
-			'dicha_skroutz_feed_size',
-			'dicha_skroutz_feed_size_default_one_size',
-			'dicha_skroutz_feed_availability',
-			'dicha_skroutz_feed_include_backorders',
-			'dicha_skroutz_feed_title_attributes',
-			'dicha_skroutz_feed_description',
-			'dicha_skroutz_feed_global_markup',
-			'dicha_skroutz_feed_enable_ean_field',
-			'dicha_skroutz_incl_excl_mode_categories',
-			'dicha_skroutz_incl_excl_mode_tags',
-			'dicha_skroutz_feed_filter_categories',
-			'dicha_skroutz_feed_filter_tags',
-			'dicha_skroutz_feed_shipping_cost',
-			'dicha_skroutz_feed_free_shipping',
-			'dicha_skroutz_feed_log_level',
-			'dicha_skroutz_feed_monitor_enabled',
-			'dicha_skroutz_feed_monitor_email',
-		];
+		return array_values( array_unique( array_column( self::registry(), 'option' ) ) );
 	}
 
 
@@ -395,7 +388,8 @@ class Dicha_Skroutz_Feed_Settings {
 			'sanitize_yes_or_empty'   => [ 'string', [ 'dicha_skroutz_feed_size_default_one_size', 'dicha_skroutz_feed_include_backorders', 'dicha_skroutz_feed_enable_ean_field', 'dicha_skroutz_feed_monitor_enabled' ] ],
 			'sanitize_availability'   => [ 'string', [ 'dicha_skroutz_feed_availability' ] ],
 			'sanitize_description'    => [ 'string', [ 'dicha_skroutz_feed_description' ] ],
-			'sanitize_incl_excl_mode' => [ 'string', [ 'dicha_skroutz_incl_excl_mode_categories', 'dicha_skroutz_incl_excl_mode_tags' ] ],
+			'sanitize_categories_mode' => [ 'string', [ 'dicha_skroutz_incl_excl_mode_categories' ] ],
+			'sanitize_tags_mode'      => [ 'string', [ 'dicha_skroutz_incl_excl_mode_tags' ] ],
 			'sanitize_log_level'      => [ 'string', [ 'dicha_skroutz_feed_log_level' ] ],
 			'sanitize_text'           => [ 'string', [ 'dicha_skroutz_feed_global_markup', 'dicha_skroutz_feed_shipping_cost', 'dicha_skroutz_feed_free_shipping' ] ],
 			'sanitize_monitor_email'  => [ 'string', [ 'dicha_skroutz_feed_monitor_email' ] ],
@@ -520,6 +514,30 @@ class Dicha_Skroutz_Feed_Settings {
 		}
 
 		return $this->stored_string( $option );
+	}
+
+
+	/**
+	 * Sanitizes the include/exclude mode of the categories filter (one argument, for the registry).
+	 *
+	 * @param mixed $input The posted value.
+	 *
+	 * @return string The choice, or the stored value.
+	 */
+	public function sanitize_categories_mode( $input ): string {
+		return $this->sanitize_incl_excl_mode( $input, 'dicha_skroutz_incl_excl_mode_categories' );
+	}
+
+
+	/**
+	 * Sanitizes the include/exclude mode of the tags filter (one argument, for the registry).
+	 *
+	 * @param mixed $input The posted value.
+	 *
+	 * @return string The choice, or the stored value.
+	 */
+	public function sanitize_tags_mode( $input ): string {
+		return $this->sanitize_incl_excl_mode( $input, 'dicha_skroutz_incl_excl_mode_tags' );
 	}
 
 

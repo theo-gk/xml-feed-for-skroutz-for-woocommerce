@@ -7,6 +7,7 @@ use Brain\Monkey\Functions;
 
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings.php';
+require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings-registry.php';
 
 class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 
