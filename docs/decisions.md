@@ -11,6 +11,10 @@ each section.
   template; 2) keep the sections page id `dicha_skroutz_feed_settings` (`SECTIONS_PAGE`); 3) keep
   requirements 12 to 15 (single-query taxonomy lists, cap, `array_flip`, `max_input_vars` guard);
   4) AJAX search for the categories and tags selects not now: stays in the spec's Follow-ups.
+- **Next (for the next session):** spec 004 (settings change log, DCP-019) starts only after PR #4
+  is merged, in a new session, branch from the updated `main`. Spec 005 must call the shared
+  sanitizers with the option name (`sanitize_incl_excl_mode( $v, '<option>' )`, spec 003 R7a fix)
+  and should take up the cron-value follow-up of spec 003.
 
 ## Spec 002, admin class split part 1 (Theo, 2026-11-30)
 
