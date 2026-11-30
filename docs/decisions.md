@@ -29,6 +29,9 @@ each section.
   no public `failed_jobs()` (the template's reads the `{{SLUG}}` group, which this plugin does not
   use; the jobs area is `Dicha_Skroutz_Feed_Agent_Status::failed_jobs()`) and no license check in
   `checks()` (no license). Both are intended: `/dc-dev-team:repo-update` must not report them as drift.
+- **Next (for the next session):** after PR #6 is merged, in a new session from the updated `main`:
+  the spec "why is product X not in the feed" (read ability, VERY IMPORTANT, spec 005 Follow-ups).
+  Theo also decides on the review follow-ups of 005 (nested arrays in list settings first).
 
 ## Spec 004, settings change log (Theo, 2026-11-30)
 
