@@ -85,8 +85,11 @@ class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 			'mode one'               => [ 'dicha_skroutz_incl_excl_mode_tags', 'sanitize_incl_excl_mode', '1', '1' ],
 			'mode zero'              => [ 'dicha_skroutz_incl_excl_mode_categories', 'sanitize_incl_excl_mode', '0', '0' ],
 			'log level'              => [ 'dicha_skroutz_feed_log_level', 'sanitize_log_level', 'minimal', 'minimal' ],
-			'text'                   => [ 'dicha_skroutz_feed_global_markup', 'sanitize_text', ' 12.5 ', '12.5' ],
-			'text not posted'        => [ 'dicha_skroutz_feed_shipping_cost', 'sanitize_text', null, '' ],
+			'money trimmed'          => [ 'dicha_skroutz_feed_global_markup', 'sanitize_global_markup', ' 12.5 ', '12.5' ],
+			'money comma'            => [ 'dicha_skroutz_feed_shipping_cost', 'sanitize_shipping_cost', '2,5', '2.5' ],
+			'money zero'             => [ 'dicha_skroutz_feed_free_shipping', 'sanitize_free_shipping', '0', '0' ],
+			'money empty'            => [ 'dicha_skroutz_feed_global_markup', 'sanitize_global_markup', '', '' ],
+			'money not posted'       => [ 'dicha_skroutz_feed_shipping_cost', 'sanitize_shipping_cost', null, '' ],
 			'email'                  => [ 'dicha_skroutz_feed_monitor_email', 'sanitize_monitor_email', 'shop@example.com', 'shop@example.com' ],
 			'email not posted'       => [ 'dicha_skroutz_feed_monitor_email', 'sanitize_monitor_email', null, '' ],
 			'cron every 6 hours'     => [ 'dicha_skroutz_feed_cron', 'sanitize_cron', [ 'h' => '6', 'm' => '45' ], [ 'h' => 6, 'm' => 45 ] ],
@@ -120,6 +123,10 @@ class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 			'description'  => [ 'dicha_skroutz_feed_description', 'sanitize_description', 'medium' ],
 			'mode'         => [ 'dicha_skroutz_incl_excl_mode_tags', 'sanitize_incl_excl_mode', '2' ],
 			'log level'    => [ 'dicha_skroutz_feed_log_level', 'sanitize_log_level', 'verbose' ],
+			'markup negative'     => [ 'dicha_skroutz_feed_global_markup', 'sanitize_global_markup', '-5' ],
+			'shipping text'       => [ 'dicha_skroutz_feed_shipping_cost', 'sanitize_shipping_cost', 'abc' ],
+			'free shipping %'     => [ 'dicha_skroutz_feed_free_shipping', 'sanitize_free_shipping', '10%' ],
+			'markup exponent'     => [ 'dicha_skroutz_feed_global_markup', 'sanitize_global_markup', '1e3' ],
 		];
 	}
 
@@ -135,6 +142,15 @@ class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->stored[ $option ] = '1';
 
 		$this->assertSame( '1', $this->run_for( $option, $sanitizer, $input ) );
+	}
+
+	/**
+	 * regression: a list with nested arrays (sent through update-setting) keeps only its scalar items.
+	 */
+	public function test_attribute_list_drops_nested_arrays(): void {
+
+		$this->assertSame( [ 'pa_brand', '12' ], $this->run_for( 'dicha_skroutz_feed_manufacturer', 'sanitize_attribute_list', [ [ 'brand' ], 'pa_brand', 12 ] ) );
+		$this->assertSame( [], $this->run_for( 'dicha_skroutz_feed_color', 'sanitize_attribute_list', [ [ 'brand' ] ] ) );
 	}
 
 	/**
@@ -182,7 +198,7 @@ class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertSame( 'long', $this->run_for( 'dicha_skroutz_feed_description', 'sanitize_description', 'short' ) );
 		$this->assertSame( '1', $this->run_for( 'dicha_skroutz_incl_excl_mode_tags', 'sanitize_incl_excl_mode', '0' ) );
 		$this->assertSame( 'full', $this->run_for( 'dicha_skroutz_feed_log_level', 'sanitize_log_level', 'minimal' ) );
-		$this->assertSame( '10', $this->run_for( 'dicha_skroutz_feed_global_markup', 'sanitize_text', '' ) );
+		$this->assertSame( '10', $this->run_for( 'dicha_skroutz_feed_global_markup', 'sanitize_global_markup', '' ) );
 		$this->assertSame( 'shop@example.com', $this->run_for( 'dicha_skroutz_feed_monitor_email', 'sanitize_monitor_email', '' ) );
 		$this->assertSame( [ 'h' => 6, 'm' => 45 ], $this->run_for( 'dicha_skroutz_feed_cron', 'sanitize_cron', null ) );
 	}

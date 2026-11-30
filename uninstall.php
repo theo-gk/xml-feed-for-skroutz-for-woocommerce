@@ -16,6 +16,11 @@ if ( function_exists( 'as_unschedule_all_actions' ) ) {
 
 // The change log is plugin data and follows the plugin's rule: every option is removed.
 delete_option( 'dicha_skroutz_feed_change_log' );
+
+// The AI assistant access (both options) and the transients of the abilities.
+delete_option( 'dicha_skroutz_feed_agent_access' );
+delete_option( 'dicha_skroutz_feed_agent_access_until' );
+dicha_skroutz_feed_remove_ability_transients();
 dicha_skroutz_feed_remove_plugin_options();
 
 /**
@@ -31,4 +36,19 @@ function dicha_skroutz_feed_remove_plugin_options() {
 		)
 	);
 	wp_cache_delete( 'alloptions', 'options' );
+}
+
+
+/**
+ * Deletes the transients of the abilities (preview tokens and rate limits).
+ */
+function dicha_skroutz_feed_remove_ability_transients() {
+	global $wpdb;
+	$wpdb->query(
+		$wpdb->prepare(
+			"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+			$wpdb->esc_like( '_transient_dicha_skroutz_feed_ab_' ) . '%',
+			$wpdb->esc_like( '_transient_timeout_dicha_skroutz_feed_ab_' ) . '%'
+		)
+	);
 }

@@ -3,6 +3,36 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Spec 005, AI access and abilities (Theo, 2026-11-30)
+
+- **Kickoff.** One spec (no parallel question); no browser QA for 005 (Theo): the AI assistant
+  page and the abilities are left to Theo's own testing.
+- **Open questions of spec 005 (Theo):** 1) an assistant may change ALL settings of the registry
+  (prices, shipping, filters, schedule, email, everything); only the access level stays human-only
+  (DCP-020 general rule); 2) no `generate-feed` ability: the generation is heavy and must not start
+  from MCP; 3) only the `.pot` is updated, translations come from translate.wordpress.org (Theo);
+  4) the Greek files of the `dc-ai-assistant` domain ship inside the plugin (from the catalogue);
+  whether Plugin Check / wordpress.org objects is Theo's concern before the release; 5) "why is
+  product X not in the feed" is its own spec after 005 (VERY IMPORTANT, in the spec's Follow-ups);
+  6) see the next point.
+- **Feed generation in one run (Theo).** The whole catalogue keeps being generated in one Action
+  Scheduler action (WP-Cron schedule) or one server-cron / WP-CLI run, as today. This deviation
+  from performance.md → Jobs (bounded work per action) is accepted for now. Do not raise it again
+  in reviews; it is revisited only if Theo asks, or before any on-demand generation from an AI
+  assistant.
+- **Approved with the architect's additions (Theo):** server-side number check for Global Price
+  Increase, Fixed Shipping Cost and Free Shipping over (empty or non-negative number, else the
+  stored value is kept; also for the form, "Fix:" changelog line); an old string-format cron
+  value shows `attention` in `get-status`; follow-up for a read ability with the names of
+  attributes, categories and tags.
+- **Abilities class vs template (review round 1, supervisor).** `Dicha_Skroutz_Feed_Abilities` has
+  no public `failed_jobs()` (the template's reads the `{{SLUG}}` group, which this plugin does not
+  use; the jobs area is `Dicha_Skroutz_Feed_Agent_Status::failed_jobs()`) and no license check in
+  `checks()` (no license). Both are intended: `/dc-dev-team:repo-update` must not report them as drift.
+- **Next (for the next session):** after PR #6 is merged, in a new session from the updated `main`:
+  the spec "why is product X not in the feed" (read ability, VERY IMPORTANT, spec 005 Follow-ups).
+  Theo also decides on the review follow-ups of 005 (nested arrays in list settings first).
+
 ## Spec 004, settings change log (Theo, 2026-11-30)
 
 - **Kickoff.** One spec at a time (series); no browser QA for 004 (Theo): the settings save is left

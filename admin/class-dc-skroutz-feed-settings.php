@@ -391,7 +391,9 @@ class Dicha_Skroutz_Feed_Settings {
 			'sanitize_categories_mode' => [ 'string', [ 'dicha_skroutz_incl_excl_mode_categories' ] ],
 			'sanitize_tags_mode'      => [ 'string', [ 'dicha_skroutz_incl_excl_mode_tags' ] ],
 			'sanitize_log_level'      => [ 'string', [ 'dicha_skroutz_feed_log_level' ] ],
-			'sanitize_text'           => [ 'string', [ 'dicha_skroutz_feed_global_markup', 'dicha_skroutz_feed_shipping_cost', 'dicha_skroutz_feed_free_shipping' ] ],
+			'sanitize_global_markup'  => [ 'string', [ 'dicha_skroutz_feed_global_markup' ] ],
+			'sanitize_shipping_cost'  => [ 'string', [ 'dicha_skroutz_feed_shipping_cost' ] ],
+			'sanitize_free_shipping'  => [ 'string', [ 'dicha_skroutz_feed_free_shipping' ] ],
 			'sanitize_monitor_email'  => [ 'string', [ 'dicha_skroutz_feed_monitor_email' ] ],
 			'sanitize_cron'           => [ 'array', [ 'dicha_skroutz_feed_cron' ] ],
 		];
@@ -443,7 +445,12 @@ class Dicha_Skroutz_Feed_Settings {
 			return is_array( $stored ) ? $stored : [];
 		}
 
-		return is_array( $input ) && ! empty( $input ) ? wc_clean( $input ) : [];
+		if ( ! is_array( $input ) || empty( $input ) ) {
+			return [];
+		}
+
+		// Scalar items only: a nested array would make the creator fail with a TypeError.
+		return array_values( array_map( 'strval', wc_clean( array_filter( $input, 'is_scalar' ) ) ) );
 	}
 
 
@@ -559,20 +566,70 @@ class Dicha_Skroutz_Feed_Settings {
 
 
 	/**
-	 * Sanitizes a free text setting (markup, shipping cost, free shipping limit).
+	 * Sanitizes a money setting (markup, shipping cost, free shipping limit): a non-negative number, a comma read as the decimal point.
 	 *
 	 * @param mixed  $input  The posted value, null when the field was not posted.
 	 * @param string $option The option, when called directly; empty takes it from the sanitize_option_ filter.
 	 *
-	 * @return string
+	 * @return string The number, '' for nothing, or the stored value when the input is not a number.
 	 */
-	public function sanitize_text( $input, string $option = '' ): string {
+	public function sanitize_decimal( $input, string $option = '' ): string {
 
 		if ( $this->refuse_truncated_save() ) {
 			return $this->stored_string( $option );
 		}
 
-		return is_scalar( $input ) ? wc_clean( (string) $input ) : '';
+		if ( null === $input || '' === $input ) {
+			return '';
+		}
+
+		$value = is_scalar( $input ) ? trim( wc_clean( (string) $input ) ) : '';
+
+		if ( '' === $value ) {
+			return '';
+		}
+
+		if ( preg_match( '/^\d+([.,]\d+)?$/', $value ) ) {
+			return str_replace( ',', '.', $value );
+		}
+
+		return $this->stored_string( $option );
+	}
+
+
+	/**
+	 * Sanitizes the global markup (one argument, for the registry).
+	 *
+	 * @param mixed $input The posted value.
+	 *
+	 * @return string
+	 */
+	public function sanitize_global_markup( $input ): string {
+		return $this->sanitize_decimal( $input, 'dicha_skroutz_feed_global_markup' );
+	}
+
+
+	/**
+	 * Sanitizes the fixed shipping cost (one argument, for the registry).
+	 *
+	 * @param mixed $input The posted value.
+	 *
+	 * @return string
+	 */
+	public function sanitize_shipping_cost( $input ): string {
+		return $this->sanitize_decimal( $input, 'dicha_skroutz_feed_shipping_cost' );
+	}
+
+
+	/**
+	 * Sanitizes the free shipping limit (one argument, for the registry).
+	 *
+	 * @param mixed $input The posted value.
+	 *
+	 * @return string
+	 */
+	public function sanitize_free_shipping( $input ): string {
+		return $this->sanitize_decimal( $input, 'dicha_skroutz_feed_free_shipping' );
 	}
 
 

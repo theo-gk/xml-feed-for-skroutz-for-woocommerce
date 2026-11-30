@@ -104,6 +104,18 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 
 - Έλεγχος: "Enable Generation Monitor" ενεργό (`dicha_skroutz_feed_monitor_enabled`), έγκυρο email (`dicha_skroutz_feed_monitor_email`), action `dicha_skroutz_feed_monitor` προγραμματισμένο ωριαία, λειτουργία `wp_mail` του site. Η ειδοποίηση στέλνεται όταν το feed δεν έχει ανανεωθεί πάνω από 4 ώρες (φίλτρο `dicha_skroutz_feed_max_hours_before_alert`), μία φορά και μετά κάθε 24 ώρες. Όταν αποκατασταθεί, στέλνεται μήνυμα αποκατάστασης.
 
+### Ο βοηθός AI δεν βλέπει το πρόσθετο ή δεν μπορεί να αλλάξει ρύθμιση
+
+- Αιτίες, με σειρά: (1) το επίπεδο είναι `off` (προεπιλογή) ή `read` ενώ χρειάζεται αλλαγή, ή έληξαν οι 24 ώρες των αλλαγών (το πεδίο γράφει "Now: read only. The 24 hours of changes are over."), (2) WordPress παλιότερο από 6.9 (δεν υπάρχει Abilities API), (3) ο χρήστης του βοηθού δεν έχει `manage_options`, (4) το preview_token έληξε (10 λεπτά) ή η αποθηκευμένη τιμή άλλαξε στο μεταξύ (`dc_preview_invalid`), (5) η τιμή δεν περνά τον έλεγχο της φόρμας (`dc_value_rejected`).
+- Έλεγχος: option `dicha_skroutz_feed_agent_access` και `..._until`, το πεδίο στο Digital Challenge → AI assistant, `get-status` → `agent_access`. Προειδοποιήσεις για ανεπίτρεπτη αλλαγή του επιπέδου: WooCommerce → Status → Logs, source `xml-feed-for-skroutz-for-woocommerce`.
+- Λύση: ο πελάτης (όχι η υποστήριξη ή ο agent) ανεβάζει το επίπεδο από τη σελίδα. Για κάθε κωδικό δες "Κωδικοί σφάλματος των abilities".
+- Κλιμάκωση: αν το επίπεδο είναι σωστό και η ability λείπει από το `wp-abilities/v1`, developer.
+
+### Το get-last-errors δείχνει `timed_out_by_scheduler` ή `job_failed`
+
+- `timed_out_by_scheduler`: ο Action Scheduler έκοψε το action στα 300 s, αλλά το feed φτιάχτηκε (ή φτιάχνεται ακόμα). Έλεγχος: `last_run` στο `get-status`/στη σελίδα ρυθμίσεων. Λύση: καμία. Για μεγάλο κατάλογο σύστησε "No WP Cron" με server cron.
+- `job_failed`: πραγματική αποτυχία. Έλεγχος: Scheduled Actions (το `where`), logs με source `xml-feed-for-skroutz-for-woocommerce-<HHMM>`, και τα συμπτώματα "XML feed generation failed" και "Το feed δεν ανανεώνεται αυτόματα" παραπάνω.
+
 ## Μηνύματα, σφάλματα και logs αυτολεξεί
 
 ### Ειδοποιήσεις στη σελίδα ρυθμίσεων
@@ -156,7 +168,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 
 ## Ποιος άλλαξε μια ρύθμιση (change log)
 
-Κάθε αλλαγή των 20 options των ρυθμίσεων καταγράφεται στην option `dicha_skroutz_feed_change_log` (χωρίς autoload), μόνο από την έκδοση που την έφερε και μετά. Δεν έχει οθόνη. Δεν γράφεται όταν η τιμή δεν αλλάζει (δύο φορές Save Changes χωρίς αλλαγή = καμία εγγραφή). Δεν επαναφέρει τιμές, μόνο ενημερώνει.
+Κάθε αλλαγή των 22 options (20 ρυθμίσεων και 2 πρόσβασης AI) καταγράφεται στην option `dicha_skroutz_feed_change_log` (χωρίς autoload), μόνο από την έκδοση που την έφερε και μετά. Δεν έχει οθόνη. Δεν γράφεται όταν η τιμή δεν αλλάζει (δύο φορές Save Changes χωρίς αλλαγή = καμία εγγραφή). Δεν επαναφέρει τιμές, μόνο ενημερώνει.
 
 - Έλεγχος (WP-CLI): `wp option get dicha_skroutz_feed_change_log --format=json`. Πρώτη η πιο πρόσφατη εγγραφή. Κρατούνται οι τελευταίες **100** εγγραφές, οι παλαιότερες σβήνονται. Αν η option λείπει, δεν έχει γίνει αλλαγή από την ενημέρωση και μετά.
 - Πεδία εγγραφής: `id`, `time` (Unix timestamp, UTC), `user_id` και `user_login` (ο χρήστης που έκανε την αλλαγή. `0` και κενό όταν δεν υπάρχει χρήστης, π.χ. WP-CLI ή cron), `via` (από πού), `option` (η option που άλλαξε), `changes` (λίστα) και `reason` (κενό, γεμίζει μόνο για AI ability).
@@ -172,9 +184,9 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 
 Όλες στη σελίδα **Digital Challenge → Skroutz/BestPrice XML**. Αποθηκεύονται από το `options.php` και κάθε option έχει δικό της sanitizer. Αποθηκεύονται χωρίς autoload.
 
-Autoload: το φίλτρο `wp_default_autoload_value` (WordPress 6.6+) δίνει `auto-off` στις 20 options όταν δημιουργούνται, από οποιοδήποτε αίτημα (και WP-CLI, cron, REST). Σε WordPress 6.0 έως 6.5 το φίλτρο δεν υπάρχει και μια option που δημιουργείται πρώτη φορά από τη φόρμα μπορεί να φορτώνεται αυτόματα (μικρές τιμές, χωρίς πρακτικό πρόβλημα). Όσες είναι ήδη αποθηκευμένες με `off`/`no` δεν αλλάζουν. Έλεγχος: `SELECT autoload FROM wp_options WHERE option_name = '<option>'`.
+Autoload: το φίλτρο `wp_default_autoload_value` (WordPress 6.6+) δίνει `auto-off` στις 22 options όταν δημιουργούνται, από οποιοδήποτε αίτημα (και WP-CLI, cron, REST). Σε WordPress 6.0 έως 6.5 το φίλτρο δεν υπάρχει και μια option που δημιουργείται πρώτη φορά από τη φόρμα μπορεί να φορτώνεται αυτόματα (μικρές τιμές, χωρίς πρακτικό πρόβλημα). Όσες είναι ήδη αποθηκευμένες με `off`/`no` δεν αλλάζουν. Έλεγχος: `SELECT autoload FROM wp_options WHERE option_name = '<option>'`.
 
-Οι sanitizers τρέχουν μόνο όταν αποθηκεύεις από τη φόρμα. Αλλαγή με `wp option update`, κώδικα ή REST γράφει την τιμή όπως δόθηκε, χωρίς έλεγχο.
+Οι sanitizers τρέχουν όταν αποθηκεύεις από τη φόρμα και όταν αλλάζει ρύθμιση το `update-setting` (το καλεί ρητά). Αλλαγή με `wp option update`, κώδικα ή REST γράφει την τιμή όπως δόθηκε, χωρίς έλεγχο. Οι τρεις αριθμητικές ρυθμίσεις (Global Price Increase, Fixed Shipping Cost, Free Shipping over) ελέγχονται πια και στον server: αρνητικό ή μη αριθμητικό (`abc`, `10%`) κρατά την αποθηκευμένη τιμή.
 
 | Όνομα στην οθόνη | Option | Τιμές | Προεπιλογή | Αποτέλεσμα |
 |---|---|---|---|---|
@@ -187,15 +199,17 @@ Autoload: το φίλτρο `wp_default_autoload_value` (WordPress 6.6+) δίν�
 | Include products on backorder | `dicha_skroutz_feed_include_backorders` | `yes` ή κενό | `no` | Backorder μπαίνει στο feed |
 | Attributes in Product name | `dicha_skroutz_feed_title_attributes` | πίνακας slugs | κενό | Προστίθενται στον τίτλο |
 | Description to display | `dicha_skroutz_feed_description` | `short`, `long` | `short` | Ποια περιγραφή. Η άλλη είναι εφεδρική. |
-| Global Price Increase (%) | `dicha_skroutz_feed_global_markup` | αριθμός, min 0 | κενό | Αύξηση τιμών (όχι σε προϊόντα με Skroutz Price) |
+| Global Price Increase (%) | `dicha_skroutz_feed_global_markup` | κενό ή αριθμός 0 ή μεγαλύτερος (`,` διαβάζεται ως `.`) | κενό | Αύξηση τιμών (όχι σε προϊόντα με Skroutz Price) |
 | EAN/Barcode field | `dicha_skroutz_feed_enable_ean_field` | `yes` ή κενό | `no` σε WooCommerce 9.2+, αλλιώς `yes` | Προσθέτει δικό πεδίο EAN |
 | Product categories filter, mode | `dicha_skroutz_feed_filter_categories`, `dicha_skroutz_incl_excl_mode_categories` | term IDs, mode `0` Exclude ή `1` Include | κενό | Φίλτρο κατηγοριών |
 | Product tags filter, mode | `dicha_skroutz_feed_filter_tags`, `dicha_skroutz_incl_excl_mode_tags` | term IDs, mode `0` ή `1` | κενό | Φίλτρο ετικετών |
-| Fixed Shipping Cost | `dicha_skroutz_feed_shipping_cost` | αριθμός | κενό | Σταθερό κόστος αποστολής |
-| Free Shipping over | `dicha_skroutz_feed_free_shipping` | αριθμός | κενό | Όριο δωρεάν αποστολής |
+| Fixed Shipping Cost | `dicha_skroutz_feed_shipping_cost` | κενό ή αριθμός 0 ή μεγαλύτερος | κενό | Σταθερό κόστος αποστολής |
+| Free Shipping over | `dicha_skroutz_feed_free_shipping` | κενό ή αριθμός 0 ή μεγαλύτερος | κενό | Όριο δωρεάν αποστολής |
 | Log level | `dicha_skroutz_feed_log_level` | `disabled`, `minimal`, `full` | `minimal` | Βλ. Logs |
 | Enable Generation Monitor | `dicha_skroutz_feed_monitor_enabled` | `yes` ή κενό | κλειστό | Ενεργοποιεί το ωριαίο `dicha_skroutz_feed_monitor` |
 | Email Address to Notify | `dicha_skroutz_feed_monitor_email` | ένα email | κενό | Παραλήπτης alert |
+| AI assistant access (σελίδα Digital Challenge → AI assistant) | `dicha_skroutz_feed_agent_access` | `off`, `read`, `read_changes` | `off` | Επίπεδο πρόσβασης βοηθού AI. Δεν αλλάζει από ability. Δεν είναι στη σελίδα του πρόσθετου. |
+| AI assistant access until | `dicha_skroutz_feed_agent_access_until` | Unix time ή `permanent` | κενό | Λήξη των αλλαγών (24 ώρες ή μόνιμα). Γράφεται μόνο από τη φόρμα της πρόσβασης. |
 
 Εσωτερικές options (όχι από οθόνη): `dicha_skroutz_feed_last_run` (UTC timestamp τελευταίας επιτυχίας), `dicha_skroutz_feed_last_alert_time`, `dicha_skroutz_feed_generation_lock_<feed_type>`.
 
@@ -212,13 +226,145 @@ Meta ανά προϊόν ή παραλλαγή: `dicha_skroutz_feed_custom_avail
 - Ο προγραμματισμός (`dicha_skroutz_feed_generation`, `dicha_skroutz_feed_monitor`) ακολουθεί τις options `dicha_skroutz_feed_cron` και `dicha_skroutz_feed_monitor_enabled` από όπου κι αν αλλάξουν (φόρμα, `wp option update`/`add`, κώδικας). Η αποθήκευση της φόρμας ξαναστήνει το cron action ακόμα κι αν η τιμή δεν άλλαξε (επαναφέρει ακυρωμένο action). Τιμή του `dicha_skroutz_feed_cron` που δεν είναι πίνακας με κλειδί `h` αφήνει τον προγραμματισμό όπως είναι. `wp option update dicha_skroutz_feed_monitor_enabled yes` προγραμματίζει το ωριαίο monitor, με κενή τιμή το αφαιρεί.
 - Τα φίλτρα κατηγοριών και ετικετών τυπώνουν στη σελίδα όλους τους όρους (έως 20000 ανά ταξινομία, 2 queries). Όροι αποθηκευμένοι πάνω από το όριο εμφανίζονται επιπλέον ως επιλεγμένοι. Με χιλιάδες όρους η σελίδα ανοίγει αργά (η αναζήτηση AJAX εκκρεμεί, βλ. Follow-ups του spec 003).
 - Το WP Cron δεν είναι αξιόπιστο σε χαμηλή επισκεψιμότητα.
-- Απεγκατάσταση: σβήνει όλες τις options του πρόσθετου (και το change log) και τα προγραμματισμένα actions. Δεν σβήνει meta προϊόντων (EAN, διαθεσιμότητα, Skroutz Price) ούτε τα αρχεία feed στο `uploads/dc-export-feeds/`. Δεν υπάρχει ρύθμιση "Delete all data".
+- Απεγκατάσταση: σβήνει όλες τις options του πρόσθετου (το change log και τις δύο options πρόσβασης AI), τα transients των abilities (`dicha_skroutz_feed_ab_tok_*`, `dicha_skroutz_feed_ab_rate_*`) και τα προγραμματισμένα actions. Δεν σβήνει meta προϊόντων (EAN, διαθεσιμότητα, Skroutz Price) ούτε τα αρχεία feed στο `uploads/dc-export-feeds/`. Δεν υπάρχει ρύθμιση "Delete all data".
 - Το feed έχει δημόσιο URL (το χρειάζεται το Skroutz).
 - Δεν υπάρχει ελληνική μετάφραση στον κώδικα.
 
 ## Ικανότητες AI (AI abilities)
 
-Το πρόσθετο **δεν έχει ακόμα AI abilities** (pattern DCP-020 σε εκκρεμότητα, δες `docs/decisions.md`). Δεν υπάρχουν επίπεδα πρόσβασης (`dicha_skroutz_feed_agent_access`), ούτε οι πέντε κοινές ικανότητες, ούτε custom, ούτε `list-setting-changes` (DCP-019, ίδια εκκρεμότητα). Οι αλλαγές ρυθμίσεων καταγράφονται ήδη στο change log (βλ. "Ποιος άλλαξε μια ρύθμιση"), αλλά το `list-setting-changes` έρχεται με τις abilities. Ένας AI agent δεν μπορεί να αλλάξει ρυθμίσεις του πρόσθετου μέσω ability. Όταν προστεθούν, το κεφάλαιο θα συμπληρωθεί.
+Pattern DCP-020. Οι ικανότητες είναι της WordPress Abilities API (WordPress 6.9+, χωρίς αυτήν δεν καταχωρίζεται τίποτα) και εκτίθενται μέσω REST (`wp-abilities/v1`) και MCP. Όνομα: `xml-feed-for-skroutz-for-woocommerce/<ability>`. Κατηγορία: `xml-feed-for-skroutz-for-woocommerce`. Spec: `docs/specs/005-ai-access-and-abilities.md`.
+
+### Σύνδεση βοηθού AI (MCP)
+
+Το πρόσθετο μόνο καταχωρίζει τις abilities. Ο βοηθός τις φτάνει μέσω του επίσημου πρόσθετου **MCP Adapter** (wordpress.org, απαιτεί WordPress 6.9+ και PHP 7.4+). Οι abilities είναι σημαδεμένες ως public για MCP (`meta.mcp.public`), οπότε τις δείχνει ο default server του, και εμφανίζονται μόνο όταν το επίπεδο είναι πάνω από `off`.
+
+- Εγκατάσταση: Plugins → Add New → "MCP Adapter", ή `wp plugin install mcp-adapter --activate`.
+- Endpoint του default server (HTTPS): `<Site Address>/wp-json/mcp/mcp-adapter-default-server`.
+- Authentication: Application Passwords του WordPress (Users → Profile → Application Passwords), HTTP Basic. Ο adapter δεν έχει OAuth: web εφαρμογές chat (claude.ai, ChatGPT web) δεν συνδέονται απευθείας σήμερα. Desktop και CLI clients συνδέονται.
+- Tools του default server: `mcp-adapter-discover-abilities`, `mcp-adapter-get-ability-info`, `mcp-adapter-execute-ability`.
+- Ο χρήστης του Application Password πρέπει να είναι Administrator: κάθε ability του πρόσθετου θέλει και `manage_options`. Σύσταση: ξεχωριστός χρήστης administrator μόνο για τον βοηθό. Για να κοπεί η πρόσβαση: επίπεδο Off και ανάκληση του Application Password.
+- Desktop clients (Claude Desktop: Settings → Developer → Edit Config. Cursor: `~/.cursor/mcp.json`) μέσω του helper `npx -y @automattic/mcp-wordpress-remote@latest` με env `WP_API_URL` (το endpoint), `WP_API_USERNAME`, `WP_API_PASSWORD` (το application password).
+- Claude Code: `claude mcp add --transport http <όνομα> <endpoint> --header "Authorization: Basic <base64 του username:application password>"`.
+- Τοπικά/WP-CLI (STDIO): `wp mcp-adapter serve --server=mcp-adapter-default-server --user=<login διαχειριστή>`.
+- Το application password είναι διαπιστευτήριο: το δημιουργεί και το δίνει άνθρωπος, ο agent δεν το ζητά στη συζήτηση ούτε το γράφει σε tickets.
+
+### Επίπεδα πρόσβασης
+
+Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off` (προεπιλογή), `read`, `read_changes`. Η option `dicha_skroutz_feed_agent_access_until` κρατά το τέλος του `read_changes`: Unix time ή `permanent`.
+
+| Επίπεδο | Στην οθόνη | Τι επιτρέπει |
+|---|---|---|
+| `off` | Off | Δεν καταχωρίζεται καμία ability του πρόσθετου. |
+| `read` | Read only | `get-status`, `get-last-errors`, `list-settings`, `list-setting-changes`. |
+| `read_changes` | Read and change settings | Και το `update-setting`. Για 24 ώρες (For 24 hours) ή `permanent` (Permanently, με τσεκαρισμένη επιβεβαίωση). |
+
+- Ποιος το ορίζει: μόνο άνθρωπος με `manage_options`, στο wp-admin, **Digital Challenge → AI assistant** (ελληνικά "Βοηθός AI"), ενότητα **Skroutz/BestPrice XML**. Η σελίδα είναι κοινή (`includes/shared/class-dc-ai-assistant.php`, δεν αλλάζει εδώ).
+- Μετά τις 24 ώρες το επίπεδο γίνεται `read` μόνο του (ελέγχεται σε κάθε αίτημα, χωρίς scheduled job). Λείπων ή άκυρος χρόνος κλείνει τις αλλαγές. Το "Permanently" χωρίς τσεκαρισμένη επιβεβαίωση αποθηκεύεται ως 24 ώρες, με προειδοποίηση.
+- Ενημερωμένα sites δεν έχουν την option και διαβάζονται ως `off`. Νέες ενεργοποιήσεις του πρόσθετου τη δημιουργούν με `off`.
+- Οι abilities, το REST, το AJAX, το cron και το WP-CLI μπορούν μόνο να **κατεβάσουν** το επίπεδο. Προσπάθεια αύξησης εκτός της σελίδας αναιρείται και γράφεται προειδοποίηση στο WooCommerce → Status → Logs, source `xml-feed-for-skroutz-for-woocommerce` (ανεξάρτητα από το Log level). Δείγματα μηνυμάτων: `An AI assistant access level created outside the form was set back to off.` (`wp option add` με επίπεδο πάνω από `off`), `An AI assistant changes time created outside the form was removed.`, `A write of the AI assistant changes time was refused: only the form on Digital Challenge > AI assistant sets it.`
+- Το φίλτρο `dicha_skroutz_feed/agent_access/level` (developer) μπορεί μόνο να χαμηλώσει το επίπεδο.
+- Κάθε αλλαγή ρύθμισης, και των δύο options πρόσβασης, καταγράφεται στο change log και διαβάζεται με `list-setting-changes` (`via` = `ability` όταν την έκανε βοηθός, με το `reason`).
+- Όρια: 60 κλήσεις ανάγνωσης και 20 κλήσεις εγγραφής το λεπτό ανά χρήστη (σφάλμα `dc_rate_limited`). Τα preview tokens ισχύουν 10 λεπτά και χρησιμοποιούνται μία φορά.
+- Δικαίωμα κάθε ability: `manage_options` (το `Dicha_Skroutz_Feed_Settings::CAPABILITY`). Το επίπεδο ελέγχεται ξανά κατά την εκτέλεση.
+
+### Οι πέντε κοινές abilities
+
+| Ability | Επίπεδο | Τι κάνει | Preview |
+|---|---|---|---|
+| `get-status` | read | Πρώτη κλήση για κάθε ερώτηση: έκδοση, περιβάλλον, `health` (`ok`, `attention`, `error`), τα `checks`, το `agent_access` (επίπεδο και λήξη) και τα `details` του πρόσθετου. | Όχι |
+| `get-last-errors` | read | Τα γνωστά προβλήματα, νεότερα πρώτα, ανά area. Είσοδος: `area`, `since` (ISO 8601, προεπιλογή 7 ημέρες), `limit` (1 έως 50, προεπιλογή 20). Το `checked` λέει ποια areas διαβάστηκαν: σφάλμα που λείπει από area που δεν ελέγχθηκε δεν αποδεικνύει τίποτα. Emails και μακριά tokens κρύβονται. | Όχι |
+| `list-settings` | read | Οι 23 ρυθμίσεις (21 του πρόσθετου και 2 της πρόσβασης AI): `id`, `label`, `description`, `type`, `value`, `secret`, `is_set`, `can_change`, και `choices` για τα enum. Είσοδος: `setting` (προαιρετικό). Στο επίπεδο `read` το `can_change` είναι παντού `false`. Δείχνει το email του monitor (δεν είναι μυστικό). | Όχι |
+| `update-setting` | read_changes | Αλλάζει μία ρύθμιση, μόνο από τις 21 του πρόσθετου. Είσοδος: `setting`, `value`, `reason` (1 έως 200 χαρακτήρες, γράφεται στο change log), `preview_token`. | Ναι |
+| `list-setting-changes` | read | Το change log (νεότερες πρώτα, έως 50): ποιος, πότε, από πού (`via`), πριν και μετά, `reason`. Είσοδος: `setting`, `via`, `limit`. Το `kept` είναι το πλήθος που κρατιέται (έως 100). | Όχι |
+
+**Έλεγχοι του `get-status`** (στη σειρά, με `id`, `label`, `state`, `message`, `where`). Τα μηνύματα είναι αγγλικά και αυτολεξεί:
+
+| `id` | Κατάσταση | Μήνυμα | Σημασία και έλεγχος |
+|---|---|---|---|
+| `feed_file` | ok | `The feed file exists.` | Υπάρχει το XML στο `uploads/dc-export-feeds/`. |
+| `feed_file` | error | `The feed was generated before, but its file is missing.` | Υπάρχει `dicha_skroutz_feed_last_run` αλλά λείπει το αρχείο: σβήστηκε. Ανανέωση με "Update XML feed". |
+| `feed_file` | attention | `The feed has never been generated.` | Καμία δημιουργία ακόμα. |
+| `feed_fresh` | ok | `The feed was generated <age> ago.` | Μέσα στο όριο (προεπιλογή 4 ώρες, φίλτρο `dicha_skroutz_feed_max_hours_before_alert`). |
+| `feed_fresh` | attention | `The feed was generated <age> ago, more than the <n> hours before an alert.` (και ` An alert was sent.` αν υπάρχει `dicha_skroutz_feed_last_alert_time`) | Το feed είναι παλιό. Δες `schedule`, `jobs_overdue`, `get-last-errors`. |
+| `feed_fresh` | attention | `The feed has never been generated.` | |
+| `schedule` | ok | `Every <h> hours at minute <m>.` | Υπάρχει pending ή in-progress `dicha_skroutz_feed_generation`. |
+| `schedule` | error | `A schedule is saved but no generation is pending or running.` | Λείπει το action. Η αποθήκευση της σελίδας ρυθμίσεων ξαναστήνει το πρόγραμμα. |
+| `schedule` | off | `No WP Cron: a server cron job or WP-CLI must generate the feed.` | Εσκεμμένο αν υπάρχει server cron. |
+| `schedule` | attention | `Old format: a person saves the plugin's page once before an assistant changes the schedule.` | Η option `dicha_skroutz_feed_cron` είναι παλιό string (`hourly`, `twicedaily`, `daily`). Ο πελάτης αποθηκεύει μία φορά τη σελίδα ρυθμίσεων. |
+| `jobs_overdue` | ok | `No job of the plugin is more than an hour late.` | |
+| `jobs_overdue` | attention | `A job of the plugin is more than an hour late: WP-Cron or the Action Scheduler queue may not be running.` | Pending `dicha_skroutz_feed_generation` ή `dicha_skroutz_feed_monitor` (ομάδα `dicha_feeds_generation`) με καθυστέρηση πάνω από 1 ώρα. |
+| `jobs_overdue` | attention | `Action Scheduler is not loaded.` | |
+| `generation_running` | ok | `Not running.` ή `Running, last heartbeat at <ISO 8601>.` | Το lock `dicha_skroutz_feed_generation_lock_skroutz`. |
+| `generation_running` | attention | `Stale lock, the next run takes it over.` | Το lock είναι παλιότερο από `STALE_AFTER` (600 s). Δεν ζητά ενέργεια. |
+| `monitor` | ok | `The monitor is on and has an email address.` | |
+| `monitor` | attention | `The monitor is on but has no valid email address to alert.` | Ο πελάτης βάζει email στο "Email Address to Notify". |
+| `monitor` | off | `The monitor is off.` | |
+| `log_level` | ok | `Problems are logged to WooCommerce → Status → Logs.` | |
+| `log_level` | attention | `Problems are not logged.` | Log level "No logging". |
+
+Το `health` είναι το χειρότερο από τα states `ok`, `attention`, `error` (το `off` δεν μετρά).
+
+Τα `details` του `get-status` (ποτέ το email): `feed_url`, `feed_file_bytes`, `feed_modified`, `last_run`, `schedule` (`hours`, `minute`), `next_generation`, `generation_running`, `monitor_enabled`, `max_hours_before_alert`, `last_alert`, `log_level`. Ώρες σε ISO 8601 UTC, ή `null`.
+
+**Areas του `get-last-errors`:**
+
+| Area | Code | Μήνυμα | Σημασία |
+|---|---|---|---|
+| `jobs` | `timed_out_by_scheduler` | `Action Scheduler marked the job failed after 300 s, but the feed was generated at <ISO 8601>.` ή `Action Scheduler marked the job failed after 300 s, but the generation is still running.` | Σχεδόν ψευδές σφάλμα: ο Action Scheduler μαρκάρει ως failed ένα action που τρέχει πάνω από 300 s, ενώ η δημιουργία (ένα μεγάλο action) μπορεί να συνεχίστηκε. Ισχύει για το νεότερο failed `dicha_skroutz_feed_generation` όταν το `last_run` είναι μετά την προγραμματισμένη ώρα του και μέχρι τόσες ώρες μετά όσες το πρόγραμμα (24 αν δεν υπάρχει), ή όταν τρέχει ακόμα δημιουργία (μη ληγμένο lock) που ξεκίνησε μετά την προγραμματισμένη ώρα. Δεν ζητά ενέργεια. Για μεγάλα καταστήματα προτείνεται "No WP Cron" με server cron. |
+| `jobs` | `job_failed` | `Job <hook> failed: <τελευταίο μήνυμα του log, έως 200 χαρακτήρες>` (ή `Job <hook> failed.`) | Πραγματική αποτυχία. Ένα στοιχείο ανά hook (`dicha_skroutz_feed_generation`, `dicha_skroutz_feed_monitor`) με `count` τα failed actions από το `since`. Το `where` είναι το Scheduled Actions φιλτραρισμένο στο hook. Η αιτία ψάχνεται στα logs του WooCommerce (source `xml-feed-for-skroutz-for-woocommerce-<HHMM>`). Το `timed_out_by_scheduler` ελέγχεται μόνο για το generation, το monitor δίνει πάντα `job_failed`. |
+| `feed` | `feed_missing` | `The feed has been generated before (<ISO 8601>) but its file is missing.` | Λείπει το αρχείο. |
+| `feed` | `feed_stale` | `The feed was last generated <age> ago, more than the <n> hours before an alert.` | Παλιό feed. |
+
+Το `entity` είναι `{ type: job, id: <id του action> }` ή `{ type: feed, id: skroutz }`. Το area `jobs` υπάρχει μόνο όταν είναι φορτωμένος ο Action Scheduler. Διαβάζονται μόνο τα actions του πρόσθετου, όχι των άλλων feed plugins της ίδιας ομάδας. Οι γραμμές των logs του WooCommerce δεν περιλαμβάνονται (εκκρεμές follow-up).
+
+### Κωδικοί σφάλματος των abilities
+
+| Code | HTTP | Μήνυμα | Σημασία |
+|---|---|---|---|
+| `dc_agent_access_denied` | 403 | `The AI assistant access of Skroutz/BestPrice XML does not allow this. A person changes it in wp-admin, Digital Challenge > AI assistant.` | Χαμηλό επίπεδο πρόσβασης (π.χ. έληξαν οι 24 ώρες). Το αλλάζει άνθρωπος. |
+| `dc_rate_limited` | 429 | `Too many calls this minute. Wait a minute and try again.` | Όριο κλήσεων. |
+| `dc_invalid_input` | 400 | `Unknown setting id. See list-settings.` / `Unknown setting id: <id>. list-settings without input lists them all.` / `value is not a valid <type> for this setting. See list-settings.` / `since is not an ISO 8601 time.` / `area is not one of: jobs, feed.` | Λάθος είσοδος (π.χ. string αντί για integer, ή τιμή εκτός `choices`). |
+| `dc_not_changeable` | 403 | `An assistant can not change this setting: a person changes it in wp-admin.` | Μόνο για τις `agent_access` και `agent_access_until`. |
+| `dc_preview_invalid` | 409 | `The preview_token is not valid (used, expired, of another input or user, or the value changed since the preview). Ask for a new preview.` | Νέο preview. Το token δένεται με χρήστη, ability, είσοδο και την αποθηκευμένη τιμή. |
+| `dc_value_rejected` | 422 | `The plugin has no sanitizer for this setting.` / `Nothing would change: it is the current value, or the plugin's checks did not accept it.` | Η τιμή είναι ίδια με την τρέχουσα ή απορρίφθηκε από τον έλεγχο της φόρμας (π.χ. `-5` ή `abc` στο `global_markup`, μη έγκυρο email). Η ρύθμιση δεν αλλάζει. |
+
+### Πώς δίνεται η τιμή στο `update-setting`
+
+Το `value` έχει τον τύπο που δείχνει το `list-settings`. Το `update-setting` δουλεύει σε δύο κλήσεις: πρώτα χωρίς `preview_token` (επιστρέφει `preview` με `before`, `after`, `effect` και `preview_token`, ισχύει 600 s), και μόνο αφού ο άνθρωπος πει ρητά ναι, ίδια κλήση με το token. Η τιμή περνά από τον ίδιο sanitizer με τη φόρμα, το πρόγραμμα ξαναστήνεται όπως στην αποθήκευση της σελίδας και η αλλαγή μπαίνει στο change log.
+
+| Ρύθμιση (`id`) | Τύπος | Τιμή |
+|---|---|---|
+| `cron_hours` (WP Cron Schedule) | enum | ένα από `""` (No WP Cron), `"1"`, `"2"`, `"3"`, `"4"`, `"6"`, `"8"`, `"12"`, `"24"` |
+| `cron_minute` | integer | JSON ακέραιος 0 έως 59 |
+| `manufacturer`, `color`, `size`, `title_attributes` | list | JSON πίνακας από strings, η **ολόκληρη νέα λίστα** (αντικαθιστά την αποθηκευμένη, `[]` την αδειάζει): slugs χαρακτηριστικών όπως στο Products → Attributes, χωρίς `pa_` (για το `manufacturer` και κλειδιά ταξινομιών μαρκών όπως `pwb-brand` όπου τα προσφέρει η φόρμα) |
+| `size_default_one_size`, `include_backorders`, `enable_ean_field`, `monitor_enabled` | enum | `"yes"` ή `""` |
+| `availability` | enum | `"1"`, `"2"`, `"2.5"`, `"3"`, `"3.5"`, `"4"`, `"5"` |
+| `description` | enum | `"short"` ή `"long"` |
+| `global_markup` | string | JSON string με αριθμό 0 ή μεγαλύτερο, π.χ. `"12.5"` (το `"12,5"` διαβάζεται ως `"12.5"`) |
+| `shipping_cost`, `free_shipping` | string | όπως το `global_markup`, π.χ. `"3.5"`, `"60"` |
+| `categories_mode`, `tags_mode` | enum | `"0"` (Exclude) ή `"1"` (Include) |
+| `filter_categories`, `filter_tags` | list | JSON πίνακας από term ids ως strings, π.χ. `["15"]`, η ολόκληρη νέα λίστα. Τα ids δεν ελέγχονται ότι υπάρχουν και το preview δείχνει ids, όχι ονόματα |
+| `log_level` | enum | `"disabled"`, `"minimal"`, `"full"` |
+| `monitor_email` | string | JSON string με ένα email |
+
+- Το `cron_hours` και το `cron_minute` είναι τα κλειδιά `h` και `m` της ίδιας option `dicha_skroutz_feed_cron`: η αλλαγή του ενός κρατά το άλλο. Προσοχή στο `cron_hours`: μεγάλα καταστήματα χρησιμοποιούν "No WP Cron" με server cron job, γιατί ένα πρόγραμμα τρέχει όλον τον κατάλογο σε μία εργασία παρασκηνίου. Ο βοηθός αλλάζει το πρόγραμμα μόνο μέσα στις επιλογές της φόρμας (το πολύ ωριαίο).
+- Αν η option `dicha_skroutz_feed_cron` είναι ακόμα παλιό string, το `get-status` δείχνει `attention` στο `schedule`: ο πελάτης αποθηκεύει πρώτα μία φορά τη σελίδα.
+- `monitor_enabled` `""` αφαιρεί το pending `dicha_skroutz_feed_monitor`, `"yes"` το ξαναπρογραμματίζει.
+- Έλεγχος αριθμών: τα `global_markup`, `shipping_cost`, `free_shipping` δέχονται κενό ή αριθμό της μορφής `^\d+([.,]\d+)?$`. Αρνητικό, γράμματα, `10%`, `1e3` δίνουν `dc_value_rejected` και η τιμή μένει. Ισχύει πια και για τη φόρμα (πριν το έλεγχε μόνο το πεδίο του browser): αν πελάτης λέει ότι δεν αποθηκεύεται "10%" ή αρνητικό ποσό, είναι αναμενόμενο και μένει η προηγούμενη τιμή.
+
+### Τι δεν μπορεί να κάνει ο βοηθός
+
+- **Δεν μπορεί να ξεκινήσει δημιουργία του feed.** Δεν υπάρχει ability `generate-feed` (απόφαση: η δημιουργία είναι βαριά και δεν ξεκινά από MCP). Το κουμπί **Update XML feed**, το WP-CLI και το πρόγραμμα παραμένουν οι τρόποι.
+- Δεν αλλάζει το επίπεδο πρόσβασης ούτε το `..._until` (`dc_not_changeable`), πεδία προϊόντων (EAN, διαθεσιμότητα, Skroutz Price) ή δεδομένα.
+- Δεν υπάρχει custom ability. Η ερώτηση "γιατί το προϊόν Χ δεν είναι στο feed" δεν καλύπτεται ακόμα (επόμενο spec): ακολούθησε το "Προϊόν λείπει από το feed" παραπάνω.
+
+### Τι δεν κάνει ο agent χωρίς άνθρωπο
+
+- Δεν ανεβάζει το επίπεδο πρόσβασης. Το αποφασίζει ο πελάτης στη σελίδα.
+- Δεν καλεί το `update-setting` με `preview_token` πριν ο άνθρωπος πει ρητά ναι στο preview, για κάθε αλλαγή χωριστά. Δεν ξαναχρησιμοποιεί token.
+- Δεν αλλάζει χωρίς άνθρωπο ό,τι επηρεάζει τιμές και περιεχόμενο στο Skroutz: `global_markup`, `shipping_cost`, `free_shipping`, φίλτρα και modes, `availability`, `include_backorders`, καθώς και το `cron_hours` και το `monitor_email`.
+- Δεν γράφει στο `reason` προσωπικά δεδομένα του πελάτη.
+
 
 ## Τι χρειάζεται πάντα άνθρωπο
 
@@ -228,3 +374,6 @@ Meta ανά προϊόν ή παραλλαγή: `dicha_skroutz_feed_custom_avail
 - Αλλαγή των φίλτρων ή του custom κώδικα του feed.
 - Υποβολή του feed στο Skroutz ή BestPrice και κάθε επικοινωνία μαζί τους.
 - Οτιδήποτε μη αναστρέψιμο: απεγκατάσταση πρόσθετου, σβήσιμο αρχείων feed ή meta προϊόντων.
+- Αύξηση του επιπέδου πρόσβασης AI (Off, Read only, Read and change settings, For 24 hours, Permanently): μόνο ο πελάτης στη σελίδα Digital Challenge → AI assistant.
+- Έναρξη δημιουργίας του feed: κουμπί, WP-CLI ή πρόγραμμα, ποτέ από AI ability.
+- Η συγκατάθεση του πελάτη (ρητό ναι) για κάθε αλλαγή ρύθμισης από `update-setting`.

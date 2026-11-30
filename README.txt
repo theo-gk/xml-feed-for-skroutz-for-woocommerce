@@ -128,6 +128,8 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 == Changelog ==
 
 = Unreleased =
+* Feature: AI assistants can read the feed status, errors, settings and their change log, and with your permission change the plugin's settings, one at a time after your yes. Off until you allow it in Digital Challenge → AI assistant.
+* Fix: Global Price Increase, Fixed Shipping Cost and Free Shipping over accept only non-negative numbers (a comma is read as the decimal point).
 * Feature: Every change of the plugin's settings is recorded (who, when, from where), starting with this version.
 * Improvement: The settings page saves through the WordPress Settings API and shows 'Settings saved.'
 * Dev: Internal refactor, nothing changes for the shop owner or the feed. The static helpers Dicha_Skroutz_Feed_Admin::skroutz_get_availability_options(), get_default_feed_upload_folder_name(), get_feed_filename() and get_default_feed_filepath() moved to Dicha_Skroutz_Feed_Availability::get_options() and Dicha_Skroutz_Feed_Paths::* without wrappers. Filters and actions are unchanged.
