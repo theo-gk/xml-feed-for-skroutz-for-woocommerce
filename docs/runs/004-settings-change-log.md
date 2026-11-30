@@ -35,4 +35,4 @@ Usage-limit messages: 0. Estimated at API list prices. Supervisor minutes are se
 - When a series of dependent specs is drafted up front, have the architect re-check the next spec against `main` as the last step of the previous spec's PR, so the next session starts from a current draft.
 
 ## What the human found in their own testing (filled in later)
-- 
+- 2026-11-30: Theo's manual test ok, nothing found. WP-CLI installed afterwards; Claude ran the WP-CLI acceptance criteria (template diff, registry/form agreement, one-argument mode sanitizers, admin and cli entries newest first, schedule as one entry with two items, autoload off, uninstall order, feed generate): all pass.
