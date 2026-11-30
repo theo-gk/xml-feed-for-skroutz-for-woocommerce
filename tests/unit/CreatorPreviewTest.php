@@ -1,0 +1,497 @@
+<?php
+/**
+ * Tests for Dicha_Skroutz_Feed_Creator::preview_product(): the feed creator's own code, run for one product.
+ */
+
+use Brain\Monkey\Functions;
+
+require_once dirname( __DIR__ ) . '/support/class-fake-wc-products.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
+require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-creator.php';
+
+class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
+
+	private const QUERY_TAG = 'dicha_skroutz_feed_product_query_args';
+	private const RP_TAG    = 'rp_wcdpd_request_is_product_feed';
+
+	/**
+	 * The filters that are added right now: tag => list of [ callback, priority, accepted args ].
+	 *
+	 * @var array<string, array>
+	 */
+	private array $filters = [];
+
+	/**
+	 * Every tag that was added at any time during the test.
+	 *
+	 * @var string[]
+	 */
+	private array $ever_added = [];
+
+	/**
+	 * The args of each wc_get_products() call.
+	 *
+	 * @var array[]
+	 */
+	private array $query_calls = [];
+
+	/**
+	 * Products wc_get_product() knows, by id.
+	 *
+	 * @var array<int, WC_Product>
+	 */
+	private array $products = [];
+
+	/**
+	 * What wc_get_products() returns, or null to return the ids asked through "include".
+	 *
+	 * @var array|null
+	 */
+	private ?array $query_result = null;
+
+	/**
+	 * @var \Mockery\MockInterface
+	 */
+	private $wpdb;
+
+	protected function set_up(): void {
+		parent::set_up();
+
+		$this->filters      = [];
+		$this->ever_added   = [];
+		$this->query_calls  = [];
+		$this->products     = [];
+		$this->query_result = null;
+
+		$GLOBALS['wc_product_attributes'] = [];
+
+		// The generation lock is a database row: a preview never takes it.
+		$this->wpdb = Mockery::mock();
+		$this->wpdb->shouldReceive( 'flush' )->zeroOrMoreTimes();
+		$this->wpdb->shouldNotReceive( 'query' );
+		$this->wpdb->shouldNotReceive( 'get_var' );
+		$this->wpdb->shouldNotReceive( 'prepare' );
+		$GLOBALS['wpdb'] = $this->wpdb;
+
+		Functions\stubTranslationFunctions();
+		Functions\when( '__return_true' )->justReturn( true );
+		Functions\when( 'is_wp_error' )->alias(
+			function ( $value ) {
+				return $value instanceof WP_Error;
+			}
+		);
+		Functions\when( 'wc_string_to_bool' )->alias(
+			function ( $value ) {
+				return true === $value || 'yes' === $value || '1' === $value || 1 === $value;
+			}
+		);
+		Functions\when( 'get_option' )->alias(
+			function ( $name, $default_value = false ) {
+				return [ 'dicha_skroutz_feed_availability' => '1' ][ $name ] ?? $default_value;
+			}
+		);
+		Functions\when( 'sanitize_title' )->returnArg();
+		Functions\when( 'wp_filter_nohtml_kses' )->returnArg();
+		Functions\when( 'wc_tax_enabled' )->justReturn( false );
+		Functions\when( 'wc_get_weight' )->alias(
+			function ( $weight ) {
+				return (float) $weight;
+			}
+		);
+		Functions\when( 'wc_get_price_including_tax' )->alias(
+			function ( $product, $args = [] ) {
+				return (float) ( $args['price'] ?? $product->get_price() );
+			}
+		);
+		Functions\when( 'wc_format_decimal' )->alias(
+			function ( $value, $decimals = 2 ) {
+				return number_format( (float) $value, (int) $decimals, '.', '' );
+			}
+		);
+		Functions\when( 'wp_get_attachment_url' )->alias(
+			function ( $id ) {
+				return $id > 0 ? 'https://example.test/image-' . $id . '.jpg' : false;
+			}
+		);
+		Functions\when( 'wp_get_post_terms' )->justReturn( [ 5 ] );
+		Functions\when( 'get_term_parents_list' )->justReturn( 'Shoes > ' );
+
+		// A small filter registry: Brain Monkey records hooks but never runs them.
+		Functions\when( 'add_filter' )->alias(
+			function ( $tag, $callback, $priority = 10, $accepted_args = 1 ) {
+				$this->filters[ $tag ][] = [ $callback, $priority, $accepted_args ];
+				$this->ever_added[]      = $tag;
+				return true;
+			}
+		);
+		Functions\when( 'remove_filter' )->alias(
+			function ( $tag, $callback, $priority = 10 ) {
+				foreach ( $this->filters[ $tag ] ?? [] as $index => $filter ) {
+					if ( $filter[0] === $callback && $filter[1] === $priority ) {
+						unset( $this->filters[ $tag ][ $index ] );
+						return true;
+					}
+				}
+				return false;
+			}
+		);
+		Functions\when( 'apply_filters' )->alias(
+			function ( $tag, $value = null, ...$args ) {
+				$registered = $this->filters[ $tag ] ?? [];
+				usort(
+					$registered,
+					function ( $a, $b ) {
+						return $a[1] <=> $b[1];
+					}
+				);
+				foreach ( $registered as $filter ) {
+					$value = $filter[0]( ...array_slice( array_merge( [ $value ], $args ), 0, $filter[2] ) );
+				}
+				return $value;
+			}
+		);
+
+		Functions\when( 'wc_get_products' )->alias(
+			function ( $args ) {
+				$this->query_calls[] = $args;
+				return $this->query_result ?? ( $args['include'] ?? [] );
+			}
+		);
+		Functions\when( 'wc_get_product' )->alias(
+			function ( $id ) {
+				return $this->products[ (int) $id ] ?? false;
+			}
+		);
+	}
+
+	protected function tear_down(): void {
+		unset( $GLOBALS['wpdb'], $GLOBALS['wc_product_attributes'] );
+		parent::tear_down();
+	}
+
+	/**
+	 * Defines the object-cache functions: an external cache or not, and whether it can flush only the runtime cache.
+	 * A null for the support leaves wp_cache_supports() undefined (WordPress before 6.1).
+	 */
+	private function stub_cache( bool $external, ?bool $supports_flush_runtime ): void {
+
+		Functions\when( 'wp_using_ext_object_cache' )->justReturn( $external );
+
+		if ( null !== $supports_flush_runtime ) {
+			Functions\when( 'wp_cache_supports' )->alias(
+				function ( $feature ) use ( $supports_flush_runtime ) {
+					return 'flush_runtime' === $feature && $supports_flush_runtime;
+				}
+			);
+			Functions\when( 'wp_cache_flush_runtime' )->justReturn( true );
+		}
+	}
+
+	private function simple_product( int $id, array $props = [] ): WC_Product_Simple {
+
+		$product               = new WC_Product_Simple(
+			$props + [
+				'id'        => $id,
+				'name'      => 'Mug ' . $id,
+				'permalink' => 'https://example.test/?p=' . $id,
+				'image_id'  => 11,
+				'price'     => '10',
+			]
+		);
+		$this->products[ $id ] = $product;
+
+		return $product;
+	}
+
+	private function creator(): Dicha_Skroutz_Feed_Creator {
+		return new Dicha_Skroutz_Feed_Creator( 'skroutz' );
+	}
+
+	private function filters_left(): array {
+		return array_filter(
+			[
+				self::QUERY_TAG => $this->filters[ self::QUERY_TAG ] ?? [],
+				self::RP_TAG    => $this->filters[ self::RP_TAG ] ?? [],
+			]
+		);
+	}
+
+	/**
+	 * Kind: logic. The query is narrowed to the product asked for.
+	 */
+	public function test_query_args_carry_include_of_the_product_id(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+
+		$this->creator()->preview_product( 7 );
+
+		$this->assertCount( 1, $this->query_calls );
+		$this->assertSame( [ 7 ], $this->query_calls[0]['include'] );
+	}
+
+	/**
+	 * Kind: logic. A third-party include that does not hold the id leaves the query empty.
+	 */
+	public function test_third_party_include_without_the_id_gives_zero(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		add_filter(
+			self::QUERY_TAG,
+			function ( $args ) {
+				$args['include'] = [ 3, 4 ];
+				return $args;
+			}
+		);
+		$this->ever_added = [];
+
+		$result = $this->creator()->preview_product( 7 );
+
+		$this->assertSame( [ 0 ], $this->query_calls[0]['include'] );
+		$this->assertFalse( $result['in_query'] );
+	}
+
+	/**
+	 * Kind: logic. A third-party include that holds the id is cut down to that id (ids compared as ints).
+	 */
+	public function test_third_party_include_with_the_id_keeps_only_the_id(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		add_filter(
+			self::QUERY_TAG,
+			function ( $args ) {
+				$args['include'] = [ '3', '7' ];
+				return $args;
+			}
+		);
+
+		$this->creator()->preview_product( 7 );
+
+		$this->assertSame( [ 7 ], $this->query_calls[0]['include'] );
+	}
+
+	/**
+	 * Kind: logic. An id the query does not return: no nodes, no errors, and no product is loaded.
+	 */
+	public function test_id_the_query_does_not_return_gives_in_query_false_and_no_nodes(): void {
+
+		$this->stub_cache( false, true );
+		$this->query_result = [ 8 ];
+		Functions\expect( 'wc_get_product' )->never();
+
+		$result = $this->creator()->preview_product( 7 );
+
+		$this->assertFalse( $result['in_query'] );
+		$this->assertSame( [], $result['nodes'] );
+		$this->assertSame( [], $result['errors'] );
+		$this->assertNotContains( self::RP_TAG, $this->ever_added );
+	}
+
+	/**
+	 * Kind: logic. The id is compared as an int: a string id from the query counts as found.
+	 */
+	public function test_string_id_from_the_query_counts_as_found(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		$this->query_result = [ '7' ];
+
+		$result = $this->creator()->preview_product( 7 );
+
+		$this->assertTrue( $result['in_query'] );
+		$this->assertArrayHasKey( 7, $result['nodes'] );
+	}
+
+	/**
+	 * Kind: logic. A simple product gives one node keyed by its id, with the keys of get_simple_product_data().
+	 */
+	public function test_simple_product_gives_one_node_keyed_by_its_id(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7, [ 'gallery' => [ 12 ] ] );
+
+		$result = $this->creator()->preview_product( 7 );
+
+		$this->assertTrue( $result['in_query'] );
+		$this->assertSame( [], $result['errors'] );
+		$this->assertSame( [ 7 ], array_keys( $result['nodes'] ) );
+		$this->assertSame(
+			[ 'id', 'name', 'link', 'image', 'additional_imageurl', 'category', 'price_with_vat', 'vat', 'availability', 'manufacturer', 'mpn', 'ean', 'size', 'weight', 'shipping_costs', 'color', 'description', 'quantity' ],
+			array_keys( $result['nodes'][7] )
+		);
+		$this->assertSame( 7, $result['nodes'][7]['id'] );
+		$this->assertSame( '10.00', $result['nodes'][7]['price_with_vat'] );
+		$this->assertSame( [ 'https://example.test/image-12.jpg' ], $result['nodes'][7]['additional_imageurl'] );
+	}
+
+	/**
+	 * Kind: logic. A price of 0 gives an error item with code 30 and no node.
+	 */
+	public function test_price_zero_gives_error_item_with_code_30_and_no_node(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7, [ 'price' => '0' ] );
+
+		$result = $this->creator()->preview_product( 7 );
+
+		$this->assertTrue( $result['in_query'] );
+		$this->assertSame( [], $result['nodes'] );
+		$this->assertSame( [ 7 ], array_keys( $result['errors'] ) );
+		$codes = array_map(
+			function ( $error ) {
+				return $error->get_error_code();
+			},
+			$result['errors'][7]['errors']
+		);
+		$this->assertContains( '30', $codes );
+	}
+
+	/**
+	 * Kind: logic. While the product is built the RightPress filter is on, as in a generation.
+	 */
+	public function test_rightpress_filter_is_on_during_the_build(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		$seen = null;
+		Functions\when( 'wc_get_product' )->alias(
+			function ( $id ) use ( &$seen ) {
+				$seen = apply_filters( self::RP_TAG, false );
+				return $this->products[ (int) $id ] ?? false;
+			}
+		);
+
+		$this->creator()->preview_product( 7 );
+
+		$this->assertTrue( $seen );
+	}
+
+	/**
+	 * Kind: logic. No filter of the preview stays added after a normal call.
+	 */
+	public function test_no_filter_stays_added(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+
+		$this->creator()->preview_product( 7 );
+
+		$this->assertSame( [], $this->filters_left() );
+	}
+
+	/**
+	 * Kind: logic. No filter of the preview stays added after the build throws, and the exception goes on.
+	 */
+	public function test_no_filter_stays_added_after_an_exception(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		Functions\when( 'wc_get_product' )->alias(
+			function () {
+				throw new RuntimeException( 'build crashed' );
+			}
+		);
+
+		try {
+			$this->creator()->preview_product( 7 );
+			$this->fail( 'The exception of the build must not be swallowed.' );
+		} catch ( RuntimeException $e ) {
+			$this->assertSame( 'build crashed', $e->getMessage() );
+		}
+
+		$this->assertSame( [], $this->filters_left() );
+	}
+
+	/**
+	 * Kind: logic. A preview writes nothing and prints nothing: no lock, no option, no log, no output.
+	 */
+	public function test_preview_has_no_side_effects(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		Functions\expect( 'update_option' )->never();
+		Functions\expect( 'add_option' )->never();
+		Functions\expect( 'delete_option' )->never();
+		Functions\expect( 'wc_get_logger' )->never();
+		$this->expectOutputString( '' );
+
+		$result = $this->creator()->preview_product( 7 );
+
+		$this->assertTrue( $result['in_query'] );
+	}
+
+	/**
+	 * Kind: logic. A second call on the same instance does not carry the nodes or errors of the first.
+	 */
+	public function test_second_call_does_not_carry_the_first_nodes(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		$this->simple_product( 8, [ 'price' => '0' ] );
+		$creator = $this->creator();
+
+		$first  = $creator->preview_product( 7 );
+		$second = $creator->preview_product( 8 );
+		$third  = $creator->preview_product( 7 );
+
+		$this->assertSame( [ 7 ], array_keys( $first['nodes'] ) );
+		$this->assertSame( [], $second['nodes'] );
+		$this->assertSame( [ 8 ], array_keys( $second['errors'] ) );
+		$this->assertSame( [ 7 ], array_keys( $third['nodes'] ) );
+		$this->assertSame( [], $third['errors'] );
+	}
+
+	/**
+	 * Kind: logic. A persistent object cache that cannot flush only the runtime cache: the preview is refused before any query.
+	 */
+	public function test_external_cache_without_flush_runtime_support_is_refused(): void {
+
+		$this->stub_cache( true, false );
+		Functions\expect( 'wc_get_products' )->never();
+		Functions\expect( 'wc_get_product' )->never();
+		Functions\expect( 'wp_cache_flush' )->never();
+		Functions\expect( 'wp_cache_flush_runtime' )->never();
+
+		$result = $this->creator()->preview_product( 7 );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'dicha_skroutz_feed_preview_unavailable', $result->get_error_code() );
+		$this->assertSame( [], $this->ever_added );
+	}
+
+	/**
+	 * Kind: logic. WordPress before 6.1 has no wp_cache_supports() at all: the same refusal.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_external_cache_without_wp_cache_supports_is_refused(): void {
+
+		$this->stub_cache( true, null );
+		Functions\expect( 'wc_get_products' )->never();
+		Functions\expect( 'wp_cache_flush' )->never();
+		Functions\expect( 'wp_cache_flush_runtime' )->never();
+
+		$result = $this->creator()->preview_product( 7 );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'dicha_skroutz_feed_preview_unavailable', $result->get_error_code() );
+	}
+
+	/**
+	 * Kind: logic. An external cache that supports flush_runtime builds as usual and never flushes the whole cache.
+	 */
+	public function test_external_cache_with_flush_runtime_support_builds_as_usual(): void {
+
+		$this->stub_cache( true, true );
+		$this->simple_product( 7 );
+		Functions\expect( 'wp_cache_flush' )->never();
+
+		$result = $this->creator()->preview_product( 7 );
+
+		$this->assertTrue( $result['in_query'] );
+		$this->assertSame( [ 7 ], array_keys( $result['nodes'] ) );
+	}
+}
