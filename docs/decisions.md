@@ -33,7 +33,7 @@ decision below is Claude's, marked "(Claude)", and waits for Theo's review in th
   `-el.po` in the repo, so the Greek must be added on translate.wordpress.org for the new msgid.
 - **`.pot` edited by hand (Claude):** WP-CLI is not installed here; run `wp i18n make-pot` before
   the next release so references and the creation date are right.
-- **Not applied tonight, need Theo's approval of a spec:** DCP-005, DCP-012, DCP-016 with the admin
+- **Not applied tonight, need Theo's approval of a spec:** DCP-016 with the admin
   class split, DCP-019, DCP-020. The dc-dev-team rule is that an agent never approves a spec, even
   when told to work alone; the spec(s) are in `docs/specs/` with `Status: draft`.
 
@@ -90,14 +90,14 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 | DCP-002 | already-present | 2026-11-30 | | `.editorconfig` byte-identical to the canonical one (`cmp` clean). |
 | DCP-003 | applied | 2026-11-30 | #1 | Commits 44802ad and 3d02dbb, checked with `git diff -w`. Strict comparisons and `current_time()` sniffs left as they are (they change behaviour). |
 | DCP-004 | applied | 2026-11-30 | #1 | Plugin Name, README name line, Contributors and Stable tag kept (wordpress.org listing); Plugin URI is the wordpress.org page; header order, Author URI and README `Version` line done. |
-| DCP-005 | pending | 2026-11-30 | | Old version: `declare_compatibility_with_wc_features()` in the admin class (`admin/class-dc-skroutz-feed-admin.php:2043`), hooked at `includes/class-dc-skroutz-feed.php:128`, no explicit true/false per feature, uses `DICHA_SKROUTZ_FEED_FILE`. |
+| DCP-005 | applied | 2026-11-30 | #1 | Spec 001, commit 6025a2d: `Dicha_Skroutz_Feed::declare_woocommerce_features_compatibility()` in the core class, `custom_order_tables` and `cart_checkout_blocks` both `true`; the admin method is removed. |
 | DCP-006 | skipped | 2026-11-30 | #1 | Theo: releases go to wordpress.org over SVN, by hand; the shared workflow is not needed. `.github/workflows/release.yml` is a GitHub-only release instead (checks the versions, tag, GitHub Release with the changelog and the zip). Re-open only if the plugin moves to the dicha.gr update server. |
 | DCP-007 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `.distignore` before; no plugin-specific lines needed. |
 | DCP-008 | applied | 2026-11-30 | chore/dc-dev-team-adopt | |
 | DCP-009 | applied | 2026-11-30 | #1 | `load_plugin_textdomain` hooked on `init`; no string is translated before `init`. |
 | DCP-010 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No runtime `vendor/` and no root `composer.json` before; root `composer.json` has only `php`, no root `composer.lock`. |
 | DCP-011 | applied | 2026-11-30 | #1 | WordPress 6.0, WooCommerce 6.5.0 in header, README.txt, WC fallback, `.phpcs.xml.dist`, AGENTS.md; PHP 7.4 kept. |
-| DCP-012 | pending | 2026-11-30 | | Old version: all `define()` (`xml-feed-for-skroutz-for-woocommerce.php:38-42`), `_FILE` instead of `_PLUGIN_FILE`, `_PLUGIN_DIR_URL` instead of `_PLUGIN_URL`, no `_PLUGIN_DIR`, `_BASE_FILE` not from `plugin_basename()`, `defined()` checks at `includes/class-dc-skroutz-feed.php:42-43`. `tests/bootstrap.php` and `tools/phpstan-bootstrap.php` use today's names and change with it. |
+| DCP-012 | applied | 2026-11-30 | #1 | Spec 001, commit 6025a2d. Deviation kept on purpose (Theo, open question 1 (a)): `DICHA_SKROUTZ_FEED_FILE` and `DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL` stay as deprecated aliases for third-party code of a public plugin (AGENTS.md → Repo-specific notes). |
 | DCP-013 | not-applicable | 2026-11-30 | | Updates from wordpress.org, not from dicha.gr. |
 | DCP-014 | applied | 2026-11-30 | #1 | `Dicha_Skroutz_Feed::get_assets_version()` used by both enqueue methods; `defer` and selectWoo kept. |
 | DCP-015 | applied | 2026-11-30 | #1 | Commit 83164ef; no `@return void` added, as the pattern says. |

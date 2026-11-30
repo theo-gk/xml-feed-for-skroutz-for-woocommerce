@@ -151,6 +151,8 @@ On http://demo-wordpress.test/wp-admin/ as an administrator:
   one PR with everything).
 
 ## Follow-ups
+- [minor, code-reviewer] When the 1.3.0 changelog entry of README.txt is written, add the two "Dev:" lines of requirement 8; the "deprecated since 1.3.0" comment of the aliases assumes that version number.
+- [info, implementer] The `in_array( ... active_plugins )` boot check of the main file still has its old lint error (out of scope, see "Out of scope").
 
 ## Series
 1. 001 (this): constants and WooCommerce features. First, because 002 to 005 use
