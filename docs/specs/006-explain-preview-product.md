@@ -1,6 +1,6 @@
 # Spec 006: Explain and preview a product's feed entry (AI read abilities)
 
-Status: draft · Size: M · Depends on: 005 (merged) · Branch: feature/006-explain-preview-product
+Status: approved (Theo, 2026-11-30) · Size: M · Depends on: 005 (merged) · Branch: feature/006-explain-preview-product
 
 Part 1 of 4 of the read-abilities series (plan and order in `docs/decisions.md` → "Specs 006 to 009").
 
@@ -444,8 +444,16 @@ Off at the end.
 4. Description in the preview cut at 1000 characters. Recommended: yes. Full descriptions can be tens of
    KB, and the assistant only needs to see what starts the field.
 
+Answers (Theo, 2026-11-30): 1 yes, 1000 is enough (the measured-cost fallback still applies);
+2 yes, the filters must run in a preview; 3 yes; 4 yes. Keep the spec as one (no 006a/006b split).
+
 ## Follow-ups
 - (from 005, still open) WooCommerce log entries of the creator in `get-last-errors`.
 - Spec 009 needs Theo's yes on a write path in the generation (`docs/decisions.md` → "Specs 006 to 009").
+- [F-UP-006-1] (performance review of the spec) The 1000-variation measurement covers only the
+  size-grouping path. Add `create 1000 nosize` to `tests/manual/large-variable-product.php` to measure
+  1000 one-variation groups (second attribute not a size) with the same limits.
+
+Follow-ups Next: F-UP-006-2
 
 Next: spec 007 (`list-setting-values`), after this one is merged, in a new session from the updated `main`.
