@@ -1,0 +1,108 @@
+# Decisions
+
+Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
+each section.
+
+## Overnight run (2026-11-30, decisions delegated by Theo, to review in PR #1)
+
+Theo asked for one PR with everything and delegated the decisions to Claude while away. Each
+decision below is Claude's, marked "(Claude)", and waits for Theo's review in the PR.
+
+- **One PR (Theo).** Adoption, reformat, security fixes and the low-risk patterns are all in PR #1,
+  each in its own commits, instead of the separate PRs repo-adopt and repo-update describe.
+- **Manual feed generation needs `manage_options` (Claude)**, the capability of the settings page
+  that shows the button, plus a nonce. A refused request gets a 403.
+- **Generation lock (Claude).** One lock per feed type (`dicha_skroutz_feed_generation_lock_<type>`),
+  taken atomically (`INSERT IGNORE`, own token), stale after 30 minutes (a crashed run), released
+  only by its owner. A second run of the same feed type while one runs: the button shows "A feed
+  generation is already running", the server-cron script prints it and exits with code 1, WP-CLI
+  reports it as an error. Different feed types (skroutz, bestprice) still run in parallel.
+- **Atomic feed write (Claude).** XML and zip are written to a unique temp file and renamed over the
+  final one, so Skroutz/BestPrice never download a half-written file. A failed zip rename is an
+  error of the run.
+- **Password-protected products leave the feed (Claude).** A product behind a password is not
+  meant for everybody, and Skroutz would send buyers to a page they cannot open. It is a behaviour
+  change for shops that have such products: it needs a changelog line, and a developer can bring
+  them back with the existing filter `dicha_skroutz_feed_product_query_args`. **Theo to confirm.**
+- **Custom availability is validated (Claude)** against the Skroutz values on every save path; an
+  unknown value is not saved, the existing value stays.
+- **wordpress.org exceptions of DCP-004 (Claude):** the plugin and listing name stay without "by
+  Digital Challenge" (that would rename the wordpress.org listing), `Stable tag` and `Contributors`
+  stay, Plugin URI is the wordpress.org page.
+- **DCP-017 (Claude):** the Greek link text became "See all Digital Challenge plugins". There is no
+  `-el.po` in the repo, so the Greek must be added on translate.wordpress.org for the new msgid.
+- **`.pot` edited by hand (Claude):** WP-CLI is not installed here; run `wp i18n make-pot` before
+  the next release so references and the creation date are right.
+- **Not applied tonight, need Theo's approval of a spec:** DCP-016 with the admin
+  class split, DCP-019, DCP-020. The dc-dev-team rule is that an agent never approves a spec, even
+  when told to work alone; the spec(s) are in `docs/specs/` with `Status: draft`.
+
+## Adoption (dc-dev-team repo-adopt, 2026-11-30)
+
+- **Formatting (Theo, 2026-11-30): now.** The reformat to the house style (DCP-003) and the missing
+  docblocks (DCP-015). Done in PR #1 (commits 44802ad, 83164ef, 3d02dbb) after Theo asked for one
+  PR. The adopt commit itself changes no plugin code.
+- **Big classes (Theo, 2026-11-30).**
+  - `Dicha_Skroutz_Feed_Admin` (`admin/class-dc-skroutz-feed-admin.php`, 2109 lines): **yes, after
+    the patterns**, as a refactor spec through `/dc-dev-team:feature`, together with the settings
+    page work of DCP-016. Proposed split (no hook, option or behaviour changes):
+    `Dicha_Skroutz_Feed_Settings` (menu, tab, register/render/save, possibly
+    `Dicha_Skroutz_Feed_Settings_Fields` for the 18 field renderers), `Dicha_Skroutz_Feed_Monitor`
+    (generation status check, email alerts, Action Scheduler scheduling),
+    `Dicha_Skroutz_Feed_Product_Fields` (product and variation edit fields),
+    `Dicha_Skroutz_Feed_Product_List` (availability column, list filter, quick and bulk edit),
+    `Dicha_Skroutz_Feed_Paths` (static feed folder, filename and URL helpers). The admin class keeps
+    assets, WooCommerce features and the action links. Size L, about 6 to 8 agent hours.
+  - `Dicha_Skroutz_Feed_Creator` (1355 lines): **never**. Proposed split was Product_Query,
+    Node_Builder and Xml_Writer; the feed output must stay byte for byte the same and the gain does
+    not justify the risk.
+  - `Dicha_Skroutz_Feed_Data_Helper` (794 lines): **never**. Cohesive `skroutz_get_*` getters, one
+    per feed field; only the brands helpers (about 80 lines) would split off.
+- **Uninstall (Theo, 2026-11-30).** `uninstall.php` deletes every option of the plugin and the
+  scheduled actions, and keeps the product and variation meta (EAN, custom availability, Skroutz
+  price) and the `wp-content/uploads/dc-export-feeds/` folder. No "Delete all data" setting.
+  **Pending fix** (own spec, size S): today it misses `dicha_skroutz_incl_excl_mode_categories` and
+  `dicha_skroutz_incl_excl_mode_tags`, and its `LIKE` query is not built with `$wpdb->prepare()` /
+  `$wpdb->esc_like()` (wordpress-plugin.md → Uninstall and deactivation).
+- **File names (Theo, 2026-11-30).** New class files follow the repo's scheme
+  `class-dc-skroutz-feed-<thing>.php`, not `class-<slug>-<thing>.php` (AGENTS.md → Repo-specific
+  notes).
+- **Greek outside i18n functions** (17 lines: Skroutz availability values, `WP_Error` messages
+  compared in `detect_data_errors()`) is feed output or logic, not part of DCP-017. Changing it is a
+  behaviour change that needs its own spec.
+- **Release (Theo, 2026-11-30).** The plugin is released to wordpress.org over SVN by hand. The
+  shared DC release workflow is not used (DCP-006 skipped). `.github/workflows/release.yml` only
+  makes the GitHub side: it checks that the `Version:` header, the version constant, `Stable tag`
+  and a `= x.y.z =` changelog entry agree, builds the zip from `.distignore`, creates the tag
+  `x.y.z` (no `v`, as the wordpress.org SVN tags) and the GitHub Release with the changelog entry as
+  notes and the zip attached. Run by a human only.
+- **PHPStan** also scans `woocommerce-packages-stubs.php` (Action Scheduler functions), which the
+  dc-dev-team template does not list. Without it every `as_*()` call is a false "function not found".
+
+## DC patterns
+
+Standards and tooling from dc-dev-team 0.10.0, 2026-11-30.
+Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
+
+| ID | Status | Date | PR / branch | Reason |
+|---|---|---|---|---|
+| DCP-001 | not-applicable | 2026-11-30 | | No license key: free plugin distributed through wordpress.org. |
+| DCP-002 | already-present | 2026-11-30 | | `.editorconfig` byte-identical to the canonical one (`cmp` clean). |
+| DCP-003 | applied | 2026-11-30 | #1 | Commits 44802ad and 3d02dbb, checked with `git diff -w`. Strict comparisons and `current_time()` sniffs left as they are (they change behaviour). |
+| DCP-004 | applied | 2026-11-30 | #1 | Plugin Name, README name line, Contributors and Stable tag kept (wordpress.org listing); Plugin URI is the wordpress.org page; header order, Author URI and README `Version` line done. |
+| DCP-005 | applied | 2026-11-30 | #1 | Spec 001, commit 6025a2d: `Dicha_Skroutz_Feed::declare_woocommerce_features_compatibility()` in the core class, `custom_order_tables` and `cart_checkout_blocks` both `true`; the admin method is removed. |
+| DCP-006 | skipped | 2026-11-30 | #1 | Theo: releases go to wordpress.org over SVN, by hand; the shared workflow is not needed. `.github/workflows/release.yml` is a GitHub-only release instead (checks the versions, tag, GitHub Release with the changelog and the zip). Re-open only if the plugin moves to the dicha.gr update server. |
+| DCP-007 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `.distignore` before; no plugin-specific lines needed. |
+| DCP-008 | applied | 2026-11-30 | chore/dc-dev-team-adopt | |
+| DCP-009 | applied | 2026-11-30 | #1 | `load_plugin_textdomain` hooked on `init`; no string is translated before `init`. |
+| DCP-010 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No runtime `vendor/` and no root `composer.json` before; root `composer.json` has only `php`, no root `composer.lock`. |
+| DCP-011 | applied | 2026-11-30 | #1 | WordPress 6.0, WooCommerce 6.5.0 in header, README.txt, WC fallback, `.phpcs.xml.dist`, AGENTS.md; PHP 7.4 kept. |
+| DCP-012 | applied | 2026-11-30 | #1 | Spec 001, commits 6025a2d and the alias removal after it. No aliases (Theo, open question 1 (b), as DCP-012 says): `DICHA_SKROUTZ_FEED_FILE` and `DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL` are gone. The 1.3.0 README.txt changelog must say so (line ready in the release notes of PR #1). |
+| DCP-013 | not-applicable | 2026-11-30 | | Updates from wordpress.org, not from dicha.gr. |
+| DCP-014 | applied | 2026-11-30 | #1 | `Dicha_Skroutz_Feed::get_assets_version()` used by both enqueue methods; `defer` and selectWoo kept. |
+| DCP-015 | applied | 2026-11-30 | #1 | Commit 83164ef; no `@return void` added, as the pattern says. |
+| DCP-016 | pending | 2026-11-30 | | Old version: menu, tab and settings inside the admin class, custom `admin_post_save_settings` handler (`includes/class-dc-skroutz-feed.php:123`), untranslated tab labels, no `settings_errors()`. Together with the admin class split (above). |
+| DCP-017 | applied | 2026-11-30 | #1 | Greek link text now English; no `-el.po` in the repo (translations from wordpress.org), so the Greek is not moved; `.pot` updated by hand. |
+| DCP-018 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `CLAUDE.md` or `.junie/` in the repo before. |
+| DCP-019 | pending | 2026-11-30 | | Absent: no change log of settings. |
+| DCP-020 | pending | 2026-11-30 | | Absent: no AI access level, no abilities. Needs DCP-019. |

@@ -1,0 +1,120 @@
+# Developer notes: XML Feed for Skroutz & BestPrice for WooCommerce
+
+Slug / text domain: `xml-feed-for-skroutz-for-woocommerce`. Version 1.2.4. Minimums: PHP 7.4, WordPress 6.0, WooCommerce 6.5.0. Public plugin on wordpress.org (updates from there, no `dc-update/`). Rules for contributors: `AGENTS.md` and `docs/standards/`. Decisions and the reasons behind them: `docs/decisions.md` (see "Overnight run" for the security and generation changes of PR #1).
+
+## Map
+
+| File | Class / content |
+|---|---|
+| `xml-feed-for-skroutz-for-woocommerce.php` | Header, constants (see "Constants" below), boots `Dicha_Skroutz_Feed` on `woocommerce_loaded` (only if WooCommerce is active) |
+| `includes/class-dc-skroutz-feed.php` | `Dicha_Skroutz_Feed`: wires all hooks through the loader (`define_core_hooks()`, `define_admin_hooks()`, `define_feed_generation_hooks()`); `declare_woocommerce_features_compatibility()` declares the WooCommerce features |
+| `includes/class-dc-skroutz-feed-loader.php` | Hook collector |
+| `includes/class-dc-skroutz-feed-i18n.php` | Loads the text domain on `init` |
+| `includes/class-dc-skroutz-feed-activator.php` | Activation (empty) |
+| `includes/class-dc-skroutz-feed-generation-lock.php` | `Dicha_Skroutz_Feed_Generation_Lock`: one lock per feed type |
+| `includes/class-dc-skroutz-feed-cli.php` | `Dicha_Skroutz_Feed_WP_Cli`: `wp dicha-skroutz-xml generate [--type=<type>]` |
+| `includes/dicha-skroutz-feed-create-cron.php` | Server-cron entry point, called by path: never move or rename it |
+| `admin/class-dc-skroutz-feed-admin.php` | `Dicha_Skroutz_Feed_Admin`: menu, settings page and save, notices, product fields, list column/filter/quick and bulk edit, monitor and email alert, feed path/URL helpers (`get_default_feed_filepath()`, `get_feed_filename()`), `skroutz_get_availability_options()`, `is_valid_availability()` |
+| `admin/class-dc-skroutz-feed-creator.php` | `Dicha_Skroutz_Feed_Creator`: `create_feed()` (lock, then `run_generation()`), `create_feed_manual_mode()`, product query, node building, `saveXML()`, `write_logs()` |
+| `admin/class-dc-skroutz-feed-data-helper.php` | `Dicha_Skroutz_Feed_Data_Helper`: one `skroutz_get_*` getter per feed field, most custom filters |
+| `admin/mod_simplexml.php` | SimpleXMLElement extension (CDATA) |
+| `uninstall.php` | Removes options and scheduled actions |
+| `tests/unit/` | `AvailabilityValidationTest`, `CreateFeedManualModeTest`, `FeedGenerationLockTest` |
+
+## Constants
+
+Defined in the main file (pattern DCP-012), canonical names. Use these, never `plugin_dir_path()` or a `defined()` check for them.
+
+| Constant | Value |
+|---|---|
+| `DICHA_SKROUTZ_FEED_VERSION` | plugin version (the release workflow reads the `_VERSION =` line) |
+| `DICHA_SKROUTZ_FEED_SLUG` | `xml-feed-for-skroutz-for-woocommerce` |
+| `DICHA_SKROUTZ_FEED_PLUGIN_FILE` | absolute path of the main file |
+| `DICHA_SKROUTZ_FEED_PLUGIN_DIR` | plugin folder with trailing slash |
+| `DICHA_SKROUTZ_FEED_PLUGIN_URL` | plugin folder URL (`plugin_dir_url()`) |
+| `DICHA_SKROUTZ_FEED_BASE_FILE` | `plugin_basename( __FILE__ )` |
+
+The old names `DICHA_SKROUTZ_FEED_FILE` and `DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL` were removed in 1.3.0 without aliases (DCP-012): custom code that read them must use `_PLUGIN_FILE` and `_PLUGIN_URL`. The optional `DICHA_SKROUTZ_FEED_UPLOADS_DIR` is not defined (the plugin does not need it).
+
+## WooCommerce features
+
+`Dicha_Skroutz_Feed::declare_woocommerce_features_compatibility()` (hooked on `before_woocommerce_init` by `define_core_hooks()`) calls `FeaturesUtil::declare_compatibility()` with `DICHA_SKROUTZ_FEED_PLUGIN_FILE` for `custom_order_tables` (HPOS) and `cart_checkout_blocks`, guarded by `class_exists()`. The plugin reads and writes no orders and does nothing in cart or checkout. It replaces `Dicha_Skroutz_Feed_Admin::declare_compatibility_with_wc_features()`, which is removed. Spec: `docs/specs/001-plugin-constants-and-wc-features.md`.
+
+## Flow of a generation
+
+1. Trigger: Action Scheduler `dicha_skroutz_feed_generation` (group `dicha_feeds_generation`, scheduled by `Dicha_Skroutz_Feed_Admin::maybe_set_generation_cron()`), the button (`admin-post.php?action=dicha_skroutz_feed_create_feed`), WP-CLI or the server-cron script.
+2. Manual mode (`create_feed_manual_mode()`): `current_user_can( 'manage_options' )` else `wp_die` 403, `check_admin_referer( 'dicha_skroutz_feed_create_feed' )`, then `create_feed()`, then `wp_safe_redirect` to the settings page with `feed_success` = 1 (ok), 0 (failed), 2 (blocked by the lock).
+3. `create_feed()` takes `Dicha_Skroutz_Feed_Generation_Lock` for the feed type. If refused: `blocked_by_lock` is set (read with `was_blocked_by_lock()`), a warning is logged, it returns false. The lock is released in `finally`.
+4. `run_generation()`: `init_options()` (filter `dicha_skroutz_feed_custom_options`), `init_data_helper()`, `collect_products_for_export()` (`wc_get_products`, filter `dicha_skroutz_feed_product_query_args`), node data per product and variation group, `saveXML()`, `write_logs()`. Returns true when `xml_creation_errors` is empty.
+5. `saveXML()` writes `<name>.xml` and `<name>.xml.zip` to unique temp files (`.<random>.tmp`) in `wp-content/uploads/dc-export-feeds/` and renames them over the final ones. On success it stores `dicha_skroutz_feed_last_run`.
+
+The product query excludes virtual, downloadable and password-protected products (`has_password => false`) and filters stock status. Bring password-protected products back with `dicha_skroutz_feed_product_query_args` (remove or change `has_password`).
+
+## Generation lock
+
+- Option `dicha_skroutz_feed_generation_lock_<sanitize_key(feed_type)>`, autoload `no`, value `<time>:<random>` (the token).
+- `acquire()`: `INSERT IGNORE` (atomic). If the row exists and is older than `STALE_AFTER` (1800 s), a compare-and-swap `UPDATE ... WHERE option_value = <old>` takes it over. Otherwise false.
+- `release()`: `DELETE` only where the value equals this run's token, so a run never frees a lock it lost.
+- One lock per feed type: `skroutz` and `bestprice` run in parallel.
+- Callers when blocked: manual mode (`feed_success=2` and the warning notice), server-cron script (prints the message, `exit( 1 )`), WP-CLI (`WP_CLI::error`), scheduled action (returns false, logs a warning unless the log level is `disabled`).
+
+## Options, meta, tables
+
+No custom tables. Options (all autoload `no`): `dicha_skroutz_feed_cron`, `_manufacturer`, `_color`, `_size`, `_size_default_one_size`, `_availability`, `_include_backorders`, `_title_attributes`, `_description`, `_global_markup`, `_enable_ean_field`, `_filter_categories`, `_filter_tags`, `_shipping_cost`, `_free_shipping`, `_log_level`, `_monitor_enabled`, `_monitor_email`, `_last_run`, `_last_alert_time`, `_generation_lock_<type>`, plus the legacy names `dicha_skroutz_incl_excl_mode_categories` and `dicha_skroutz_incl_excl_mode_tags`. Product and variation meta: `dicha_skroutz_feed_custom_availability`, `dicha_skroutz_feed_ean_barcode`, `dicha_skroutz_feed_price`. Settings are saved by `Dicha_Skroutz_Feed_Admin::save_settings()` (`admin_post_save_settings`, nonce and `manage_options`).
+
+Availability is validated on every save path (product, variation, quick edit, bulk edit) with `is_valid_availability()` against the keys of `skroutz_get_availability_options()`. Empty means default (meta deleted), an unknown value is not saved. The global option `dicha_skroutz_feed_availability` is not validated on save.
+
+Uninstall (`uninstall.php`): deletes `dicha_skroutz_feed_%` and `dicha_skroutz_incl_excl_mode_%` options with a prepared query, unschedules both hooks. It keeps product/variation meta and the `uploads/dc-export-feeds/` folder (decision, no "Delete all data" setting).
+
+## Action Scheduler
+
+Group `dicha_feeds_generation` (shared with the other DC feed plugins, never rename).
+
+| Hook | Handler | Schedule |
+|---|---|---|
+| `dicha_skroutz_feed_generation` | `Dicha_Skroutz_Feed_Creator::create_feed` | cron action from the "WP Cron Schedule" setting, priority 9 |
+| `dicha_skroutz_feed_monitor` | `Dicha_Skroutz_Feed_Admin::check_feed_generation_status` | recurring, `HOUR_IN_SECONDS`, while the monitor is enabled |
+
+## WP-CLI and server cron
+
+- `wp dicha-skroutz-xml generate --type=skroutz` (default type `skroutz`). Success message `XML file generated successfully for '<type>'.`, errors `A feed generation is already running. Please try again in a few minutes.` or `Failed to generate XML file.`
+- Server cron: `php /path/to/wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/includes/dicha-skroutz-feed-create-cron.php --type=skroutz`. Finds `wp-load.php` by walking up the directories, runs only in CLI. Exit code 1 means a generation of the same type was already running. Set the WP Cron schedule to "No WP Cron" when using it.
+
+## Public filters and actions
+
+Names and arguments are public API, keep them. Every feed filter below also receives `$feed_type` as the last argument unless noted.
+
+Actions:
+
+- `dicha_skroutz_feed_alert_triggered( bool $generation_error, string $last_run_display_time )`: after an alert email (monitor).
+- `dicha_export_feeds_settings_tab_fields_inside`, `dicha_export_feeds_settings_tab_fields_after`: product data tab "Export Feeds", shared with the other DC feed plugins.
+- `digital_challenge_plugin_settings_tabs`, `digital_challenge_plugin_settings`: shared DC settings page.
+
+Filters, general:
+
+- `dicha_skroutz_feed_upload_folder` (default `dc-export-feeds`; no `$feed_type`), `dicha_skroutz_feed_custom_xml_filename` (default is the feed type; no extra args)
+- `dicha_skroutz_feed_max_hours_before_alert` (default 4)
+- `dicha_skroutz_feed_custom_options( $options, $feed_type )`, `dicha_skroutz_feed_product_query_args( $query_args, $options, $feed_type )`
+- `dicha_skroutz_feed_exclude_product_from_xml( false, $product, $feed_type )`, `dicha_skroutz_feed_exclude_variation_from_xml( false, $variation, $parent, $feed_type )`
+- `dicha_skroutz_feed_zip_xml` (true), `dicha_skroutz_feed_format_output` (true), `dicha_skroutz_feed_fields_in_cdata`
+- `dicha_skroutz_feed_switch_language_enabled` (true, WPML)
+- `dicha_skroutz_feed_cats_with_no_variations_support`, `dicha_skroutz_feed_size_vars_atts_for_product`, `dicha_skroutz_feed_excluded_cats_from_category_tree`
+
+Filters, defaults and data:
+
+- `dicha_skroutz_feed_default_qty_for_products_instock` (10), `dicha_skroutz_feed_default_qty_for_products_on_backorder` (5), `dicha_skroutz_feed_default_vat` ('24'), `dicha_skroutz_feed_availability_meta_key`, `dicha_skroutz_feed_weight_unit_for_export` ('g')
+- `dicha_skroutz_feed_custom_node_data`, `dicha_skroutz_feed_custom_product_id`, `dicha_skroutz_feed_custom_variation_id`, `dicha_skroutz_feed_custom_variation_additional_images`, `dicha_skroutz_feed_custom_variation_quantity`
+- Per field: `dicha_skroutz_feed_custom_product_name_pre`, `_custom_product_name`, `_custom_link`, `_custom_image`, `_custom_additional_images`, `_custom_category_pre`, `_custom_category`, `_custom_description`, `_custom_ean`, `_custom_mpn`, `_custom_price`, `_custom_vat`, `_custom_manufacturer`, `_custom_weight`, `_custom_shipping`, `_custom_quantity`, `_custom_color`, `_custom_size`, `_custom_availability` (all with the `dicha_skroutz_feed` prefix). Exact arguments: `Dicha_Skroutz_Feed_Data_Helper` (the matching `skroutz_get_*` method) and `Dicha_Skroutz_Feed_Creator`.
+
+## Logs
+
+Via `wc_get_logger()`, sources `xml-feed-for-skroutz-for-woocommerce` (lock refusal), `xml-feed-for-skroutz-for-woocommerce-<HHMM>` (each run), `xml-feed-for-skroutz-for-woocommerce-generation-alert` (monitor). Level from `dicha_skroutz_feed_log_level` (`disabled`, `minimal`, `full`). Full message list: `docs/support-agent.md`.
+
+## Tests and checks
+
+- Dev tools in `tools/` (`composer --working-dir=tools install`). From the repo root: `composer lint`, `composer lint:security`, `composer analyse` (PHPStan, baseline in `phpstan-baseline.neon`), `composer test` (PHPUnit with Brain Monkey, config `phpunit.xml.dist`, `tests/bootstrap.php`), `composer check` (security sniffs, analyse, test).
+- Tests cover the lock, the manual-mode security (capability and nonce) and the availability validation. Policy: `docs/standards/testing.md`.
+
+## Not there yet
+
+AI abilities (DCP-020) and the setting change log (DCP-019), DCP-005, DCP-012, DCP-016 and the admin class split: pending specs, see `docs/decisions.md`. Translations: only `languages/xml-feed-for-skroutz-for-woocommerce.pot` (edited by hand, regenerate with `wp i18n make-pot` before a release).

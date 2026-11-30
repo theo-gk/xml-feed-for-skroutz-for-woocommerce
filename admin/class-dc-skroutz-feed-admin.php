@@ -50,7 +50,7 @@ class Dicha_Skroutz_Feed_Admin {
 
 		$this->plugin_name = $plugin_name;
 		$this->version     = $version;
-		$this->woo_version = defined( 'WC_VERSION' ) ? WC_VERSION : '6.2.0';
+		$this->woo_version = defined( 'WC_VERSION' ) ? WC_VERSION : '6.5.0';
 	}
 
 
@@ -137,7 +137,7 @@ class Dicha_Skroutz_Feed_Admin {
 	 */
 	function dc_render_settings_homepage(): void {
 		?>
-		<a href="https://www.dicha.gr/plugins/" target="_blank" title="Digital Challenge Plugins"><?php esc_html_e( 'Δείτε όλα τα plugins της Digital Challenge', 'xml-feed-for-skroutz-for-woocommerce' ); ?></a>
+		<a href="https://www.dicha.gr/plugins/" target="_blank" title="Digital Challenge Plugins"><?php esc_html_e( 'See all Digital Challenge plugins', 'xml-feed-for-skroutz-for-woocommerce' ); ?></a>
 		<?php
 	}
 
@@ -322,7 +322,7 @@ class Dicha_Skroutz_Feed_Admin {
 						$item[1],
 						[
 							'class' => $key,
-							'label_for' => !in_array( $key, $no_input_label_for_these ) ? $key : ''
+							'label_for' => ! in_array( $key, $no_input_label_for_these ) ? $key : ''
 						]
 					);
 				}
@@ -342,7 +342,9 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Sanitizes our own settings.
 	 *
-	 * @param mixed $value The sanitized option value.
+	 * @param mixed $value The raw option value.
+	 *
+	 * @return mixed The sanitized option value.
 	 */
 	function sanitize_own_settings( $value ) {
 
@@ -387,6 +389,7 @@ class Dicha_Skroutz_Feed_Admin {
 					       value="<?php echo esc_html( $last_run ? __( 'Update XML feed', 'xml-feed-for-skroutz-for-woocommerce' ) : __( 'Create XML feed', 'xml-feed-for-skroutz-for-woocommerce' ) ); ?>">
 				</p>
 				<input type="hidden" name="action" value="dicha_skroutz_feed_create_feed">
+				<?php wp_nonce_field( 'dicha_skroutz_feed_create_feed' ); ?>
 			</form>
 			<div class="dicha-skroutz-feed-documentation-wrapper">
 				<h2><?php esc_html_e( 'Setup Guide & Documentation', 'xml-feed-for-skroutz-for-woocommerce' ); ?></h2>
@@ -463,7 +466,7 @@ class Dicha_Skroutz_Feed_Admin {
 		$this->maybe_set_monitor_cron( wc_string_to_bool( wc_clean( wp_unslash( $_POST['dicha_skroutz_feed_monitor_enabled'] ?? '' ) ) ) );
 
 		// redirect with success update notice
-		wp_redirect( admin_url( 'admin.php?page=' . DICHA_SKROUTZ_FEED_SLUG . '&updated=1' ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . DICHA_SKROUTZ_FEED_SLUG . '&updated=1' ) );
 		exit;
 	}
 
@@ -471,7 +474,7 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Updates the scheduled cron actions for XML feed generation.
 	 *
-	 * @param array $new_cron_options
+	 * @param array $new_cron_options The new cron schedule options (hour and minute).
 	 *
 	 * @return void
 	 */
@@ -485,7 +488,7 @@ class Dicha_Skroutz_Feed_Admin {
 
 		if ( $new_cron_options['h'] !== '' && $new_cron_options['m'] !== '' ) {
 
-			$cron_schedule = sprintf( '%1$d %2$s * * *', $new_cron_options['m'], $new_cron_options['h'] > 1 ? "*/{$new_cron_options['h']}" : "*" );
+			$cron_schedule = sprintf( '%1$d %2$s * * *', $new_cron_options['m'], $new_cron_options['h'] > 1 ? "*/{$new_cron_options['h']}" : '*' );
 
 			as_schedule_cron_action( time(), $cron_schedule, $hook, $args, $group, true, 9 );
 		}
@@ -539,7 +542,11 @@ class Dicha_Skroutz_Feed_Admin {
 						   target="_blank"><?php esc_html_e( 'View XML', 'xml-feed-for-skroutz-for-woocommerce' ); ?></a>
 					</p>
 				</div>
-			<?php else: ?>
+			<?php elseif ( '2' === $_GET['feed_success'] ) : ?>
+				<div class="notice notice-warning">
+					<p><?php esc_html_e( 'A feed generation is already running. Please try again in a few minutes.', 'xml-feed-for-skroutz-for-woocommerce' ); ?></p>
+				</div>
+			<?php else : ?>
 				<div class="notice notice-error">
 					<p><?php esc_html_e( 'XML feed generation failed. Enable and then check plugin logs for more details.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 					</p>
@@ -595,7 +602,10 @@ class Dicha_Skroutz_Feed_Admin {
 	 */
 	function dicha_skroutz_feed_cron_callback(): void {
 
-		$current_cron_options = get_option( 'dicha_skroutz_feed_cron', [ 'h' => '', 'm' => '50' ] );
+		$current_cron_options = get_option( 'dicha_skroutz_feed_cron', [
+			'h' => '',
+			'm' => '50'
+		] );
 
 		// compatibility with old option
 		if ( is_string( $current_cron_options ) ) {
@@ -679,7 +689,7 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Prints the HTML for the cron schedule hour field in the settings.
 	 *
-	 * @param $current_cron_options array
+	 * @param array $current_cron_options The saved cron schedule options (hour 'h' and minute 'm').
 	 *
 	 * @return string
 	 */
@@ -696,7 +706,7 @@ class Dicha_Skroutz_Feed_Admin {
 				<option value="<?php echo esc_attr( $cron_hour_option ); ?>"<?php selected( $current_cron_hour === $cron_hour_option ); ?>>
 					<?php
 					/* translators: %d: A number representing the hour interval. */
-					printf( esc_html( _n( 'Every %d hour', 'Every %d hours', $cron_hour_option , 'xml-feed-for-skroutz-for-woocommerce' ) ), esc_attr( $cron_hour_option ) );
+					printf( esc_html( _n( 'Every %d hour', 'Every %d hours', $cron_hour_option, 'xml-feed-for-skroutz-for-woocommerce' ) ), esc_attr( $cron_hour_option ) );
 					?>
 				</option>
 			<?php endforeach; ?>
@@ -710,7 +720,7 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Prints the HTML for the cron schedule minute field in the settings.
 	 *
-	 * @param $current_cron_options array
+	 * @param array $current_cron_options The saved cron schedule options (hour 'h' and minute 'm').
 	 *
 	 * @return string
 	 */
@@ -1123,7 +1133,7 @@ class Dicha_Skroutz_Feed_Admin {
 			<?php esc_html_e( 'Enable a monitor to alert you if the XML generation fails. An email will be sent to the email address below.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 		</label>
 		<p class="desc">
-			<?php printf( esc_html__( 'The alert is sent if the XML has not been updated for more than %s hours.', 'xml-feed-for-skroutz-for-woocommerce' ), $max_hours_allowed ); ?>
+			<?php printf( esc_html__( 'The alert is sent if the XML has not been updated for more than %s hours.', 'xml-feed-for-skroutz-for-woocommerce' ), esc_html( $max_hours_allowed ) ); ?>
 			<?php esc_html_e( 'To change this limit, check out the documentation for developers.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 		</p>
 		<?php
@@ -1146,7 +1156,7 @@ class Dicha_Skroutz_Feed_Admin {
 	}
 
 
-	
+
 	/**
 	 *************************************
 	 ***** SETTINGS HELPER FUNCTIONS *****
@@ -1172,8 +1182,10 @@ class Dicha_Skroutz_Feed_Admin {
 			'product_shipping_class'
 		];
 
-		$attribute_taxonomies_prefixed = array_map( function( $v ) { return 'pa_' . $v; }, array_keys( $attribute_taxonomies ) );
-		$custom_taxonomies             = array_filter( $all_product_taxonomies, function( $tax_slug ) use ( $attribute_taxonomies_prefixed, $woo_native_taxonomies ) {
+		$attribute_taxonomies_prefixed = array_map( function ( $v ) {
+			return 'pa_' . $v;
+		}, array_keys( $attribute_taxonomies ) );
+		$custom_taxonomies             = array_filter( $all_product_taxonomies, function ( $tax_slug ) use ( $attribute_taxonomies_prefixed, $woo_native_taxonomies ) {
 			return ! in_array( $tax_slug, array_merge( $attribute_taxonomies_prefixed, $woo_native_taxonomies ) );
 		}, ARRAY_FILTER_USE_KEY );
 
@@ -1213,11 +1225,11 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Adds recursively taxonomy terms to the hierarchical list.
 	 *
-	 * @param array          $taxonomy_terms_list
-	 * @param array|WP_Error $parent_terms
-	 * @param string         $taxonomy
-	 * @param int            $depth
-	 * @param string         $separator
+	 * @param array          $taxonomy_terms_list The hierarchical list being built (by reference).
+	 * @param array|WP_Error $parent_terms The terms of the current level.
+	 * @param string         $taxonomy The taxonomy slug.
+	 * @param int            $depth The current depth in the tree.
+	 * @param string         $separator The prefix repeated per depth level.
 	 */
 	function build_taxonomy_tree( array &$taxonomy_terms_list, $parent_terms, string $taxonomy, int $depth = 0, string $separator = '— ' ): void {
 
@@ -1246,11 +1258,27 @@ class Dicha_Skroutz_Feed_Admin {
 
 
 	/**
+	 * Tells if a value is one of the availability options keys.
+	 *
+	 * @param mixed $value The value to check.
+	 *
+	 * @return bool
+	 */
+	private static function is_valid_availability( $value ): bool {
+
+		// array keys like '1' are integers in PHP, so compare as strings
+		$allowed_keys = array_map( 'strval', array_keys( self::skroutz_get_availability_options() ) );
+
+		return is_string( $value ) && in_array( $value, $allowed_keys, true );
+	}
+
+
+	/**
 	 * Returns an array with the availability options.
 	 *
-	 * @param $include_default bool If a default option is included in the beggining of the returned array.
-	 * @param $for_admin       bool If true, a localized version of the options is returned for display inside admin UI, depending on admin lanuguage.
-	 *                         If false, greek strings will be returned, ready for display in the XML.
+	 * @param bool $include_default If a default option is included in the beggining of the returned array.
+	 * @param bool $for_admin If true, a localized version of the options is returned for display inside admin UI, depending on admin lanuguage.
+	 *            If false, greek strings will be returned, ready for display in the XML.
 	 *
 	 * @return array
 	 */
@@ -1546,7 +1574,7 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Add a new product tab for Export Feeds settings.
 	 *
-	 * @param array $product_data_tabs
+	 * @param array $product_data_tabs The registered product data tabs.
 	 *
 	 * @return array
 	 */
@@ -1674,17 +1702,20 @@ class Dicha_Skroutz_Feed_Admin {
 			}
 		}
 
-		
+
 		$dicha_skroutz_feed_custom_availability = wc_clean( wp_unslash( $_POST['dicha_skroutz_feed_custom_availability'] ?? '' ) );
 
 		if ( ! empty( $dicha_skroutz_feed_custom_availability ) ) {
-			update_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', $dicha_skroutz_feed_custom_availability );
+			// an unknown value is not saved
+			if ( self::is_valid_availability( $dicha_skroutz_feed_custom_availability ) ) {
+				update_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', $dicha_skroutz_feed_custom_availability );
+			}
 		}
 		else {
 			delete_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability' );
 		}
 
-		
+
 		$dicha_skroutz_feed_price = wc_clean( wp_unslash( $_POST['dicha_skroutz_feed_price'] ?? '' ) );
 
 		if ( ! empty( $dicha_skroutz_feed_price ) ) {
@@ -1754,8 +1785,8 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Save skroutz fields in variations.
 	 *
-	 * @param int $variation_id
-	 * @param int $i
+	 * @param int $variation_id The variation ID.
+	 * @param int $i The index of the variation in the loop.
 	 */
 	function save_variation_skroutz_fields( int $variation_id, int $i ): void {
 
@@ -1782,7 +1813,10 @@ class Dicha_Skroutz_Feed_Admin {
 		$custom_availability = wc_clean( wp_unslash( $_POST['variable_dicha_skroutz_feed_custom_availability'][ $i ] ?? '' ) );
 
 		if ( ! empty( $custom_availability ) ) {
-			update_post_meta( $variation_id, 'dicha_skroutz_feed_custom_availability', $custom_availability );
+			// an unknown value is not saved
+			if ( self::is_valid_availability( $custom_availability ) ) {
+				update_post_meta( $variation_id, 'dicha_skroutz_feed_custom_availability', $custom_availability );
+			}
 		}
 		else {
 			delete_post_meta( $variation_id, 'dicha_skroutz_feed_custom_availability' );
@@ -1844,7 +1878,7 @@ class Dicha_Skroutz_Feed_Admin {
 		}
 	}
 
-	
+
 	/**
 	 * Add a filter for Skroutz Availability in admin products list.
 	 *
@@ -1906,7 +1940,7 @@ class Dicha_Skroutz_Feed_Admin {
 
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 	}
-	
+
 
 	/**
 	 * Add skroutz availability select field to quick edit box, along with other WooCommerce fields.
@@ -1964,7 +1998,7 @@ class Dicha_Skroutz_Feed_Admin {
 	/**
 	 * Save skroutz availability field for quick edit and bulk edit actions.
 	 *
-	 * @param int $post_id
+	 * @param int $post_id The product ID.
 	 */
 	function quick_and_bulk_edit_save_availability( int $post_id ): void {
 
@@ -1975,7 +2009,13 @@ class Dicha_Skroutz_Feed_Admin {
 		if ( isset( $_REQUEST['_inline_edit'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['_inline_edit'] ) ), 'inlineeditnonce' ) ) {
 
 			if ( isset( $_REQUEST['dicha_skroutz_feed_custom_availability'] ) ) {
-				update_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', sanitize_text_field( wp_unslash( $_REQUEST['dicha_skroutz_feed_custom_availability'] ) ) );
+
+				$quick_edit_availability = sanitize_text_field( wp_unslash( $_REQUEST['dicha_skroutz_feed_custom_availability'] ) );
+
+				// empty is the "Default availability" option, an unknown value is not saved
+				if ( '' === $quick_edit_availability || self::is_valid_availability( $quick_edit_availability ) ) {
+					update_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', $quick_edit_availability );
+				}
 			}
 		}
 		// if bulk edit save
@@ -1987,7 +2027,13 @@ class Dicha_Skroutz_Feed_Admin {
 					delete_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability' );
 				}
 				elseif ( ! empty( $_REQUEST['change_dicha_skroutz_feed_custom_availability'] ) ) { // empty value means "No change" was selected
-					update_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', sanitize_text_field( wp_unslash( $_REQUEST['change_dicha_skroutz_feed_custom_availability'] ) ) );
+
+					$bulk_edit_availability = sanitize_text_field( wp_unslash( $_REQUEST['change_dicha_skroutz_feed_custom_availability'] ) );
+
+					// an unknown value is not saved
+					if ( self::is_valid_availability( $bulk_edit_availability ) ) {
+						update_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', $bulk_edit_availability );
+					}
 				}
 			}
 		}
@@ -2029,27 +2075,6 @@ class Dicha_Skroutz_Feed_Admin {
 
 
 	/**
-	 ******************************
-	 ***** WC COMPATIBILITIES *****
-	 ******************************
-	 */
-
-	/**
-	 * Declare compatibility with WooCommerce Features (HPOS, Cart & Checkout Blocks)
-	 *
-	 * @return void
-	 * @noinspection PhpFullyQualifiedNameUsageInspection
-	 */
-	function declare_compatibility_with_wc_features(): void {
-		if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
-			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', DICHA_SKROUTZ_FEED_FILE );
-			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', DICHA_SKROUTZ_FEED_FILE );
-		}
-	}
-
-
-
-	/**
 	 ***************************
 	 ***** ASSETS ENQUEUES *****
 	 ***************************
@@ -2063,24 +2088,23 @@ class Dicha_Skroutz_Feed_Admin {
 	public function enqueue_styles( string $hook ): void {
 		global $typenow;
 
-		$env_type               = wp_get_environment_type();
-		$assets_version         = in_array( $env_type, [ 'local', 'development' ] ) ? $this->version . time() : $this->version;
+		$assets_version         = Dicha_Skroutz_Feed::get_assets_version( $this->version );
 		$is_settings_page       = 'digital-challenge__page_' . DICHA_SKROUTZ_FEED_SLUG === $hook || 'digital-challenge_page_' . DICHA_SKROUTZ_FEED_SLUG === $hook;
 		$is_products_admin_list = 'edit.php' === $hook && 'product' === $typenow;
 		$is_product_edit_page   = ( 'post-new.php' === $hook || 'post.php' === $hook ) && 'product' === $typenow;
 
 		if ( $is_products_admin_list ) {
 
-			wp_enqueue_style( 'dc-skroutz-product-list', DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL . 'admin/css/dc-skroutz-feed-product-list.css', [], $assets_version );
+			wp_enqueue_style( 'dc-skroutz-product-list', DICHA_SKROUTZ_FEED_PLUGIN_URL . 'admin/css/dc-skroutz-feed-product-list.css', [], $assets_version );
 		}
-		else if ( $is_settings_page ) {
+		elseif ( $is_settings_page ) {
 
 			wp_enqueue_style( 'select2', WC()->plugin_url() . '/assets/css/select2.css', [], WC()->version );
-			wp_enqueue_style( 'dc-skroutz-admin-settings', DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL . 'admin/css/dc-skroutz-feed-admin.css', [], $assets_version );
+			wp_enqueue_style( 'dc-skroutz-admin-settings', DICHA_SKROUTZ_FEED_PLUGIN_URL . 'admin/css/dc-skroutz-feed-admin.css', [], $assets_version );
 		}
-		elseif( $is_product_edit_page ) {
+		elseif ( $is_product_edit_page ) {
 
-			wp_enqueue_style( 'dc-skroutz-product-edit', DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL . 'admin/css/dc-skroutz-feed-product-edit.css', [], $assets_version );
+			wp_enqueue_style( 'dc-skroutz-product-edit', DICHA_SKROUTZ_FEED_PLUGIN_URL . 'admin/css/dc-skroutz-feed-product-edit.css', [], $assets_version );
 		}
 	}
 
@@ -2092,19 +2116,17 @@ class Dicha_Skroutz_Feed_Admin {
 	public function enqueue_scripts( string $hook ): void {
 		global $typenow;
 
-		$env_type               = wp_get_environment_type();
-		$assets_version         = in_array( $env_type, [ 'local', 'development' ] ) ? $this->version . time() : $this->version;
+		$assets_version         = Dicha_Skroutz_Feed::get_assets_version( $this->version );
 		$is_settings_page       = 'digital-challenge__page_' . DICHA_SKROUTZ_FEED_SLUG === $hook || 'digital-challenge_page_' . DICHA_SKROUTZ_FEED_SLUG === $hook;
 		$is_products_admin_list = 'edit.php' === $hook && 'product' === $typenow;
 
 		if ( $is_settings_page ) {
 
-			wp_enqueue_script( 'dc-skroutz-admin-settings', DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL . 'admin/js/dc-skroutz-feed-admin.js', [ 'jquery', 'selectWoo' ], $assets_version, [ 'strategy' => 'defer' ] );
+			wp_enqueue_script( 'dc-skroutz-admin-settings', DICHA_SKROUTZ_FEED_PLUGIN_URL . 'admin/js/dc-skroutz-feed-admin.js', [ 'jquery', 'selectWoo' ], $assets_version, [ 'strategy' => 'defer' ] );
 		}
 		elseif ( $is_products_admin_list ) {
 
-			wp_enqueue_script( 'dc-skroutz-quick-edit', DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL . 'admin/js/dc-skroutz-feed-quick-bulk-edit.js', [ 'jquery' ], $assets_version, [ 'strategy' => 'defer' ] );
+			wp_enqueue_script( 'dc-skroutz-quick-edit', DICHA_SKROUTZ_FEED_PLUGIN_URL . 'admin/js/dc-skroutz-feed-quick-bulk-edit.js', [ 'jquery' ], $assets_version, [ 'strategy' => 'defer' ] );
 		}
 	}
-
 }

@@ -21,5 +21,12 @@ dicha_skroutz_feed_remove_plugin_options();
  */
 function dicha_skroutz_feed_remove_plugin_options() {
 	global $wpdb;
-	$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'dicha_skroutz_feed_%'" );
+	$wpdb->query(
+		$wpdb->prepare(
+			"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
+			$wpdb->esc_like( 'dicha_skroutz_feed_' ) . '%',
+			$wpdb->esc_like( 'dicha_skroutz_incl_excl_mode_' ) . '%'
+		)
+	);
+	wp_cache_delete( 'alloptions', 'options' );
 }
