@@ -46,6 +46,7 @@ class Dicha_Skroutz_Feed {
 		$this->set_locale();
 		$this->define_core_hooks();
 		$this->define_settings_hooks();
+		$this->define_change_log_hooks();
 		$this->define_admin_hooks();
 		$this->define_product_hooks();
 		$this->define_monitor_hooks();
@@ -80,12 +81,14 @@ class Dicha_Skroutz_Feed {
 
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-paths.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-availability.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-change-log.php';
 
 		/**
 		 * The class responsible for defining all actions that occur in the admin area.
 		 */
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-admin.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-settings.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-settings-registry.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-settings-fields.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-schedule-fields.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-product-fields.php';
@@ -134,6 +137,19 @@ class Dicha_Skroutz_Feed {
 			foreach ( [ 'custom_order_tables', 'cart_checkout_blocks' ] as $feature ) {
 				\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( $feature, DICHA_SKROUTZ_FEED_PLUGIN_FILE, true );
 			}
+		}
+	}
+
+	/**
+	 * Registers the hooks of the settings change log (pattern DCP-019).
+	 */
+	private function define_change_log_hooks(): void {
+
+		$change_log = new Dicha_Skroutz_Feed_Change_Log();
+
+		foreach ( Dicha_Skroutz_Feed_Change_Log::watched_options() as $option ) {
+			$this->loader->add_action( 'update_option_' . $option, $change_log, 'on_update', 10, 3 );
+			$this->loader->add_action( 'add_option_' . $option, $change_log, 'on_add', 10, 2 );
 		}
 	}
 

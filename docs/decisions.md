@@ -3,6 +3,22 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Spec 004, settings change log (Theo, 2026-11-30)
+
+- **Kickoff.** One spec at a time (series); no browser QA for 004 (Theo): the settings save is left
+  to Theo's own testing.
+- **Open questions of spec 004 (Theo):** 1) yes, one-argument `sanitize_categories_mode()` and
+  `sanitize_tags_mode()` for the form and the registry; 2) Theo installs `wp-cli.phar` in Laragon,
+  so the `via: cli` acceptance check runs as written.
+- **WP-CLI on the local site (Theo):** installed as `C:/laragon/www/demo-wordpress/wp-cli`, run with
+  `php wp-cli <command>` from the WordPress root (AGENTS.md → Repo-specific notes). The older
+  notes below that say WP-CLI is not installed here (e.g. the `.pot` note) are out of date.
+- **Next (for the next session):** spec 005 (AI access and abilities, DCP-020) starts only after
+  PR #5 is merged and the lock heartbeat (commit `b2be05a`) is on `main`, in a new session, branch
+  from the updated `main`. Have the architect re-check the 005 draft against `main` first (004 was
+  drafted before 003 and needed a refresh). The registry now lives in
+  `admin/class-dc-skroutz-feed-settings-registry.php`; 005 adds its entries there.
+
 ## Spec 003, settings page on the Settings API (Theo, 2026-11-30)
 
 - **Kickoff.** One spec at a time (series); no browser QA for 003 (Theo): the screens are left to
@@ -143,8 +159,8 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 | DCP-013 | not-applicable | 2026-11-30 | | Updates from wordpress.org, not from dicha.gr. |
 | DCP-014 | applied | 2026-11-30 | #1 | `Dicha_Skroutz_Feed::get_assets_version()` used by both enqueue methods; `defer` and selectWoo kept. |
 | DCP-015 | applied | 2026-11-30 | #1 | Commit 83164ef; no `@return void` added, as the pattern says. |
-| DCP-016 | pending | 2026-11-30 | | Old version: menu, tab and settings inside the admin class, custom `admin_post_save_settings` handler (`includes/class-dc-skroutz-feed.php:123`), untranslated tab labels, no `settings_errors()`. Together with the admin class split (above). |
+| DCP-016 | applied | 2026-11-30 | #4 | Old version: menu, tab and settings inside the admin class, custom `admin_post_save_settings` handler (`includes/class-dc-skroutz-feed.php:123`), untranslated tab labels, no `settings_errors()`. Together with the admin class split (above). |
 | DCP-017 | applied | 2026-11-30 | #1 | Greek link text now English; no `-el.po` in the repo (translations from wordpress.org), so the Greek is not moved; `.pot` updated by hand. |
 | DCP-018 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `CLAUDE.md` or `.junie/` in the repo before. |
-| DCP-019 | pending | 2026-11-30 | | Absent: no change log of settings. |
+| DCP-019 | applied | 2026-11-30 | #5 | Change log option `dicha_skroutz_feed_change_log`, 20 watched options from the settings registry (spec 004). |
 | DCP-020 | pending | 2026-11-30 | | Absent: no AI access level, no abilities. Needs DCP-019. |

@@ -154,6 +154,20 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 
 Το alert source γράφεται όταν τρέχει ο έλεγχος του monitor και το Log level δεν είναι `disabled`. Email: θέμα `Alert about Skroutz XML generation at <site> (<D d-m-Y>)`, κείμενο ίδιο με τα δύο μηνύματα του alert source.
 
+## Ποιος άλλαξε μια ρύθμιση (change log)
+
+Κάθε αλλαγή των 20 options των ρυθμίσεων καταγράφεται στην option `dicha_skroutz_feed_change_log` (χωρίς autoload), μόνο από την έκδοση που την έφερε και μετά. Δεν έχει οθόνη. Δεν γράφεται όταν η τιμή δεν αλλάζει (δύο φορές Save Changes χωρίς αλλαγή = καμία εγγραφή). Δεν επαναφέρει τιμές, μόνο ενημερώνει.
+
+- Έλεγχος (WP-CLI): `wp option get dicha_skroutz_feed_change_log --format=json`. Πρώτη η πιο πρόσφατη εγγραφή. Κρατούνται οι τελευταίες **100** εγγραφές, οι παλαιότερες σβήνονται. Αν η option λείπει, δεν έχει γίνει αλλαγή από την ενημέρωση και μετά.
+- Πεδία εγγραφής: `id`, `time` (Unix timestamp, UTC), `user_id` και `user_login` (ο χρήστης που έκανε την αλλαγή. `0` και κενό όταν δεν υπάρχει χρήστης, π.χ. WP-CLI ή cron), `via` (από πού), `option` (η option που άλλαξε), `changes` (λίστα) και `reason` (κενό, γεμίζει μόνο για AI ability).
+- Τιμές του `via`: `admin` (σελίδα ρυθμίσεων ή άλλη οθόνη διαχείρισης), `cli` (WP-CLI), `cron` (προγραμματισμένη εργασία), `rest`, `ajax`, `ability` (AI assistant), `code` (άλλο πρόσθετο ή κώδικας).
+- Κάθε στοιχείο του `changes` έχει `setting` (το id της ρύθμισης, π.χ. `log_level`, `cron_hours`, `cron_minute`, `monitor_email`) και `before` / `after`. Η αλλαγή του προγράμματος δίνει μία εγγραφή με δύο στοιχεία (`cron_hours`, `cron_minute`). Στην πρώτη αποθήκευση μιας option το `before` είναι `null`.
+- Αντί για `before` / `after` μπορεί να υπάρχει `hidden`: `too_large` (τιμή πάνω από 1000 bytes, π.χ. λίστα με πολλές κατηγορίες: φαίνεται ότι άλλαξε, όχι το τι), `unregistered` (κλειδί που δεν γνωρίζει το πρόσθετο), `secret` (σήμερα καμία ρύθμιση δεν είναι μυστική).
+- Το log δείχνει ποιος, πότε και από πού, όχι αν η αλλαγή ήταν σωστή. Κρατά τις τιμές όπως είναι στη ρύθμιση, μαζί με το email του monitor και το `user_login`: μην το επικολλάς σε δημόσιο φόρουμ.
+- Δεν καταγράφονται: `dicha_skroutz_feed_last_run`, `_last_alert_time`, `_generation_lock_*` (δεν είναι ρυθμίσεις) και τα meta προϊόντων (EAN, διαθεσιμότητα, Skroutz Price).
+- Απεγκατάσταση: το log σβήνεται μαζί με τις υπόλοιπες options.
+- Κλιμάκωση: αν μια αλλαγή που περιμένεις δεν φαίνεται, ή το `via` δεν ταιριάζει με όσα λέει ο πελάτης, developer.
+
 ## Ρυθμίσεις
 
 Όλες στη σελίδα **Digital Challenge → Skroutz/BestPrice XML**. Αποθηκεύονται από το `options.php` και κάθε option έχει δικό της sanitizer. Αποθηκεύονται χωρίς autoload.
@@ -198,13 +212,13 @@ Meta ανά προϊόν ή παραλλαγή: `dicha_skroutz_feed_custom_avail
 - Ο προγραμματισμός (`dicha_skroutz_feed_generation`, `dicha_skroutz_feed_monitor`) ακολουθεί τις options `dicha_skroutz_feed_cron` και `dicha_skroutz_feed_monitor_enabled` από όπου κι αν αλλάξουν (φόρμα, `wp option update`/`add`, κώδικας). Η αποθήκευση της φόρμας ξαναστήνει το cron action ακόμα κι αν η τιμή δεν άλλαξε (επαναφέρει ακυρωμένο action). Τιμή του `dicha_skroutz_feed_cron` που δεν είναι πίνακας με κλειδί `h` αφήνει τον προγραμματισμό όπως είναι. `wp option update dicha_skroutz_feed_monitor_enabled yes` προγραμματίζει το ωριαίο monitor, με κενή τιμή το αφαιρεί.
 - Τα φίλτρα κατηγοριών και ετικετών τυπώνουν στη σελίδα όλους τους όρους (έως 20000 ανά ταξινομία, 2 queries). Όροι αποθηκευμένοι πάνω από το όριο εμφανίζονται επιπλέον ως επιλεγμένοι. Με χιλιάδες όρους η σελίδα ανοίγει αργά (η αναζήτηση AJAX εκκρεμεί, βλ. Follow-ups του spec 003).
 - Το WP Cron δεν είναι αξιόπιστο σε χαμηλή επισκεψιμότητα.
-- Απεγκατάσταση: σβήνει όλες τις options του πρόσθετου και τα προγραμματισμένα actions. Δεν σβήνει meta προϊόντων (EAN, διαθεσιμότητα, Skroutz Price) ούτε τα αρχεία feed στο `uploads/dc-export-feeds/`. Δεν υπάρχει ρύθμιση "Delete all data".
+- Απεγκατάσταση: σβήνει όλες τις options του πρόσθετου (και το change log) και τα προγραμματισμένα actions. Δεν σβήνει meta προϊόντων (EAN, διαθεσιμότητα, Skroutz Price) ούτε τα αρχεία feed στο `uploads/dc-export-feeds/`. Δεν υπάρχει ρύθμιση "Delete all data".
 - Το feed έχει δημόσιο URL (το χρειάζεται το Skroutz).
 - Δεν υπάρχει ελληνική μετάφραση στον κώδικα.
 
 ## Ικανότητες AI (AI abilities)
 
-Το πρόσθετο **δεν έχει ακόμα AI abilities** (pattern DCP-020 σε εκκρεμότητα, δες `docs/decisions.md`). Δεν υπάρχουν επίπεδα πρόσβασης (`dicha_skroutz_feed_agent_access`), ούτε οι πέντε κοινές ικανότητες, ούτε custom, ούτε `list-setting-changes` (DCP-019, ίδια εκκρεμότητα). Οι αλλαγές ρυθμίσεων δεν καταγράφονται ακόμα σε change log. Ένας AI agent δεν μπορεί να αλλάξει ρυθμίσεις του πρόσθετου μέσω ability. Όταν προστεθούν, το κεφάλαιο θα συμπληρωθεί.
+Το πρόσθετο **δεν έχει ακόμα AI abilities** (pattern DCP-020 σε εκκρεμότητα, δες `docs/decisions.md`). Δεν υπάρχουν επίπεδα πρόσβασης (`dicha_skroutz_feed_agent_access`), ούτε οι πέντε κοινές ικανότητες, ούτε custom, ούτε `list-setting-changes` (DCP-019, ίδια εκκρεμότητα). Οι αλλαγές ρυθμίσεων καταγράφονται ήδη στο change log (βλ. "Ποιος άλλαξε μια ρύθμιση"), αλλά το `list-setting-changes` έρχεται με τις abilities. Ένας AI agent δεν μπορεί να αλλάξει ρυθμίσεις του πρόσθετου μέσω ability. Όταν προστεθούν, το κεφάλαιο θα συμπληρωθεί.
 
 ## Τι χρειάζεται πάντα άνθρωπο
 

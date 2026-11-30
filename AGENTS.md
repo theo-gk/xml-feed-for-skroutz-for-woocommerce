@@ -120,6 +120,11 @@ Deviations from the DC standards kept on purpose are only names that live sites 
 - Local QA site (browser checks by the browser-qa agent): http://demo-wordpress.test/ (admin at
   http://demo-wordpress.test/wp-admin/). Only a local address (`localhost`, `127.0.0.1`,
   `*.test`, `*.local`), never a client or staging site.
+- **WP-CLI on the local QA site (Theo, 2026-11-30):** the phar is `C:/laragon/www/demo-wordpress/wp-cli`
+  (renamed, not on the PATH). Run it from the WordPress root as `php wp-cli <command>`, e.g.
+  `cd /c/laragon/www/demo-wordpress && php wp-cli option get dicha_skroutz_feed_change_log --format=json`.
+  Wherever a spec, QA list or guide writes `wp <command>`, use `php wp-cli <command>` on this site.
+  Restore any setting you change for a check.
 
 - **File names (decided by Theo, 2026-11-30).** Class files are `class-dc-skroutz-feed-<thing>.php`
   holding `Dicha_Skroutz_Feed_<Thing>` (the standard says `class-xml-feed-for-skroutz-for-woocommerce-<thing>.php`).

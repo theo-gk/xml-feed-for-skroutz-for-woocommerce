@@ -14,6 +14,8 @@ if ( function_exists( 'as_unschedule_all_actions' ) ) {
 	as_unschedule_all_actions( 'dicha_skroutz_feed_monitor', [], 'dicha_feeds_generation' );
 }
 
+// The change log is plugin data and follows the plugin's rule: every option is removed.
+delete_option( 'dicha_skroutz_feed_change_log' );
 dicha_skroutz_feed_remove_plugin_options();
 
 /**
