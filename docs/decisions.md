@@ -3,6 +3,14 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Spec 004, settings change log (Theo, 2026-11-30)
+
+- **Kickoff.** One spec at a time (series); no browser QA for 004 (Theo): the settings save is left
+  to Theo's own testing.
+- **Open questions of spec 004 (Theo):** 1) yes, one-argument `sanitize_categories_mode()` and
+  `sanitize_tags_mode()` for the form and the registry; 2) Theo installs `wp-cli.phar` in Laragon,
+  so the `via: cli` acceptance check runs as written.
+
 ## Spec 003, settings page on the Settings API (Theo, 2026-11-30)
 
 - **Kickoff.** One spec at a time (series); no browser QA for 003 (Theo): the screens are left to

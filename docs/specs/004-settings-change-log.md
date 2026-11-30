@@ -1,6 +1,6 @@
 # Spec 004: Settings registry and change log of every settings change (DCP-019)
 
-Status: draft · Size: M · Depends on: 003 (merged, PR #4) · Branch: feature/004-settings-change-log
+Status: approved (Theo, 2026-11-30, open questions: 1 yes, 2 Theo installs wp-cli.phar) · Size: M · Depends on: 003 (merged, PR #4) · Branch: feature/004-settings-change-log
 
 Part 4 of 5 (series order in spec 001 → Series). Refreshed 2026-11-30 against `main` at `04f4386`.
 
@@ -248,5 +248,9 @@ checked with WP-CLI (acceptance criteria).
    records `via: code`. Recommended: Theo installs `wp-cli.phar` in Laragon before the build (a
    few minutes); otherwise the supervisor runs the read checks with a `wp-load.php` one-liner and
    the `cli` criterion moves to Theo's own testing.
+
+## Answers (Theo, 2026-11-30)
+1. Yes: add `sanitize_categories_mode()` and `sanitize_tags_mode()`.
+2. Theo installs `wp-cli.phar` in Laragon; the acceptance criteria stay as written.
 
 ## Follow-ups
