@@ -25,20 +25,6 @@ class Dicha_Skroutz_Feed_Admin {
 	 */
 	private string $version;
 
-	/**
-	 * A list of attribute slug/labels, ready for display in inputs.
-	 *
-	 * @var array $attributes_list
-	 */
-	private array $attributes_list;
-
-	/**
-	 * The installed version of WooCommerce plugin.
-	 *
-	 * @var string $woo_version
-	 */
-	private string $woo_version;
-
 
 	/**
 	 * Initialize the class and set its properties.
@@ -50,7 +36,6 @@ class Dicha_Skroutz_Feed_Admin {
 
 		$this->plugin_name = $plugin_name;
 		$this->version     = $version;
-		$this->woo_version = defined( 'WC_VERSION' ) ? WC_VERSION : '6.5.0';
 	}
 
 
@@ -148,31 +133,34 @@ class Dicha_Skroutz_Feed_Admin {
 	 */
 	function register_plugin_settings(): void {
 
+		$data_fields     = new Dicha_Skroutz_Feed_Settings_Fields();
+		$schedule_fields = new Dicha_Skroutz_Feed_Schedule_Fields();
+
 		add_settings_section(
 			'dicha_skroutz_feed_cron_section',
 			__( 'Feed generation schedule', 'xml-feed-for-skroutz-for-woocommerce' ),
-			[ $this, 'print_cron_settings_info' ],
+			[ $schedule_fields, 'print_cron_settings_info' ],
 			'dicha_skroutz_feed_settings'
 		);
 
 		add_settings_section(
 			'dicha_skroutz_feed_settings_section',
 			__( 'Settings for Plugin Skroutz/Best Price XML', 'xml-feed-for-skroutz-for-woocommerce' ),
-			[ $this, 'print_skroutz_settings_info' ],
+			[ $data_fields, 'print_skroutz_settings_info' ],
 			'dicha_skroutz_feed_settings'
 		);
 
 		add_settings_section(
 			'dicha_skroutz_feed_logs_section',
 			__( 'Log settings', 'xml-feed-for-skroutz-for-woocommerce' ),
-			[ $this, 'print_logs_settings_info' ],
+			[ $schedule_fields, 'print_logs_settings_info' ],
 			'dicha_skroutz_feed_settings'
 		);
 
 		add_settings_section(
 			'dicha_skroutz_feed_monitor_section',
 			__( 'Feed generation monitor', 'xml-feed-for-skroutz-for-woocommerce' ),
-			[ $this, 'print_monitor_settings_info' ],
+			[ $schedule_fields, 'print_monitor_settings_info' ],
 			'dicha_skroutz_feed_settings'
 		);
 
@@ -299,6 +287,13 @@ class Dicha_Skroutz_Feed_Admin {
 			],
 		];
 
+		$schedule_keys = [
+			'dicha_skroutz_feed_cron',
+			'dicha_skroutz_feed_log_level',
+			'dicha_skroutz_feed_monitor_enabled',
+			'dicha_skroutz_feed_monitor_email',
+		];
+
 		// don't add labels for these, they will be added manually
 		$no_input_label_for_these = [
 			'dicha_skroutz_feed_cron',
@@ -317,7 +312,7 @@ class Dicha_Skroutz_Feed_Admin {
 					add_settings_field(
 						$key,
 						$item[0],
-						[ $this, $key . '_callback' ],
+						[ in_array( $key, $schedule_keys, true ) ? $schedule_fields : $data_fields, $key . '_callback' ],
 						'dicha_skroutz_feed_settings',
 						$item[1],
 						[
@@ -448,10 +443,11 @@ class Dicha_Skroutz_Feed_Admin {
 
 
 		// Cron options and handling
-		$cron_hour = wc_clean( wp_unslash( $_POST['dicha_skroutz_feed_cron_hour'] ?? '' ) );
+		$cron_post = isset( $_POST['dicha_skroutz_feed_cron'] ) && is_array( $_POST['dicha_skroutz_feed_cron'] ) ? wc_clean( wp_unslash( $_POST['dicha_skroutz_feed_cron'] ) ) : [];
+		$cron_hour = $cron_post['h'] ?? '';
 		$cron_hour = is_numeric( $cron_hour ) && $cron_hour > 0 && $cron_hour <= 24 ? (int) $cron_hour : '';
 
-		$cron_min  = wc_clean( wp_unslash( $_POST['dicha_skroutz_feed_cron_minute'] ?? '' ) );
+		$cron_min  = $cron_post['m'] ?? '';
 		$cron_min  = is_numeric( $cron_min ) && $cron_min >= 0 && $cron_min < 60 ? (int) $cron_min : 0;
 
 		// Maybe set cron and then update setting
@@ -504,706 +500,6 @@ class Dicha_Skroutz_Feed_Admin {
 		<?php endif;
 	}
 
-
-
-	/**
-	 ***************************
-	 ***** SETTINGS INPUTS *****
-	 ***************************
-	 */
-
-	/**
-	 * Prints the Feed generation schedule section description.
-	 */
-	function print_cron_settings_info(): void {
-		esc_html_e( 'Settings about the scheduling of Skroutz/BestPrice XML feed generation.', 'xml-feed-for-skroutz-for-woocommerce' );
-	}
-
-
-	/**
-	 * Prints the XML Settings section description.
-	 */
-	function print_skroutz_settings_info(): void {
-		esc_html_e( 'Settings to control the product data for the XML feed.', 'xml-feed-for-skroutz-for-woocommerce' );
-		echo '<br>';
-		esc_html_e( 'Do NOT use the same attribute in multiple fields, for example in both Color and Size.', 'xml-feed-for-skroutz-for-woocommerce' );
-	}
-
-
-	/**
-	 * Prints the logs settings section description.
-	 */
-	function print_logs_settings_info(): void {
-		esc_html_e( 'Settings about logging during the feed generation.', 'xml-feed-for-skroutz-for-woocommerce' );
-	}
-
-
-	/**
-	 * Prints the feed monitor section description.
-	 */
-	function print_monitor_settings_info(): void {
-		esc_html_e( 'Monitor the XML feed generation time and get notified in case of a problem.', 'xml-feed-for-skroutz-for-woocommerce' );
-	}
-
-
-	/**
-	 * Prints the HTML for the cron schedule field in the settings.
-	 */
-	function dicha_skroutz_feed_cron_callback(): void {
-
-		$current_cron_options = get_option( 'dicha_skroutz_feed_cron', [
-			'h' => '',
-			'm' => '50'
-		] );
-
-		// compatibility with old option
-		if ( is_string( $current_cron_options ) ) {
-
-			if ( 'hourly' === $current_cron_options ) {
-				$current_cron_options = [
-					'h' => 1,
-					'm' => 50
-				];
-			}
-			elseif ( 'twicedaily' === $current_cron_options ) {
-				$current_cron_options = [
-					'h' => 12,
-					'm' => 50
-				];
-			}
-			elseif ( 'daily' === $current_cron_options ) {
-				$current_cron_options = [
-					'h' => 24,
-					'm' => 50
-				];
-			}
-		}
-
-		$allowed_html_for_inputs = $this->get_allowed_html_tags_for_inputs();
-
-		printf(
-			/* translators: 1: A select input for cron schedule. 2: the CSS class for schedule description. 3: CSS styles. 4: Number representing the minute */
-			wp_kses_post( __( '%1$s<span class="%2$s" style="%3$s">, starting at 00:XX, where XX is the %4$s minute.</span>', 'xml-feed-for-skroutz-for-woocommerce' ) ),
-			wp_kses( $this->get_html_for_cron_hour_field( $current_cron_options ), $allowed_html_for_inputs ),
-			'dicha-skroutz-cron-minute-input-wrapper',
-			empty( $current_cron_options['h'] ) ? 'display:none' : 'display:inline',
-			wp_kses( $this->get_html_for_cron_minute_field( $current_cron_options ), $allowed_html_for_inputs ),
-		);
-
-		?>
-		<p class="desc">
-			<?php esc_html_e( 'Select how frequently the XML feed will be updated.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-		</p>
-		<ol>
-			<li><?php echo wp_kses_post( __( 'Select the frequency of the XML feed generation, or disable automatic generation using WP Cron scheduling.', 'xml-feed-for-skroutz-for-woocommerce' ) ); ?></li>
-			<li><?php echo wp_kses_post( __( '<strong>Fill the "minute" field with a number between 0-59.</strong> If you insert the value "45", then the import will start running at 00:45 at night (UTC time), and then every X hours, depending on the "hour" field. Suggested values: 45-55 so that the feed is ready when Skroutz fetches your XML.', 'xml-feed-for-skroutz-for-woocommerce' ) ); ?></li>
-			<li><?php esc_html_e( 'If "No WP Cron" is selected, then the XML generation will not run automatically using WP Cron, so you need to setup server cron jobs manually. This option is best for large eshops that need frequent updates on specific time, and need more server resources.', 'xml-feed-for-skroutz-for-woocommerce' ); ?></li>
-		</ol>
-		<?php
-	}
-
-
-	/**
-	 * Retrieves a list of allowed HTML tags and their permitted attributes for form inputs.
-	 *
-	 * @return array The allowed HTML tags and their attributes.
-	 */
-	private function get_allowed_html_tags_for_inputs(): array {
-		return [
-			'select' => [
-				'id'         => [],
-				'name'       => [],
-				'value'      => [],
-				'aria-label' => []
-			],
-			'option' => [
-				'value'    => [],
-				'selected' => []
-			],
-			'input'  => [
-				'id'         => [],
-				'type'       => [],
-				'min'        => [],
-				'max'        => [],
-				'step'       => [],
-				'name'       => [],
-				'value'      => [],
-				'selected'   => [],
-				'aria-label' => []
-			],
-		];
-	}
-
-
-	/**
-	 * Prints the HTML for the cron schedule hour field in the settings.
-	 *
-	 * @param array $current_cron_options The saved cron schedule options (hour 'h' and minute 'm').
-	 *
-	 * @return string
-	 */
-	private function get_html_for_cron_hour_field( array $current_cron_options ): string {
-
-		$current_cron_hour = ! empty( $current_cron_options['h'] ) ? (int) $current_cron_options['h'] : '';
-		$cron_hour_options = [ 1, 2, 3, 4, 6, 8, 12, 24 ];
-
-		ob_start();
-		?>
-		<select id="dicha_skroutz_feed_cron_hour" name="dicha_skroutz_feed_cron_hour" aria-label="<?php esc_html_e( 'Frequency of feed generation in hours.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-			<option value=""><?php esc_html_e( 'No WP Cron', 'xml-feed-for-skroutz-for-woocommerce' ); ?></option>
-			<?php foreach ( $cron_hour_options as $cron_hour_option ) : ?>
-				<option value="<?php echo esc_attr( $cron_hour_option ); ?>"<?php selected( $current_cron_hour === $cron_hour_option ); ?>>
-					<?php
-					/* translators: %d: A number representing the hour interval. */
-					printf( esc_html( _n( 'Every %d hour', 'Every %d hours', $cron_hour_option, 'xml-feed-for-skroutz-for-woocommerce' ) ), esc_attr( $cron_hour_option ) );
-					?>
-				</option>
-			<?php endforeach; ?>
-		</select>
-		<?php
-
-		return ob_get_clean();
-	}
-
-
-	/**
-	 * Prints the HTML for the cron schedule minute field in the settings.
-	 *
-	 * @param array $current_cron_options The saved cron schedule options (hour 'h' and minute 'm').
-	 *
-	 * @return string
-	 */
-	private function get_html_for_cron_minute_field( array $current_cron_options ): string {
-
-		$current_cron_minute = ! empty( $current_cron_options['m'] ) ? (int) $current_cron_options['m'] : 0;
-
-		ob_start();
-		?>
-		<input id="dicha_skroutz_feed_cron_minute" name="dicha_skroutz_feed_cron_minute" type="number"
-		       min="0" max="59" step="1" value="<?php echo esc_attr( $current_cron_minute ); ?>"
-		       aria-label="<?php esc_html_e( 'Exact minute (0-59) of the hour to start the feed generation.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>" />
-		<?php
-
-		return ob_get_clean();
-	}
-
-
-	/**
-	 * Prints the HTML for the manufacturer field in the settings.
-	 */
-	function dicha_skroutz_feed_manufacturer_callback(): void {
-
-		$selected_values      = get_option( 'dicha_skroutz_feed_manufacturer', [] );
-		$options              = $this->prepare_attributes_list();
-		$custom_brand_options = [];
-
-		if ( ! empty( $options['custom_taxonomies'] ) ) {
-			if ( isset( $options['custom_taxonomies']['pwb-brand'] ) ) {
-				$custom_brand_options['pwb-brand'] = 'Perfect Brands for WooCommerce';
-			}
-			if ( isset( $options['custom_taxonomies']['yith_product_brand'] ) ) {
-				$custom_brand_options['yith_product_brand'] = 'YITH Brands Add-On';
-			}
-			if ( isset( $options['custom_taxonomies']['product_brand'] ) ) {
-				$custom_brand_options['woo__product_brand'] = 'WooCommerce Brands';
-			}
-			// maybe add support for other brands plugins here...
-		}
-
-		?>
-		<!--suppress HtmlFormInputWithoutLabel -->
-		<select id="dicha_skroutz_feed_manufacturer" name="dicha_skroutz_feed_manufacturer[]" class="select-woo-input" multiple="multiple">
-			<optgroup label="<?php esc_html_e( 'Available product attributes:', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-				<?php foreach ( $options['attribute_taxonomies'] as $attr_slug => $attr_name ) : ?>
-					<option value="<?php echo esc_attr( $attr_slug ); ?>"<?php selected( in_array( $attr_slug, $selected_values ) ); ?>>
-						<?php echo esc_html( $attr_name ); ?>
-					</option>
-				<?php endforeach; ?>
-			</optgroup>
-			<?php if ( ! empty( $custom_brand_options ) ) : ?>
-				<optgroup label="<?php esc_html_e( 'Other brand taxonomies:', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-					<?php foreach ( $custom_brand_options as $tax_slug => $tax_name ) : ?>
-						<option value="<?php echo esc_attr( $tax_slug ); ?>"<?php selected( in_array( $tax_slug, $selected_values ) ); ?>>
-							<?php echo esc_html( $tax_name ); ?>
-						</option>
-					<?php endforeach; ?>
-				</optgroup>
-			<?php endif; ?>
-		</select>
-		<?php
-	}
-
-
-	/**
-	 * Prints the HTML for the color field in the settings.
-	 */
-	function dicha_skroutz_feed_color_callback(): void {
-
-		$options         = $this->prepare_attributes_list();
-		$selected_values = get_option( 'dicha_skroutz_feed_color', [] );
-		?>
-		<!--suppress HtmlFormInputWithoutLabel -->
-		<select id="dicha_skroutz_feed_color" name="dicha_skroutz_feed_color[]" class="select-woo-input" multiple="multiple">
-			<optgroup label="<?php esc_html_e( 'Available product attributes:', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-				<?php foreach ( $options['attribute_taxonomies'] as $attr_slug => $attr_name ) : ?>
-					<option value="<?php echo esc_attr( $attr_slug ); ?>"<?php selected( in_array( $attr_slug, $selected_values ) ); ?>>
-						<?php echo esc_html( $attr_name ); ?>
-					</option>
-				<?php endforeach; ?>
-			</optgroup>
-		</select>
-		<?php
-	}
-
-
-	/**
-	 * Prints the HTML for the size field in the settings.
-	 */
-	function dicha_skroutz_feed_size_callback(): void {
-
-		$options         = $this->prepare_attributes_list();
-		$selected_values = get_option( 'dicha_skroutz_feed_size', [] );
-		?>
-		<!--suppress HtmlFormInputWithoutLabel -->
-		<select id="dicha_skroutz_feed_size" name="dicha_skroutz_feed_size[]" class="select-woo-input" multiple="multiple">
-			<optgroup label="<?php esc_html_e( 'Available product attributes:', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-				<?php foreach ( $options['attribute_taxonomies'] as $attr_slug => $attr_name ) : ?>
-					<option value="<?php echo esc_attr( $attr_slug ); ?>"<?php selected( in_array( $attr_slug, $selected_values ) ); ?>>
-						<?php echo esc_html( $attr_name ); ?>
-					</option>
-				<?php endforeach; ?>
-			</optgroup>
-		</select>
-		<p class="desc">
-			<?php echo wp_kses_post( __( 'Select only the size attributes that will create size variations, <u><strong>not</strong></u> all sizes. This depends on Skroutz <a href="https://partnersupport.skroutz.gr/hc/en-us/sections/34841019047057-Technical-Specifications-by-Category" target="_blank">Technical Specifications by Category</a>.', 'xml-feed-for-skroutz-for-woocommerce' ) ); ?>
-		</p>
-		<?php
-	}
-
-
-	/**
-	 * Prints the HTML for the default size field in the settings.
-	 */
-	function dicha_skroutz_feed_size_default_one_size_callback(): void {
-
-		$dicha_skroutz_feed_size_default_one_size = get_option( 'dicha_skroutz_feed_size_default_one_size', 'no' );
-		?>
-		<label for="dicha_skroutz_feed_size_default_one_size">
-			<input type="checkbox" id="dicha_skroutz_feed_size_default_one_size" name="dicha_skroutz_feed_size_default_one_size" value="yes"<?php checked( 'yes', $dicha_skroutz_feed_size_default_one_size ); ?>>
-			<?php esc_html_e( 'Show "One Size" for products that are missing size information.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-		</label>
-		<?php
-	}
-
-
-	/**
-	 * Prints the HTML for the availability field in the settings.
-	 */
-	function dicha_skroutz_feed_availability_callback(): void {
-
-		$selected_availability  = get_option( 'dicha_skroutz_feed_availability' );
-		$skroutz_availabilities = Dicha_Skroutz_Feed_Availability::get_options( false, true );
-		?>
-		<!--suppress HtmlFormInputWithoutLabel -->
-		<select id="dicha_skroutz_feed_availability" name="dicha_skroutz_feed_availability">
-			<?php foreach ( $skroutz_availabilities as $key => $availability_label ) : ?>
-				<option value="<?php echo esc_attr( $key ); ?>"<?php selected( $selected_availability, $key ); ?>>
-					<?php echo esc_html( $availability_label ); ?>
-				</option>
-			<?php endforeach; ?>
-		</select>
-		<p class="desc">
-			<?php echo wp_kses_post( __( 'If you are not sure what to choose, consult <a href="https://developer.skroutz.gr/el/feedspec/#availability" target="_blank">Skroutz instructions</a>.', 'xml-feed-for-skroutz-for-woocommerce' ) ); ?>
-		</p>
-		<?php
-	}
-
-
-	/**
-	 * Prints the HTML for the backorders inclusion field in the settings.
-	 */
-	function dicha_skroutz_feed_include_backorders_callback(): void {
-
-		$dicha_skroutz_feed_include_backorders = get_option( 'dicha_skroutz_feed_include_backorders', 'no' );
-		?>
-		<label for="dicha_skroutz_feed_include_backorders">
-			<input type="checkbox" id="dicha_skroutz_feed_include_backorders" name="dicha_skroutz_feed_include_backorders" value="yes"<?php checked( 'yes', $dicha_skroutz_feed_include_backorders ); ?>>
-			<?php esc_html_e( 'Include products on backorder in XML.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-		</label>
-		<?php
-	}
-
-
-	/**
-	 * Prints the HTML for the attributes in product name field in the settings.
-	 */
-	function dicha_skroutz_feed_title_attributes_callback(): void {
-
-		$selected_values         = get_option( 'dicha_skroutz_feed_title_attributes', [] );
-		$options                 = $this->prepare_attributes_list();
-		$custom_taxonomy_options = [];
-
-		if ( ! empty( $options['custom_taxonomies'] ) ) {
-			if ( isset( $options['custom_taxonomies']['pwb-brand'] ) ) {
-				$custom_taxonomy_options['pwb-brand'] = 'Perfect Brands for WooCommerce';
-			}
-			if ( isset( $options['custom_taxonomies']['yith_product_brand'] ) ) {
-				$custom_taxonomy_options['yith_product_brand'] = 'YITH Brands Add-On';
-			}
-			if ( isset( $options['custom_taxonomies']['product_brand'] ) ) {
-				$custom_taxonomy_options['woo__product_brand'] = 'WooCommerce Brands';
-			}
-			// maybe add support for other custom taxonomies here...
-		}
-
-		?>
-		<!--suppress HtmlFormInputWithoutLabel -->
-		<select id="dicha_skroutz_feed_title_attributes" name="dicha_skroutz_feed_title_attributes[]"
-		        class="select-woo-input" multiple="multiple">
-			<optgroup label="<?php esc_html_e( 'Available product attributes:', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-				<?php foreach ( $options['attribute_taxonomies'] as $attr_slug => $attr_name ) : ?>
-					<option
-						value="<?php echo esc_attr( $attr_slug ); ?>"<?php selected( in_array( $attr_slug, $selected_values ) ); ?>>
-						<?php echo esc_html( $attr_name ); ?>
-					</option>
-				<?php endforeach; ?>
-			</optgroup>
-			<?php if ( ! empty( $custom_taxonomy_options ) ) : ?>
-				<optgroup label="<?php esc_html_e( 'Other taxonomies:', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-					<?php foreach ( $custom_taxonomy_options as $tax_slug => $tax_name ) : ?>
-						<option value="<?php echo esc_attr( $tax_slug ); ?>"<?php selected( in_array( $tax_slug, $selected_values ) ); ?>>
-							<?php echo esc_html( $tax_name ); ?>
-						</option>
-					<?php endforeach; ?>
-				</optgroup>
-			<?php endif; ?>
-		</select>
-		<p class="desc">
-			<?php echo wp_kses_post( __( 'These attributes will be added to XML product name (if not included already).', 'xml-feed-for-skroutz-for-woocommerce' ) ); ?>
-		</p>
-		<?php
-	}
-
-
-	/**
-	 * Prints the HTML for the description field in the settings.
-	 */
-	function dicha_skroutz_feed_description_callback(): void {
-
-		$dicha_skroutz_feed_description = get_option( 'dicha_skroutz_feed_description', 'short' );
-		?>
-		<input type="radio" name="dicha_skroutz_feed_description"
-		       id="dicha_skroutz_feed_description_short"
-		       value="short"<?php checked( $dicha_skroutz_feed_description, 'short' ); ?>>
-		<label for="dicha_skroutz_feed_description_short">
-			<?php esc_html_e( 'Short description', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-		</label>
-		<br>
-		<input type="radio" name="dicha_skroutz_feed_description" id="dicha_skroutz_feed_description_long"
-		       value="long"<?php checked( $dicha_skroutz_feed_description, 'long' ); ?>>
-		<label for="dicha_skroutz_feed_description_long">
-			<?php esc_html_e( 'Description', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-		</label>
-		<?php
-	}
-
-
-	/**
-	 * Prints the HTML for the global markup field in the settings.
-	 */
-	function dicha_skroutz_feed_global_markup_callback(): void {
-
-		$dicha_skroutz_feed_global_markup = get_option( 'dicha_skroutz_feed_global_markup', '' );
-		?>
-		<!--suppress HtmlFormInputWithoutLabel -->
-		<input id="dicha_skroutz_feed_global_markup" name="dicha_skroutz_feed_global_markup" type="number"
-		       min="0" step="0.01" value="<?php echo esc_attr( $dicha_skroutz_feed_global_markup ); ?>" />
-		<p class="desc">
-			<?php esc_html_e( 'The product prices in the XML feed will be increased by this percentage.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-			<br>
-			<?php esc_html_e( 'Note: The products with an assigned "Skroutz Price" in their product data will not be affected by this increase.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-		</p>
-		<?php
-	}
-
-
-	/**
-	 * Prints the HTML for the ean field in the settings.
-	 */
-	function dicha_skroutz_feed_enable_ean_field_callback(): void {
-
-		$default_ean_enabled = version_compare( $this->woo_version, '9.2', '>=' ) ? 'no' : 'yes';
-		$dicha_skroutz_feed_enable_ean_field = get_option( 'dicha_skroutz_feed_enable_ean_field', $default_ean_enabled );
-		?>
-		<label for="dicha_skroutz_feed_enable_ean_field">
-			<input type="checkbox" id="dicha_skroutz_feed_enable_ean_field" name="dicha_skroutz_feed_enable_ean_field" value="yes"<?php checked( 'yes', $dicha_skroutz_feed_enable_ean_field ); ?>>
-			<?php esc_html_e( 'Add new field for inserting the EAN/Barcode info. The field will appear under WooCommerce SKU field.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-			<?php if ( ! wc_string_to_bool( $dicha_skroutz_feed_enable_ean_field ) && version_compare( $this->woo_version, '9.2', '>=' ) ) : ?>
-				<br><?php esc_html_e( 'We suggest keeping this unchecked. Use the new native WooCommerce field called "GTIN, UPC, EAN, or ISBN" which is located under the "SKU" field.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-			<?php endif; ?>
-		</label>
-		<?php
-	}
-
-
-	/**
-	 * Prints the HTML for the categories filter field in the settings.
-	 */
-	function dicha_skroutz_feed_filter_categories_callback(): void {
-
-		$terms                = $this->get_taxonomy_list_tree( 'product_cat' );
-		$include_exclude_mode = get_option( 'dicha_skroutz_incl_excl_mode_categories' );
-		$selected_terms       = get_option( 'dicha_skroutz_feed_filter_categories', [] );
-		$selected_terms       = is_array( $selected_terms ) ? $selected_terms : [];
-
-		?>
-		<select name="dicha_skroutz_incl_excl_mode_categories" style="vertical-align:top;"
-		        aria-label="<?php esc_html_e( 'Include/Exclude mode', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-			<option value="0"<?php selected( $include_exclude_mode, '0' ); ?>>
-				<?php esc_html_e( 'Exclude', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-			</option>
-			<option value="1"<?php selected( $include_exclude_mode, '1' ); ?>>
-				<?php esc_html_e( 'Include', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-			</option>
-		</select>
-		<!--suppress HtmlFormInputWithoutLabel -->
-		<select id="dicha_skroutz_feed_filter_categories"
-		        name="dicha_skroutz_feed_filter_categories[]" class="select-woo-input" multiple="multiple">
-			<?php foreach ( $terms as $term_id => $term_name ) : ?>
-				<option value="<?php echo (int) $term_id; ?>"<?php selected( in_array( $term_id, $selected_terms ) ); ?>>
-					<?php echo esc_html( $term_name ); ?>
-				</option>
-			<?php endforeach; ?>
-		</select>
-		<?php
-	}
-
-
-	/**
-	 * Prints the HTML for the tags filter field in the settings.
-	 */
-	function dicha_skroutz_feed_filter_tags_callback(): void {
-
-		$terms                = $this->get_taxonomy_list_tree( 'product_tag' );
-		$include_exclude_mode = get_option( 'dicha_skroutz_incl_excl_mode_tags' );
-		$selected_terms       = get_option( 'dicha_skroutz_feed_filter_tags', [] );
-		$selected_terms       = is_array( $selected_terms ) ? $selected_terms : [];
-
-		?>
-		<select name="dicha_skroutz_incl_excl_mode_tags" style="vertical-align:top;"
-		        aria-label="<?php esc_html_e( 'Include/Exclude mode', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-			<option value="0"<?php selected( $include_exclude_mode, '0' ); ?>>
-				<?php esc_html_e( 'Exclude', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-			</option>
-			<option value="1"<?php selected( $include_exclude_mode, '1' ); ?>>
-				<?php esc_html_e( 'Include', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-			</option>
-		</select>
-		<!--suppress HtmlFormInputWithoutLabel -->
-		<select id="dicha_skroutz_feed_filter_tags"
-		        name="dicha_skroutz_feed_filter_tags[]" class="select-woo-input" multiple="multiple">
-			<?php foreach ( $terms as $term_id => $term_name ) : ?>
-				<option value="<?php echo (int) $term_id; ?>"<?php selected( in_array( $term_id, $selected_terms ) ); ?>>
-					<?php echo esc_html( $term_name ); ?>
-				</option>
-			<?php endforeach; ?>
-		</select>
-		<?php
-	}
-
-
-	/**
-	 * Prints the HTML for the shipping cost field in the settings.
-	 */
-	function dicha_skroutz_feed_shipping_cost_callback(): void {
-		printf(
-			'<input type="text" id="dicha_skroutz_feed_shipping_cost" name="dicha_skroutz_feed_shipping_cost" value="%s" />',
-			esc_attr( get_option( 'dicha_skroutz_feed_shipping_cost' ) )
-		);
-	}
-
-
-	/**
-	 * Prints the HTML for the free shipping field in the settings.
-	 */
-	function dicha_skroutz_feed_free_shipping_callback(): void {
-		printf(
-			'<input type="text" id="dicha_skroutz_feed_free_shipping" name="dicha_skroutz_feed_free_shipping" value="%s" />',
-			esc_attr( get_option( 'dicha_skroutz_feed_free_shipping' ) )
-		);
-	}
-
-
-	/**
-	 * Prints the HTML for the logs level field in the settings.
-	 *
-	 * @noinspection HtmlUnknownTarget
-	 */
-	function dicha_skroutz_feed_log_level_callback(): void {
-
-		$current_val = get_option( 'dicha_skroutz_feed_log_level', 'minimal' );
-		$options     = [
-			'disabled' => __( 'No logging', 'xml-feed-for-skroutz-for-woocommerce' ),
-			'minimal'  => __( 'Basic logging', 'xml-feed-for-skroutz-for-woocommerce' ),
-			'full'     => __( 'Full logging', 'xml-feed-for-skroutz-for-woocommerce' ),
-		];
-
-		?>
-		<!--suppress HtmlFormInputWithoutLabel -->
-		<select id="dicha_skroutz_feed_log_level" name="dicha_skroutz_feed_log_level">
-			<?php foreach ( $options as $key => $option ) : ?>
-				<option value="<?php echo esc_attr( $key ); ?>"<?php selected( $current_val === $key ); ?>>
-					<?php echo esc_html( $option ); ?>
-				</option>
-			<?php endforeach; ?>
-		</select>
-		<p class="desc">
-			<?php /* translators: %s: Link to WooCommerce Logs page */ ?>
-			<?php echo wp_kses_post( sprintf( __( 'You can find the logs in the <a href="%s" target="_blank">WooCommerce Logs</a> page.', 'xml-feed-for-skroutz-for-woocommerce' ), admin_url( 'admin.php?page=wc-status&tab=logs' ) ) ); ?>
-			<br>
-			<?php esc_html_e( 'Basic logging only shows info about feed generation.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-			<br>
-			<?php esc_html_e( 'Full logging also shows problematic products and the reasons for skipping them.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-		</p>
-		<?php
-	}
-
-
-	/**
-	 * Prints the HTML for the monitor enable field in the settings.
-	 */
-	function dicha_skroutz_feed_monitor_enabled_callback(): void {
-
-		$current_val       = wc_string_to_bool( get_option( 'dicha_skroutz_feed_monitor_enabled', false ) );
-		$max_hours_allowed = apply_filters( 'dicha_skroutz_feed_max_hours_before_alert', 4 );
-		?>
-		<label for="dicha_skroutz_feed_monitor_enabled">
-			<input type="checkbox" id="dicha_skroutz_feed_monitor_enabled" name="dicha_skroutz_feed_monitor_enabled" value="yes"<?php checked( $current_val ); ?>>
-			<?php esc_html_e( 'Enable a monitor to alert you if the XML generation fails. An email will be sent to the email address below.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-		</label>
-		<p class="desc">
-			<?php printf( esc_html__( 'The alert is sent if the XML has not been updated for more than %s hours.', 'xml-feed-for-skroutz-for-woocommerce' ), esc_html( $max_hours_allowed ) ); ?>
-			<?php esc_html_e( 'To change this limit, check out the documentation for developers.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-		</p>
-		<?php
-	}
-
-
-	/**
-	 * Prints the HTML for the monitor email field in the settings.
-	 */
-	function dicha_skroutz_feed_monitor_email_callback(): void {
-		printf(
-			'<input type="email" id="dicha_skroutz_feed_monitor_email" name="dicha_skroutz_feed_monitor_email" value="%s" class="regular-text" />',
-			esc_attr( get_option( 'dicha_skroutz_feed_monitor_email' ) )
-		);
-		?>
-		<p class="desc">
-			<?php esc_html_e( 'The email address that the alert will be sent to. Enter only one email address.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-		</p>
-		<?php
-	}
-
-
-
-	/**
-	 *************************************
-	 ***** SETTINGS HELPER FUNCTIONS *****
-	 *************************************
-	 */
-
-	/**
-	 * Prepare attribute slug/labels for display in settings inputs.
-	 *
-	 * @return array
-	 */
-	function prepare_attributes_list(): array {
-
-		if ( ! empty( $this->attributes_list ) ) return $this->attributes_list;
-
-		$all_product_taxonomies = wp_list_pluck( get_object_taxonomies( 'product', 'objects' ), 'label', 'name' );
-		$attribute_taxonomies   = wp_list_pluck( wc_get_attribute_taxonomies(), 'attribute_label', 'attribute_name' );
-		$woo_native_taxonomies  = [
-			'product_type',
-			'product_visibility',
-			'product_cat',
-			'product_tag',
-			'product_shipping_class'
-		];
-
-		$attribute_taxonomies_prefixed = array_map( function ( $v ) {
-			return 'pa_' . $v;
-		}, array_keys( $attribute_taxonomies ) );
-		$custom_taxonomies             = array_filter( $all_product_taxonomies, function ( $tax_slug ) use ( $attribute_taxonomies_prefixed, $woo_native_taxonomies ) {
-			return ! in_array( $tax_slug, array_merge( $attribute_taxonomies_prefixed, $woo_native_taxonomies ) );
-		}, ARRAY_FILTER_USE_KEY );
-
-		$this->attributes_list = [
-			'attribute_taxonomies' => $attribute_taxonomies,
-			'custom_taxonomies'    => $custom_taxonomies
-		];
-
-		return $this->attributes_list;
-	}
-
-
-	/**
-	 * Returns an hierarchical list of the selected taxonomy.
-	 *
-	 * @param string $taxonomy The taxonomy slug.
-	 *
-	 * @return array
-	 */
-	function get_taxonomy_list_tree( string $taxonomy ): array {
-
-		$taxonomy_terms_list = [];
-
-		$parent_terms = get_terms( [
-			'taxonomy'   => $taxonomy,
-			'parent'     => 0,
-			'hide_empty' => false,
-			'orderby'    => 'name',
-		] );
-
-		$this->build_taxonomy_tree( $taxonomy_terms_list, $parent_terms, $taxonomy );
-
-		return $taxonomy_terms_list;
-	}
-
-
-	/**
-	 * Adds recursively taxonomy terms to the hierarchical list.
-	 *
-	 * @param array          $taxonomy_terms_list The hierarchical list being built (by reference).
-	 * @param array|WP_Error $parent_terms The terms of the current level.
-	 * @param string         $taxonomy The taxonomy slug.
-	 * @param int            $depth The current depth in the tree.
-	 * @param string         $separator The prefix repeated per depth level.
-	 */
-	function build_taxonomy_tree( array &$taxonomy_terms_list, $parent_terms, string $taxonomy, int $depth = 0, string $separator = '— ' ): void {
-
-		if ( ! empty( $parent_terms ) && is_array( $parent_terms ) ) {
-
-			foreach ( $parent_terms as $term ) {
-
-				$term_id   = $term->term_id;
-				$term_name = str_repeat( $separator, $depth ) . $term->name;
-
-				$taxonomy_terms_list[ $term_id ] = $term_name;
-
-				$child_terms = get_terms( [
-					'taxonomy'   => $taxonomy,
-					'parent'     => $term_id,
-					'hide_empty' => false,
-					'orderby'    => 'name',
-				] );
-
-				if ( ! empty( $child_terms ) && is_array( $child_terms ) ) {
-					$this->build_taxonomy_tree( $taxonomy_terms_list, $child_terms, $taxonomy, $depth + 1, $separator );
-				}
-			}
-		}
-	}
 
 
 	/**
