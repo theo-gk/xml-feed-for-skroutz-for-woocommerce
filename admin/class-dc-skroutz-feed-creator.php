@@ -1323,7 +1323,7 @@ class Dicha_Skroutz_Feed_Creator {
 		global $wp_filesystem;
 		WP_Filesystem();
 
-		$xml_location_path = Dicha_Skroutz_Feed_Admin::get_default_feed_filepath();
+		$xml_location_path = Dicha_Skroutz_Feed_Paths::get_default_feed_filepath();
 
 		// create folder inside /uploads/ if not exist
 		if ( ! $wp_filesystem->exists( $xml_location_path ) ) {
@@ -1335,7 +1335,7 @@ class Dicha_Skroutz_Feed_Creator {
 			}
 		}
 
-		$feed_filename = Dicha_Skroutz_Feed_Admin::get_feed_filename( $this->feed_type ) . '.xml';
+		$feed_filename = Dicha_Skroutz_Feed_Paths::get_feed_filename( $this->feed_type ) . '.xml';
 		$filename_with_path = $xml_location_path . $feed_filename;
 
 		// save XML

@@ -377,11 +377,11 @@ class Dicha_Skroutz_Feed_Admin {
 				</p>
 				<p><?php esc_html_e( 'Submit the following URL to Skroutz or BestPrice:', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 					<br>
-					<code><?php echo esc_url( $this->get_default_xml_file_url() ); ?></code>
+					<code><?php echo esc_url( Dicha_Skroutz_Feed_Paths::get_default_xml_file_url() ); ?></code>
 				</p>
 				<p class="submit">
 					<?php if ( $last_run ) : ?>
-						<a href="<?php echo esc_url( $this->get_default_xml_file_url() ); ?>" target="_blank" class="button button-primary">
+						<a href="<?php echo esc_url( Dicha_Skroutz_Feed_Paths::get_default_xml_file_url() ); ?>" target="_blank" class="button button-primary">
 							<?php esc_html_e( 'View XML feed', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 						</a>
 					<?php endif; ?>
@@ -538,7 +538,7 @@ class Dicha_Skroutz_Feed_Admin {
 			<?php if ( '1' === $_GET['feed_success'] ) : ?>
 				<div class="notice notice-success">
 					<p><?php esc_html_e( 'XML feed was generated successfully!', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-						<a href="<?php echo esc_url( $this->get_default_xml_file_url() ); ?>"
+						<a href="<?php echo esc_url( Dicha_Skroutz_Feed_Paths::get_default_xml_file_url() ); ?>"
 						   target="_blank"><?php esc_html_e( 'View XML', 'xml-feed-for-skroutz-for-woocommerce' ); ?></a>
 					</p>
 				</div>
@@ -853,7 +853,7 @@ class Dicha_Skroutz_Feed_Admin {
 	function dicha_skroutz_feed_availability_callback(): void {
 
 		$selected_availability  = get_option( 'dicha_skroutz_feed_availability' );
-		$skroutz_availabilities = self::skroutz_get_availability_options( false, true );
+		$skroutz_availabilities = Dicha_Skroutz_Feed_Availability::get_options( false, true );
 		?>
 		<!--suppress HtmlFormInputWithoutLabel -->
 		<select id="dicha_skroutz_feed_availability" name="dicha_skroutz_feed_availability">
@@ -1258,118 +1258,6 @@ class Dicha_Skroutz_Feed_Admin {
 
 
 	/**
-	 * Tells if a value is one of the availability options keys.
-	 *
-	 * @param mixed $value The value to check.
-	 *
-	 * @return bool
-	 */
-	private static function is_valid_availability( $value ): bool {
-
-		// array keys like '1' are integers in PHP, so compare as strings
-		$allowed_keys = array_map( 'strval', array_keys( self::skroutz_get_availability_options() ) );
-
-		return is_string( $value ) && in_array( $value, $allowed_keys, true );
-	}
-
-
-	/**
-	 * Returns an array with the availability options.
-	 *
-	 * @param bool $include_default If a default option is included in the beggining of the returned array.
-	 * @param bool $for_admin If true, a localized version of the options is returned for display inside admin UI, depending on admin lanuguage.
-	 *            If false, greek strings will be returned, ready for display in the XML.
-	 *
-	 * @return array
-	 */
-	public static function skroutz_get_availability_options( bool $include_default = false, bool $for_admin = false ): array {
-
-		/*
-		 * Do NOT ever change keys for backward compatibility reasons.
-		 * Change only display labels if you need to (because Skroutz changed its XML requirements).
-		 * Texts for admin interface are translatable, BUT texts for XML are NOT. XML texts are always in greek, just like Skroutz requires.
-		 */
-		$deprecated = __( 'Deprecated', 'xml-feed-for-skroutz-for-woocommerce' );
-		$options    = [
-			'1'   => $for_admin ? __( 'Available', 'xml-feed-for-skroutz-for-woocommerce' ) : 'Άμεσα διαθέσιμο',
-			'2'   => $for_admin ? __( 'Available from 1 to 3 days', 'xml-feed-for-skroutz-for-woocommerce' ) : 'Διαθέσιμο από 1 έως 3 ημέρες',
-			'2.5' => $for_admin ? __( 'Available from 4 to 6 days', 'xml-feed-for-skroutz-for-woocommerce' ) : 'Διαθέσιμο από 4 έως 6 ημέρες',
-			'3'   => $for_admin ? __( 'Available from 4 to 10 days', 'xml-feed-for-skroutz-for-woocommerce' ) . " ($deprecated)" : 'Διαθέσιμο από 4 έως 10 ημέρες',
-			'3.5' => $for_admin ? __( 'Available up to 12 days', 'xml-feed-for-skroutz-for-woocommerce' ) : 'Διαθέσιμο από 7 έως 12 ημέρες',
-			'4'   => $for_admin ? __( 'Available up to 30 days', 'xml-feed-for-skroutz-for-woocommerce' ) . " ($deprecated)" : 'Διαθέσιμο από 10 έως 30 ημέρες',
-			'5'   => $for_admin ? __( 'Hide from XML', 'xml-feed-for-skroutz-for-woocommerce' ) : 'Απόκρυψη από το XML'
-		];
-
-		if ( $include_default ) {
-			$default_option = [ '' => __( 'Default availability', 'xml-feed-for-skroutz-for-woocommerce' ) ];
-			$options        = $default_option + $options;
-		}
-
-		return $options;
-	}
-
-
-	/**
-	 * Get the default name for the feed upload folder, optionally customized by a filter.
-	 *
-	 * @return string The default folder name with any leading or trailing slashes removed.
-	 */
-	public static function get_default_feed_upload_folder_name(): string {
-
-		$default_folder = 'dc-export-feeds';
-
-		// remove slashes from start or end, if added by mistake
-		return trim( trim( apply_filters( 'dicha_skroutz_feed_upload_folder', $default_folder ) ), '/\\' );
-	}
-
-
-	/**
-	 * Generates and returns the filename for a feed, optionally customized by a filter.
-	 *
-	 * @param string $feed_type The type of feed, default is 'skroutz'.
-	 *
-	 * @return string The final feed filename without the .xml extension.
-	 */
-	public static function get_feed_filename( string $feed_type = 'skroutz' ): string {
-
-		$filename_final = trim( apply_filters( 'dicha_skroutz_feed_custom_xml_filename', $feed_type ) );
-
-		// remove .xml extension, if added by mistake
-		return preg_replace( '/\.xml$/i', '', $filename_final );
-	}
-
-
-	/**
-	 * Get the default file path for the feed.
-	 *
-	 * @return string The full path to the default feed directory, with slash (/) at the end.
-	 */
-	public static function get_default_feed_filepath(): string {
-
-		$uploads_path = wp_upload_dir()['basedir'];
-		$feed_folder  = self::get_default_feed_upload_folder_name();
-
-		return trailingslashit( $uploads_path . '/' . $feed_folder );
-	}
-
-
-	/**
-	 * Returns the default XML feed URL.
-	 * This is used only in the manual XML update via the XML Feed Tools section.
-	 *
-	 * @return string
-	 */
-	private function get_default_xml_file_url(): string {
-
-		$uploads_baseurl = wp_upload_dir()['baseurl'];
-		$feed_folder     = self::get_default_feed_upload_folder_name();
-		$feed_filename   = self::get_feed_filename();
-
-		return $uploads_baseurl . '/' . $feed_folder . '/' . $feed_filename . '.xml';
-	}
-
-
-	/**
 	 * Retrieve the display time of the last XML generation in a formatted string.
 	 * This method formats display time to a human-readable date/time format
 	 * in the current site's timezone, and appends the UTC offset.
@@ -1619,7 +1507,7 @@ class Dicha_Skroutz_Feed_Admin {
 					'class'       => 'form-row-full',
 					'desc_tip'    => true,
 					'description' => __( 'The availability to show in XML feed for Skroutz/BestPrice. If you select the "Default availability" option, the default availability from the plugin\'s settings will be used.', 'xml-feed-for-skroutz-for-woocommerce' ),
-					'options'     => self::skroutz_get_availability_options( true, true ),
+					'options'     => Dicha_Skroutz_Feed_Availability::get_options( true, true ),
 					'value'       => get_post_meta( $post->ID, 'dicha_skroutz_feed_custom_availability', true ),
 				] );
 
@@ -1707,7 +1595,7 @@ class Dicha_Skroutz_Feed_Admin {
 
 		if ( ! empty( $dicha_skroutz_feed_custom_availability ) ) {
 			// an unknown value is not saved
-			if ( self::is_valid_availability( $dicha_skroutz_feed_custom_availability ) ) {
+			if ( Dicha_Skroutz_Feed_Availability::is_valid( $dicha_skroutz_feed_custom_availability ) ) {
 				update_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', $dicha_skroutz_feed_custom_availability );
 			}
 		}
@@ -1747,7 +1635,7 @@ class Dicha_Skroutz_Feed_Admin {
 			'label'         => __( 'Skroutz/BestPrice Availability', 'xml-feed-for-skroutz-for-woocommerce' ),
 			'desc_tip'      => true,
 			'description'   => __( 'The availability to show in XML feed for Skroutz/BestPrice. If you select the "Default availability" option, the default availability from the plugin\'s settings will be used.', 'xml-feed-for-skroutz-for-woocommerce' ),
-			'options'       => self::skroutz_get_availability_options( true, true ),
+			'options'       => Dicha_Skroutz_Feed_Availability::get_options( true, true ),
 			'value'         => get_post_meta( $variation->ID, 'dicha_skroutz_feed_custom_availability', true ),
 			'wrapper_class' => 'form-row form-row-first',
 		] );
@@ -1814,7 +1702,7 @@ class Dicha_Skroutz_Feed_Admin {
 
 		if ( ! empty( $custom_availability ) ) {
 			// an unknown value is not saved
-			if ( self::is_valid_availability( $custom_availability ) ) {
+			if ( Dicha_Skroutz_Feed_Availability::is_valid( $custom_availability ) ) {
 				update_post_meta( $variation_id, 'dicha_skroutz_feed_custom_availability', $custom_availability );
 			}
 		}
@@ -1867,7 +1755,7 @@ class Dicha_Skroutz_Feed_Admin {
 		if ( 'dicha_skroutz_feed_custom_availability' === $column_name ) {
 
 			$availability_value   = get_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', true );
-			$availability_options = self::skroutz_get_availability_options( true, true );
+			$availability_options = Dicha_Skroutz_Feed_Availability::get_options( true, true );
 			$availability_text    = $availability_options[ $availability_value ] ?? array_shift( $availability_options );
 
 			// echo display text
@@ -1891,7 +1779,7 @@ class Dicha_Skroutz_Feed_Admin {
 		// only add filter to products list
 		if ( 'product' === $typenow ) {
 
-			$availability_options = self::skroutz_get_availability_options( false, true );
+			$availability_options = Dicha_Skroutz_Feed_Availability::get_options( false, true );
 			?>
 			<select name="dicha_skroutz_availability" id="dropdown_dicha_skroutz_availability" aria-label="<?php esc_html_e( 'Skroutz availability filter', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
 				<option value=""><?php esc_html_e( 'Filter by Skroutz Availability', 'xml-feed-for-skroutz-for-woocommerce' ); ?></option>
@@ -1947,7 +1835,7 @@ class Dicha_Skroutz_Feed_Admin {
 	 */
 	function add_availability_field_to_quick_edit_box(): void {
 
-		$availability_options = self::skroutz_get_availability_options( true, true );
+		$availability_options = Dicha_Skroutz_Feed_Availability::get_options( true, true );
 
 		?>
 		<br class="clear">
@@ -1974,7 +1862,7 @@ class Dicha_Skroutz_Feed_Admin {
 	 */
 	function add_availability_field_to_bulk_edit_box(): void {
 
-		$availability_options = self::skroutz_get_availability_options( true, true );
+		$availability_options = Dicha_Skroutz_Feed_Availability::get_options( true, true );
 		?>
 		<label class="alignleft dicha-skroutz-availability-field">
 			<span class="title"><?php esc_html_e( 'Skroutz availability', 'xml-feed-for-skroutz-for-woocommerce' ); ?></span>
@@ -2013,7 +1901,7 @@ class Dicha_Skroutz_Feed_Admin {
 				$quick_edit_availability = sanitize_text_field( wp_unslash( $_REQUEST['dicha_skroutz_feed_custom_availability'] ) );
 
 				// empty is the "Default availability" option, an unknown value is not saved
-				if ( '' === $quick_edit_availability || self::is_valid_availability( $quick_edit_availability ) ) {
+				if ( '' === $quick_edit_availability || Dicha_Skroutz_Feed_Availability::is_valid( $quick_edit_availability ) ) {
 					update_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', $quick_edit_availability );
 				}
 			}
@@ -2031,7 +1919,7 @@ class Dicha_Skroutz_Feed_Admin {
 					$bulk_edit_availability = sanitize_text_field( wp_unslash( $_REQUEST['change_dicha_skroutz_feed_custom_availability'] ) );
 
 					// an unknown value is not saved
-					if ( self::is_valid_availability( $bulk_edit_availability ) ) {
+					if ( Dicha_Skroutz_Feed_Availability::is_valid( $bulk_edit_availability ) ) {
 						update_post_meta( $post_id, 'dicha_skroutz_feed_custom_availability', $bulk_edit_availability );
 					}
 				}

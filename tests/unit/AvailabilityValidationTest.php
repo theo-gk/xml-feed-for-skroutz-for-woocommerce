@@ -5,6 +5,7 @@
 
 use Brain\Monkey\Functions;
 
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-admin.php';
 
 class AvailabilityValidationTest extends Dicha_Skroutz_Feed_Test_Case {

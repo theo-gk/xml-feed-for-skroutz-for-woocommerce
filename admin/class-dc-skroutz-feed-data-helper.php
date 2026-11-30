@@ -783,7 +783,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	 */
 	public function skroutz_get_availability_text( string $availability_value ) {
 
-		$availability_options = Dicha_Skroutz_Feed_Admin::skroutz_get_availability_options();
+		$availability_options = Dicha_Skroutz_Feed_Availability::get_options();
 		$availability_text    = $availability_options[ $availability_value ] ?? '';
 
 		if ( empty( $availability_text ) ) {
