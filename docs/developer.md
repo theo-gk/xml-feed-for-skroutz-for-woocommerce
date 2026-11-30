@@ -6,8 +6,8 @@ Slug / text domain: `xml-feed-for-skroutz-for-woocommerce`. Version 1.2.4. Minim
 
 | File | Class / content |
 |---|---|
-| `xml-feed-for-skroutz-for-woocommerce.php` | Header, constants (`DICHA_SKROUTZ_FEED_*`), boots `Dicha_Skroutz_Feed` on `woocommerce_loaded` (only if WooCommerce is active) |
-| `includes/class-dc-skroutz-feed.php` | `Dicha_Skroutz_Feed`: wires all hooks through the loader (`define_admin_hooks()`, `define_feed_generation_hooks()`) |
+| `xml-feed-for-skroutz-for-woocommerce.php` | Header, constants (see "Constants" below), boots `Dicha_Skroutz_Feed` on `woocommerce_loaded` (only if WooCommerce is active) |
+| `includes/class-dc-skroutz-feed.php` | `Dicha_Skroutz_Feed`: wires all hooks through the loader (`define_core_hooks()`, `define_admin_hooks()`, `define_feed_generation_hooks()`); `declare_woocommerce_features_compatibility()` declares the WooCommerce features |
 | `includes/class-dc-skroutz-feed-loader.php` | Hook collector |
 | `includes/class-dc-skroutz-feed-i18n.php` | Loads the text domain on `init` |
 | `includes/class-dc-skroutz-feed-activator.php` | Activation (empty) |
@@ -20,6 +20,25 @@ Slug / text domain: `xml-feed-for-skroutz-for-woocommerce`. Version 1.2.4. Minim
 | `admin/mod_simplexml.php` | SimpleXMLElement extension (CDATA) |
 | `uninstall.php` | Removes options and scheduled actions |
 | `tests/unit/` | `AvailabilityValidationTest`, `CreateFeedManualModeTest`, `FeedGenerationLockTest` |
+
+## Constants
+
+Defined in the main file (pattern DCP-012), canonical names. Use these, never `plugin_dir_path()` or a `defined()` check for them.
+
+| Constant | Value |
+|---|---|
+| `DICHA_SKROUTZ_FEED_VERSION` | plugin version (the release workflow reads the `_VERSION =` line) |
+| `DICHA_SKROUTZ_FEED_SLUG` | `xml-feed-for-skroutz-for-woocommerce` |
+| `DICHA_SKROUTZ_FEED_PLUGIN_FILE` | absolute path of the main file |
+| `DICHA_SKROUTZ_FEED_PLUGIN_DIR` | plugin folder with trailing slash |
+| `DICHA_SKROUTZ_FEED_PLUGIN_URL` | plugin folder URL (`plugin_dir_url()`) |
+| `DICHA_SKROUTZ_FEED_BASE_FILE` | `plugin_basename( __FILE__ )` |
+
+Deprecated since 1.3.0, kept only for third-party code, never used by the plugin: `DICHA_SKROUTZ_FEED_FILE` (same value as `_PLUGIN_FILE`) and `DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL` (same value as `_PLUGIN_URL`). The optional `DICHA_SKROUTZ_FEED_UPLOADS_DIR` is not defined (the plugin does not need it).
+
+## WooCommerce features
+
+`Dicha_Skroutz_Feed::declare_woocommerce_features_compatibility()` (hooked on `before_woocommerce_init` by `define_core_hooks()`) calls `FeaturesUtil::declare_compatibility()` with `DICHA_SKROUTZ_FEED_PLUGIN_FILE` for `custom_order_tables` (HPOS) and `cart_checkout_blocks`, guarded by `class_exists()`. The plugin reads and writes no orders and does nothing in cart or checkout. It replaces `Dicha_Skroutz_Feed_Admin::declare_compatibility_with_wc_features()`, which is removed. Spec: `docs/specs/001-plugin-constants-and-wc-features.md`.
 
 ## Flow of a generation
 
