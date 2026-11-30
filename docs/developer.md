@@ -15,7 +15,9 @@ Slug / text domain: `xml-feed-for-skroutz-for-woocommerce`. Version 1.2.4. Minim
 | `includes/class-dc-skroutz-feed-cli.php` | `Dicha_Skroutz_Feed_WP_Cli`: `wp dicha-skroutz-xml generate [--type=<type>]` |
 | `includes/dicha-skroutz-feed-create-cron.php` | Server-cron entry point, called by path: never move or rename it |
 | `admin/class-dc-skroutz-feed-admin.php` | `Dicha_Skroutz_Feed_Admin`: only `enqueue_styles()` and `enqueue_scripts()`. Hooks: `define_admin_hooks()`. `save_settings()` and the `admin_post_save_settings` hook are removed |
-| `admin/class-dc-skroutz-feed-settings.php` | `Dicha_Skroutz_Feed_Settings` (DCP-016 template): menu and tabs, `render_plugin_settings()`, `register_plugin_settings()` (20 options, sections, fields), the sanitizers, `option_names()`, `default_autoload_off()`, `print_feed_result_notice()`, `add_removable_query_args()`, `is_truncated_save()`, `add_plugin_action_links()`. No `registry()` yet (spec 004). Hooks: `define_settings_hooks()` |
+| `admin/class-dc-skroutz-feed-settings.php` | `Dicha_Skroutz_Feed_Settings` (DCP-016 template): menu and tabs, `render_plugin_settings()`, `register_plugin_settings()` (20 options, sections, fields), the sanitizers, `registry()`, `option_names()` (from the registry), `default_autoload_off()`, `print_feed_result_notice()`, `add_removable_query_args()`, `is_truncated_save()`, `add_plugin_action_links()`. Hooks: `define_settings_hooks()` |
+| `admin/class-dc-skroutz-feed-settings-registry.php` | `Dicha_Skroutz_Feed_Settings_Registry::entries()`: the 21 settings (DCP-016 shape) as one array literal with no function call in it |
+| `includes/class-dc-skroutz-feed-change-log.php` | `Dicha_Skroutz_Feed_Change_Log` (DCP-019 template, copied with only the prefixes replaced): records every change of a watched option. Hooks: `define_change_log_hooks()` |
 | `admin/class-dc-skroutz-feed-settings-fields.php` | `Dicha_Skroutz_Feed_Settings_Fields`: callbacks of the feed data fields, `prepare_attributes_list()`, `get_taxonomy_list_tree()` |
 | `admin/class-dc-skroutz-feed-schedule-fields.php` | `Dicha_Skroutz_Feed_Schedule_Fields`: cron, log level and monitor field callbacks, the section descriptions |
 | `admin/class-dc-skroutz-feed-product-fields.php` | `Dicha_Skroutz_Feed_Product_Fields`: "Export Feeds" product tab and panel, EAN and Skroutz price fields, availability field, save of product and variation fields. Hooks: `define_product_hooks()` (`woocommerce_product_data_tabs`, `woocommerce_product_data_panels`, `woocommerce_product_options_sku`, `woocommerce_product_options_pricing`, `woocommerce_process_product_meta`, `woocommerce_product_after_variable_attributes`, `woocommerce_save_product_variation`) |
@@ -26,8 +28,8 @@ Slug / text domain: `xml-feed-for-skroutz-for-woocommerce`. Version 1.2.4. Minim
 | `admin/class-dc-skroutz-feed-creator.php` | `Dicha_Skroutz_Feed_Creator`: `create_feed()` (lock, then `run_generation()`), `create_feed_manual_mode()`, product query, node building, `saveXML()`, `write_logs()` |
 | `admin/class-dc-skroutz-feed-data-helper.php` | `Dicha_Skroutz_Feed_Data_Helper`: one `skroutz_get_*` getter per feed field, most custom filters |
 | `admin/mod_simplexml.php` | SimpleXMLElement extension (CDATA) |
-| `uninstall.php` | Removes options and scheduled actions |
-| `tests/unit/` | `AvailabilityValidationTest`, `CreateFeedManualModeTest`, `FeedGenerationLockTest`, `FeedScheduleTest` (option hooks schedule and unschedule), `SettingsSanitizeTest` (sanitizers, idempotence, truncated POST) |
+| `uninstall.php` | Removes the change log, the other options and the scheduled actions |
+| `tests/unit/` | `AvailabilityValidationTest`, `CreateFeedManualModeTest`, `FeedGenerationLockTest`, `FeedScheduleTest` (option hooks schedule and unschedule), `SettingsSanitizeTest` (sanitizers, idempotence, truncated POST; it `require_once`s the registry because `option_names()` reads it) |
 
 ## Constants
 
@@ -68,11 +70,11 @@ The product query excludes virtual, downloadable and password-protected products
 
 ## Options, meta, tables
 
-No custom tables. Options (autoload off, see "Settings page"): `dicha_skroutz_feed_cron`, `_manufacturer`, `_color`, `_size`, `_size_default_one_size`, `_availability`, `_include_backorders`, `_title_attributes`, `_description`, `_global_markup`, `_enable_ean_field`, `_filter_categories`, `_filter_tags`, `_shipping_cost`, `_free_shipping`, `_log_level`, `_monitor_enabled`, `_monitor_email`, `_last_run`, `_last_alert_time`, `_generation_lock_<type>`, plus the legacy names `dicha_skroutz_incl_excl_mode_categories` and `dicha_skroutz_incl_excl_mode_tags`. Product and variation meta: `dicha_skroutz_feed_custom_availability`, `dicha_skroutz_feed_ean_barcode`, `dicha_skroutz_feed_price`. The 20 settings options are listed by `Dicha_Skroutz_Feed_Settings::option_names()`.
+No custom tables. Options (autoload off, see "Settings page"): `dicha_skroutz_feed_cron`, `_manufacturer`, `_color`, `_size`, `_size_default_one_size`, `_availability`, `_include_backorders`, `_title_attributes`, `_description`, `_global_markup`, `_enable_ean_field`, `_filter_categories`, `_filter_tags`, `_shipping_cost`, `_free_shipping`, `_log_level`, `_monitor_enabled`, `_monitor_email`, `_last_run`, `_last_alert_time`, `_generation_lock_<type>`, `dicha_skroutz_feed_change_log` (autoload off, see "Settings registry and change log"), plus the legacy names `dicha_skroutz_incl_excl_mode_categories` and `dicha_skroutz_incl_excl_mode_tags`. Product and variation meta: `dicha_skroutz_feed_custom_availability`, `dicha_skroutz_feed_ean_barcode`, `dicha_skroutz_feed_price`. The 20 settings options are listed by `Dicha_Skroutz_Feed_Settings::option_names()`.
 
 Availability is validated on every save path (product, variation, quick edit, bulk edit) with `Dicha_Skroutz_Feed_Availability::is_valid()` against the keys of `Dicha_Skroutz_Feed_Availability::get_options()`. Empty means default (meta deleted), an unknown value is not saved. The global option `dicha_skroutz_feed_availability` is not validated on save.
 
-Uninstall (`uninstall.php`): deletes `dicha_skroutz_feed_%` and `dicha_skroutz_incl_excl_mode_%` options with a prepared query, unschedules both hooks. It keeps product/variation meta and the `uploads/dc-export-feeds/` folder (decision, no "Delete all data" setting).
+Uninstall (`uninstall.php`): `delete_option( 'dicha_skroutz_feed_change_log' )` first (so its object cache entry is cleared), then deletes `dicha_skroutz_feed_%` and `dicha_skroutz_incl_excl_mode_%` options with a prepared query, unschedules both hooks. It keeps product/variation meta and the `uploads/dc-export-feeds/` folder (decision, no "Delete all data" setting).
 
 ## Settings page (spec 003)
 
@@ -87,6 +89,19 @@ Spec: `docs/specs/003-settings-page-settings-api.md`. Page URL, option names, op
 - The cron field posts `dicha_skroutz_feed_cron[h]` and `[m]`. Ids `dicha_skroutz_feed_cron_hour` / `_minute` are kept for `admin/js/dc-skroutz-feed-admin.js`.
 - Feed result flag: `Creator::create_feed_manual_mode()` adds `dicha_skroutz_feed_notice` (nonce of action `dicha_skroutz_feed_feed_result`) to the redirect. `print_feed_result_notice()` prints a notice only when it verifies. Both `feed_success` and `dicha_skroutz_feed_notice` are in `removable_query_args`.
 - Taxonomy selects: `Settings_Fields::get_taxonomy_list_tree()` runs one `get_terms()` per taxonomy (cap 20000, term meta cache off) and builds the tree in memory. Stored ids missing from a capped list are loaded by one extra `get_terms( include )` and printed as selected. Known deviation: the selects still print every term (AJAX search is a Follow-up of the spec).
+
+## Settings registry and change log (spec 004)
+
+Spec: `docs/specs/004-settings-change-log.md`. Pattern DCP-019. Nothing changes on screen or in the feed.
+
+- `Dicha_Skroutz_Feed_Settings_Registry::entries()` holds 21 entries keyed by id (`cron_hours`, `cron_minute`, `manufacturer` ... `monitor_email`): `option`, `key` (array key inside the option, `null` = the whole option; only the two schedule entries use `h` and `m` of `dicha_skroutz_feed_cron`), `label`, `description`, `type`, `choices`, `secret` (false for all), `sanitize` (a method of `Dicha_Skroutz_Feed_Settings`), `agent` (false for all, spec 005 sets two). Keep it a literal with no function call. Read it only through `Dicha_Skroutz_Feed_Settings::registry()`.
+- `Dicha_Skroutz_Feed_Settings::option_names()`: the distinct `option` values of the registry, in order (20 options). Read by `default_autoload_off()`, `wp_prime_option_caches()`, `stored_value()` and `Change_Log::watched_options()`. `register_plugin_settings()` keeps its own `$fields` and `$sanitizers` lists, because spec 005 adds registry options the form must not register.
+- Every `sanitize` of the registry must work with one argument (the `update-setting` ability of spec 005 calls it so). For the two mode options these are `sanitize_categories_mode( $input )` and `sanitize_tags_mode( $input )`, which call `sanitize_incl_excl_mode( $input, <option> )`; that method stays public with its signature. `register_plugin_settings()` registers the two options with them. Stored values are unchanged.
+- Hooks: `Dicha_Skroutz_Feed::define_change_log_hooks()` (after `define_settings_hooks()`, every request) adds `update_option_<option>` (`on_update`, 3 args) and `add_option_<option>` (`on_add`, 2 args) for each `watched_options()` entry. WordPress fires them only for a real change.
+- `Dicha_Skroutz_Feed_Change_Log::record()` puts one entry per changed option first in option `dicha_skroutz_feed_change_log` (autoload off), cut to `MAX_ENTRIES` (100). Entry: `id`, `time` (Unix seconds in storage), `user_id`, `user_login`, `via` (`admin`, `ability`, `cli`, `rest`, `ajax`, `cron`, `code`, from `via()`), `option`, `changes[]`, `reason` (only for `ability`). A change item is `setting` (registry id) with `before` and `after`, or `setting` with `hidden`: `secret`, `unregistered` (a key the registry does not know), `too_large` (a value over `MAX_VALUE`, 1000 bytes of JSON; an entry over `MAX_ENTRY`, 16384, turns all its items hidden). The schedule option gives one entry with two items (`cron_hours`, `cron_minute`).
+- Readers: `Change_Log::entries( $setting, $via, $limit )` (newest first, `time` as ISO 8601 UTC, `kept` = stored count) is for `list-setting-changes` in spec 005. `as_ability( $reason, $write )` marks a write as `ability`; nothing calls it before spec 005.
+- No new filter or action for developers. `uninstall.php` deletes the log.
+- `includes/class-dc-skroutz-feed-change-log.php` is catalogue code: do not edit it here; the spec's acceptance criteria give the diff against the pattern.
 
 ## Action Scheduler
 
@@ -139,4 +154,4 @@ Via `wc_get_logger()`, sources `xml-feed-for-skroutz-for-woocommerce` (lock refu
 
 ## Not there yet
 
-AI abilities (DCP-020) and the setting change log (DCP-019), DCP-005 and DCP-012: pending specs, see `docs/decisions.md`. Translations: only `languages/xml-feed-for-skroutz-for-woocommerce.pot` (edited by hand, regenerate with `wp i18n make-pot` before a release).
+AI abilities (DCP-020, spec 005), DCP-005 and DCP-012: pending specs, see `docs/decisions.md`. Translations: only `languages/xml-feed-for-skroutz-for-woocommerce.pot` (edited by hand, regenerate with `wp i18n make-pot` before a release).
