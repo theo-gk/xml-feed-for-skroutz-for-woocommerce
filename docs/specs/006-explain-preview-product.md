@@ -99,6 +99,9 @@ Entry (`Dicha_Skroutz_Feed_Product_Entry`)
    - Simple or variable product asked: `entries` is every node of the product.
    - Variation asked: `entries` is only the node whose `id` equals the variation id, or the node one of
      whose `variations[].variationid` does. `in_feed` is true when there is such a node.
+   - `product_entries_count` (int) is the number of nodes of the whole product (the simple or parent
+     id), counted before the variation filter and before the 50 cap. It is 0 when the creator was not
+     called.
    - `skipped` is every error item of the product: `{ id, name, errors: [ { feed_code, code, message } ] }`.
      `code` and the English `message` come from the table in requirement 7. An unknown `feed_code` gets
      the code `node_error` and the `WP_Error`'s own message.
@@ -109,8 +112,15 @@ Entry (`Dicha_Skroutz_Feed_Product_Entry`)
    left out. `additional_imageurl` is a list of strings, treated the same way. `variations` is a list of
    variation arrays, treated the same way. The key order stays. `description` is cut to 1000 characters
    and then gets `description_truncated` true.
-7. The reason codes, a contract (tested). `where` is `product` (the edit screen of the simple or parent
-   product), `settings` (the plugin's page) or `developer` (null; the message names the filter).
+7. The reason codes, a contract (tested). The "Where" column is the kind of place to fix; a reason's
+   `where` field is its URL string, or null:
+   - `product`: `admin_url( 'post.php?post=<id>&action=edit' )` of the simple product, or of the parent
+     for a variation (variations are edited inside the parent);
+   - `settings`: `admin_url( 'admin.php?page=xml-feed-for-skroutz-for-woocommerce' )`;
+   - `developer`: null, and the message names the filter.
+
+   There is no separate kind field. In a reason, `code`, `feed_code`, `where` and `count` are a contract
+   (tested). `message` and `fix` are free English text (not tested).
 
    | Code | When | Where |
    |---|---|---|
@@ -153,7 +163,9 @@ the creator's defaults. The creator's verdict decides in or out; the checks only
 
    A failing check maps to the code of requirement 7 that has the same name (`status` → `not_published`,
    `catalog_visibility` → `hidden_from_catalog`, `password` → `password_protected`, `type` →
-   `type_not_supported`, `stock_status` → `out_of_stock` or `backorder_excluded`).
+   `type_not_supported`). A failing `stock_status` gives `backorder_excluded` when the stock status is
+   `onbackorder` (which fails only while backorders are off), and `out_of_stock` for any other value
+   (`outofstock` or a custom status).
 9. `variation_checks( WC_Product_Variation $variation, WC_Product_Variable $parent )` returns:
    - `variation_status`: publish.
    - `variation_price`: not `''`.
@@ -176,7 +188,9 @@ Explainer (`Dicha_Skroutz_Feed_Product_Explainer`)
 12. `explain( int $product_id )` runs the checks (requirements 8 to 11) first and the entry
     (requirement 4) after them. A `WP_Error` from the entry (`product_not_found`, `product_too_large`,
     `preview_unavailable`) is returned unchanged. Otherwise it returns:
-    - the entry's ids, `type`, `name`, `in_feed`, `last_generation`, and `edit_url`;
+    - the entry's ids, `type`, `name`, `in_feed`, `last_generation`, and `edit_url`. `edit_url` is
+      the `product` URL of requirement 7: the simple product's edit screen, or the parent's for a
+      variation;
     - `verdict`: `in_feed`, `not_in_feed`, or `partly_in_feed` (a variable product asked, with entries and
       skipped items both);
     - `reasons` (at most 30) and `checks` (product checks, plus variation checks for a variation);
@@ -185,15 +199,30 @@ Explainer (`Dicha_Skroutz_Feed_Product_Explainer`)
     - `feed_quantity`;
     - `changed_since_last_generation`: the `date_modified` of the product asked is after the last run.
 
+    Sources: the product is `wc_get_product( $product_id )` (for a variation, the parent is
+    `wc_get_product( $variation->get_parent_id() )`). The last run is
+    `(int) get_option( 'dicha_skroutz_feed_last_run', 0 )`, a UTC Unix timestamp (`saveXML()` stores
+    `current_time( 'timestamp', true )`); 0 means never, which gives `last_generation` null. The change
+    time is `get_date_modified()->getTimestamp()`. `changed_since_last_generation` is true only when the
+    last run is above 0, `get_date_modified()` is not null, and that timestamp is greater than the last
+    run.
+
     `feed_*` are the values of the node asked for (for a variation in a size group, its `variations[]`
     item), or null. `changed_by_filter` is true when `feed_price` and `computed` both exist and differ:
     a filter or a pricing plugin changed the price.
-13. `reasons` are `{ code, feed_code, message, fix, where }`, in this order:
-    1. Not in the query: the failing product checks. If none fails: `excluded_by_query_filter`.
-    2. In the query, with no node and no error item: `excluded_by_product_filter`.
-    3. The skipped items. For a variation, only the items keyed by its id. For a product, every distinct
-       code once, with `count`.
-    4. A variation not in the feed: its failing checks. If there are none and no item: `variation_not_located`.
+13. `reasons` are `{ code, feed_code, message, fix, where, count }`, in this order. `count` is the number
+    of skipped items, of the set the step uses, that carry the code (an item counts once); it is 1 for a
+    reason that does not come from skipped items.
+    1. Not in the query: the failing product checks. If none fails: `excluded_by_query_filter`. Stop
+       here.
+    2. In the query, with `product_entries_count` 0 and `skipped` empty: `excluded_by_product_filter`
+       (this also holds for a variation asked). Stop here.
+    3. The skipped items, every distinct code once, with `count`. For a product asked, all of the
+       product's items. For a variation asked, the items keyed by its id. If there are none and
+       `product_entries_count` is 0, all of the product's items instead, because then the whole product
+       is out (for example `80-1`, keyed by the parent).
+    4. A variation asked and not in the feed: its failing variation checks. If steps 3 and 4 gave nothing:
+       `variation_not_located` (the parent has nodes, and none holds this variation).
 
     A product in the feed with nothing skipped has `reasons` `[]`.
 
@@ -264,9 +293,9 @@ Abilities
 | Task | Kinds | Test class |
 |---|---|---|
 | 1 | logic: the query args carry `include` `[id]` (a third-party `include` without the id gives `[0]`); an id the query does not return gives `in_query` false, no nodes and no `wc_get_product()`; a simple product gives one node keyed by its id with the keys of `get_simple_product_data()`; price 0 gives an error item with code `30` and no node; no filter of the preview stays added, also after an exception; no lock query, no `update_option()`, no `wc_get_logger()`, no output; a second call on the same instance does not carry the first one's nodes; with `wp_using_ext_object_cache()` true and `wp_cache_supports( 'flush_runtime' )` false (or missing) it returns `dicha_skroutz_feed_preview_unavailable`, and `wc_get_products()`, `wp_cache_flush()` and `wp_cache_flush_runtime()` are never called; with an external cache that supports `flush_runtime` it builds as usual | `CreatorPreviewTest` (fake WooCommerce product classes in `tests/support/class-fake-wc-products.php`, loaded only when the real classes are missing) |
-| 2 | logic: `format_node()` (control characters, trim, empty values left out, the image list, nested variations, 1000-character cut); a variation located by `id` and by `variationid`; the caps and `truncated`; not found; 1001 children are refused without calling the creator; a grouped product skips the creator; the image ids of the children, the thumbnail and the gallery are primed in one batch per 200, unique and above 0; a `preview_unavailable` error of the creator is passed on unchanged; the feed-code table | `ProductEntryTest` |
+| 2 | logic: `format_node()` (control characters, trim, empty values left out, the image list, nested variations, 1000-character cut); a variation located by `id` and by `variationid`; `product_entries_count` counts every node of the product, before the variation filter and the cap; the caps and `truncated`; not found; 1001 children are refused without calling the creator; a grouped product skips the creator; the image ids of the children, the thumbnail and the gallery are primed in one batch per 200, unique and above 0; a `preview_unavailable` error of the creator is passed on unchanged; the feed-code table | `ProductEntryTest` |
 | 3 | logic: each product check passing and failing; a category through an ancestor; exclude mode; with 2000 selected categories the `detail` names only the product's matching terms, and `get_term()` is never called for the others; backorders on and off; the variation checks; the three price sources (shop 10.00 with markup `12.5` → `11.25`); availability from product, parent and default; `5` hidden; an unknown value invalid | `ProductChecksTest` |
-| 4 | logic: the order of requirement 13 with fake entry and checks; `excluded_by_query_filter`; `excluded_by_product_filter`; distinct codes with `count`; variation reasons and `variation_not_located`; `partly_in_feed`; `changed_by_filter`; `changed_since_last_generation`; `where` per code; the entry's `WP_Error`s are passed on unchanged | `ProductExplainerTest` |
+| 4 | logic: the order of requirement 13 with fake entry and checks; `excluded_by_query_filter`; `excluded_by_product_filter`; distinct codes with `count`; variation reasons: items keyed by its id, all of the product's items when `product_entries_count` is 0, `excluded_by_product_filter` for a variation, and `variation_not_located` only with `product_entries_count` above 0; `out_of_stock` vs `backorder_excluded`; `partly_in_feed`; `changed_by_filter`; `changed_since_last_generation` (false for last run 0 and for a null `get_date_modified()`); `where` URL or null per code, and `edit_url` of the parent for a variation; the entry's `WP_Error`s are passed on unchanged | `ProductExplainerTest` |
 | 5 | security: `can_read()` is false without `manage_options`; at level `off` neither ability is registered; at `read` both are registered with level `read` and `readonly` true | `ProductAbilitiesTest` |
 
 test-engineer: yes, for `CreatorPreviewTest` and `ProductExplainerTest` only, before task 1. The creator
@@ -298,9 +327,9 @@ anything you change.
 - [ ] `explain-product` gives:
       - 370: `verdict` `in_feed`, `reasons` `[]`, and `price.feed_price` equal to its `<price_with_vat>` in the feed;
       - 979: `not_in_feed` with `virtual`;
-      - 50: `backorder_excluded` with `where` the settings page;
+      - 50: `backorder_excluded` with `where` `http://demo-wordpress.test/wp-admin/admin.php?page=xml-feed-for-skroutz-for-woocommerce`;
       - 980: `no_image` with `feed_code` `40`;
-      - 743 (draft): `not_published` with `where` its edit screen;
+      - 743 (draft): `not_published` with `where` `http://demo-wordpress.test/wp-admin/post.php?post=743&action=edit`;
       - 787: `in_feed`.
 - [ ] Measured cost, local site only, each command in its own fresh process (cold, no object cache).
       `tests/manual/measure-explain.php` reads `get_num_queries()`, `microtime( true )` and
