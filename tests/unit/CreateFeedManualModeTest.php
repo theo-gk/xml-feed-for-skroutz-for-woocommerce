@@ -16,6 +16,7 @@ class CreateFeedManualModeTest extends Dicha_Skroutz_Feed_Test_Case {
 		Functions\stubTranslationFunctions();
 		Functions\stubEscapeFunctions();
 		Functions\when( 'admin_url' )->returnArg();
+		Functions\when( 'wp_create_nonce' )->justReturn( 'nonce123' );
 		// Another generation is running (the INSERT adds no row), so a request that gets past the checks ends in the "already running" redirect.
 		$GLOBALS['wpdb'] = Mockery::mock();
 		$GLOBALS['wpdb']->options = 'wp_options';
@@ -77,6 +78,24 @@ class CreateFeedManualModeTest extends Dicha_Skroutz_Feed_Test_Case {
 		);
 
 		$this->expectExceptionMessage( 'feed_success=2' );
+
+		( new Dicha_Skroutz_Feed_Creator() )->create_feed_manual_mode();
+	}
+
+	/**
+	 * regression: the redirect still carries the feed_success flag, now with the result nonce.
+	 */
+	public function test_redirect_carries_feed_success_and_nonce(): void {
+
+		Functions\when( 'current_user_can' )->justReturn( true );
+		Functions\when( 'check_admin_referer' )->justReturn( 1 );
+		Functions\when( 'wp_safe_redirect' )->alias(
+			function ( $url ) {
+				throw new RuntimeException( 'redirect:' . $url );
+			}
+		);
+
+		$this->expectExceptionMessage( 'feed_success=2&dicha_skroutz_feed_notice=nonce123' );
 
 		( new Dicha_Skroutz_Feed_Creator() )->create_feed_manual_mode();
 	}

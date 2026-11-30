@@ -1,6 +1,6 @@
 # Spec 003: Settings page on the Settings API under the Digital Challenge menu (DCP-016), admin class split part 2
 
-Status: draft · Size: M · Depends on: 002 merged · Branch: feature/003-settings-page-settings-api
+Status: approved (Theo, 2026-11-30) · Size: M · Depends on: 002 merged · Branch: feature/003-settings-page-settings-api
 
 Part 3 of 5 (series order in spec 001 → Series). Applies DCP-016 and finishes the split of
 `Dicha_Skroutz_Feed_Admin` decided in `docs/decisions.md` → Adoption → Big classes.
@@ -100,7 +100,11 @@ code). The admin class keeps only the assets and the wrappers of spec 002.
    stores the value unsanitized, as today. So the sanitizers are public, stateless apart from
    `get_option()` of the stored value, and safe to call directly; every other writer of these
    options in the plugin (spec 005's abilities) calls the option's sanitizer itself before
-   `update_option()`. `register_setting()` stays on `admin_init` as in the DCP-016 template.
+   `update_option()`. `register_setting()` stays on `admin_init` as in the DCP-016 template, which
+   registers it only on the plugin's page or on the `options.php` POST of `OPTION_GROUP`.
+   The shared sanitizers (`sanitize_attribute_list`, `sanitize_yes_or_empty`, `sanitize_text`,
+   `sanitize_incl_excl_mode`) take an optional second argument `string $option`; a direct caller
+   passes the option name so the stored value is found (review round 1 fix).
 8. Scheduling moves from `save_settings()` to option hooks, registered on every request in
    `define_monitor_hooks()`:
    - `pre_update_option_dicha_skroutz_feed_cron` → `Monitor::on_cron_option_update( $value )`: when
@@ -115,7 +119,8 @@ code). The admin class keeps only the assets and the wrappers of spec 002.
      the same, for an option created by `add_option()` directly (`wp option add`).
 9. Removed: `Dicha_Skroutz_Feed_Admin::save_settings()`, the `admin_post_save_settings` hook, and
    every menu, settings and field method of the admin class. `Dicha_Skroutz_Feed_Admin` keeps
-   `__construct()`, `enqueue_styles()`, `enqueue_scripts()` and the four wrappers of spec 002.
+   `__construct()`, `enqueue_styles()` and `enqueue_scripts()` (spec 002 left no wrappers, see
+   `docs/decisions.md` → "No wrappers for moved static methods").
 10. The feed result flag after "Update XML feed" carries a nonce (security.md → flag after a
     redirect): `Dicha_Skroutz_Feed_Creator::create_feed_manual_mode()` adds
     `dicha_skroutz_feed_notice=` `wp_create_nonce( 'dicha_skroutz_feed_feed_result' )` to its
@@ -301,6 +306,9 @@ On http://demo-wordpress.test/wp-admin/ as an administrator:
 - Plugins screen: "Settings" link first in the plugin's row.
 
 ## Open questions
+Answered by Theo, 2026-11-30: 1 the template's; 2 keep `dicha_skroutz_feed_settings`; 3 keep
+requirements 12 to 15; 4 not now, stays in Follow-ups.
+
 1. **Action links and the admin class.** `docs/decisions.md` proposed that the admin class keeps
    the action links; the DCP-016 template has `add_plugin_action_links()` in the settings class on
    `plugin_action_links_<base file>`. **Recommended: the template's**, so the class matches the
@@ -326,4 +334,7 @@ On http://demo-wordpress.test/wp-admin/ as an administrator:
   spec: selectWoo with AJAX search (a `wp_ajax_dicha_skroutz_feed_search_terms` action with
   `manage_options` and a nonce, paginated `get_terms()` with `search`, `number` 30, `offset`),
   and the page renders only the selected ids. Until then: the measured limits of this spec's
-  acceptance criteria.
+  acceptance criteria. Theo, 2026-11-30: left for later.
+- Existing lint findings on untouched lines of `admin/class-dc-skroutz-feed-creator.php` and
+  `includes/class-dc-skroutz-feed-monitor.php` (`current_time()`, `date()`, naming, `in_array`):
+  left as they are; the time sniffs change behaviour.

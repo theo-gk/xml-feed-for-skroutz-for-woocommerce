@@ -67,6 +67,97 @@ class Dicha_Skroutz_Feed_Monitor {
 
 
 	/**
+	 * Filter on `pre_update_option_dicha_skroutz_feed_cron`: sets the generation schedule from the value about to be saved.
+	 * Runs on every save, also when nothing changed. A value that is not an array with the key `h` leaves the schedule as it is.
+	 *
+	 * @param mixed $value The new option value.
+	 *
+	 * @return mixed The value, unchanged.
+	 */
+	public static function on_cron_option_update( $value ) {
+
+		// Writes by WP-CLI or code are not sanitized: an invalid hour or minute leaves the schedule as it is.
+		if ( is_array( $value ) && array_key_exists( 'h', $value ) && self::is_valid_cron_value( $value ) ) {
+			self::maybe_set_generation_cron( $value + [ 'm' => 0 ] );
+		}
+
+		return $value;
+	}
+
+
+	/**
+	 * Whether the cron option has an hour that is empty or 1 to 24 and a minute (when present) of 0 to 59.
+	 *
+	 * @param array $value The cron option value, with the key h.
+	 *
+	 * @return bool
+	 */
+	private static function is_valid_cron_value( array $value ): bool {
+
+		$h = $value['h'];
+
+		if ( $h === '' ) return true;
+
+		if ( false === filter_var( $h, FILTER_VALIDATE_INT, [
+			'options' => [
+				'min_range' => 1,
+				'max_range' => 24,
+			],
+		] ) ) return false;
+
+		return ! array_key_exists( 'm', $value ) || false !== filter_var( $value['m'], FILTER_VALIDATE_INT, [
+			'options' => [
+				'min_range' => 0,
+				'max_range' => 59,
+			],
+		] );
+	}
+
+
+	/**
+	 * Filter on `pre_update_option_dicha_skroutz_feed_monitor_enabled`: schedules or unschedules the monitor.
+	 *
+	 * @param mixed $value The new option value.
+	 *
+	 * @return mixed The value, unchanged.
+	 */
+	public static function on_monitor_option_update( $value ) {
+
+		self::maybe_set_monitor_cron( wc_string_to_bool( (string) $value ) );
+
+		return $value;
+	}
+
+
+	/**
+	 * Action on `add_option_dicha_skroutz_feed_cron`: same as the update filter, for an option created by add_option().
+	 *
+	 * @param string $option The option name.
+	 * @param mixed  $value  The option value.
+	 *
+	 * @return void
+	 */
+	public static function on_cron_option_add( string $option, $value ): void {
+
+		self::on_cron_option_update( $value );
+	}
+
+
+	/**
+	 * Action on `add_option_dicha_skroutz_feed_monitor_enabled`: same as the update filter, for an option created by add_option().
+	 *
+	 * @param string $option The option name.
+	 * @param mixed  $value  The option value.
+	 *
+	 * @return void
+	 */
+	public static function on_monitor_option_add( string $option, $value ): void {
+
+		self::on_monitor_option_update( $value );
+	}
+
+
+	/**
 	 * Retrieve the display time of the last XML generation in a formatted string.
 	 * This method formats display time to a human-readable date/time format
 	 * in the current site's timezone, and appends the UTC offset.

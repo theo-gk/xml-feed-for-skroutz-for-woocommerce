@@ -6,7 +6,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 
 Βασικά σημεία:
 
-- Ρυθμίσεις: **Digital Challenge → Skroutz/BestPrice XML** (απαιτεί `manage_options`).
+- Ρυθμίσεις: **Digital Challenge → Skroutz/BestPrice XML** (απαιτεί `manage_options`), αποθήκευση από `options.php`.
 - Αρχεία feed: `wp-content/uploads/dc-export-feeds/<feed_type>.xml` και `<feed_type>.xml.zip` (το `skroutz` είναι ο προεπιλεγμένος τύπος). Το όνομα φακέλου και αρχείου αλλάζει από developer με φίλτρα.
 - Logs: WooCommerce → Status → Logs (πηγές στον πίνακα παρακάτω).
 - Action Scheduler: ομάδα `dicha_feeds_generation`, hooks `dicha_skroutz_feed_generation` και `dicha_skroutz_feed_monitor`.
@@ -30,7 +30,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 
 - Αιτίες: WP Cron schedule σε "No WP Cron" χωρίς server cron, το WP Cron δεν τρέχει (χαμηλή επισκεψιμότητα, `DISABLE_WP_CRON`), πρόβλημα Action Scheduler.
 - Έλεγχος: option `dicha_skroutz_feed_cron` (πίνακας `h`, `m`), Scheduled Actions για `dicha_skroutz_feed_generation`, **Last XML feed generated at:** στη σελίδα ρυθμίσεων (option `dicha_skroutz_feed_last_run`, UTC timestamp).
-- Λύση: η αποθήκευση των ρυθμίσεων ξαναπρογραμματίζει το action. Για μεγάλα καταστήματα προτείνεται server cron. Όταν το monitor είναι ενεργό και το feed δεν έχει ανανεωθεί πάνω από το όριο, το πρόσθετο προσπαθεί μόνο του να ξαναπρογραμματίσει το action.
+- Λύση: η αποθήκευση των ρυθμίσεων (ή αλλαγή της option `dicha_skroutz_feed_cron` από WP-CLI) ξαναπρογραμματίζει το action. Για μεγάλα καταστήματα προτείνεται server cron. Όταν το monitor είναι ενεργό και το feed δεν έχει ανανεωθεί πάνω από το όριο, το πρόσθετο προσπαθεί μόνο του να ξαναπρογραμματίσει το action.
 
 ### "XML feed generation failed. Enable and then check plugin logs for more details."
 
@@ -85,6 +85,21 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 - Η σελίδα και η δημιουργία με το χέρι απαιτούν `manage_options` (administrator). Χωρίς αυτό: `You are not allowed to generate the XML feed.` (HTTP 403). Αν η σελίδα έμεινε ανοιχτή πολύ ώρα, το nonce `dicha_skroutz_feed_create_feed` λήγει και το WordPress δείχνει δικό του μήνυμα: ξαναφόρτωση της σελίδας.
 - Λύση: ο πελάτης χρησιμοποιεί λογαριασμό administrator. Δεν δίνουμε δικαιώματα για να παρακαμφθεί ο έλεγχος.
 
+### Save Changes: "Nothing was saved: the form has more fields than the server accepts..."
+
+- Αιτία: το PHP `max_input_vars` (προεπιλογή 1000) κόβει τα τελευταία πεδία του POST. Συμβαίνει όταν είναι επιλεγμένες περίπου 970+ κατηγορίες ή ετικέτες στα φίλτρα. Η φόρμα στέλνει ως τελευταίο πεδίο το κρυφό `dicha_skroutz_feed_form_complete` = `1`. Αν λείπει στο POST του `options.php`, κάθε sanitizer επιστρέφει την αποθηκευμένη τιμή, οπότε **δεν αλλάζει (ούτε σβήνεται) καμία ρύθμιση**, και βγαίνει το σφάλμα με την τρέχουσα τιμή του `max_input_vars`.
+- Έλεγχος: η τιμή που γράφει το μήνυμα (`ini_get( 'max_input_vars' )`). `wp option get` των options δείχνει τις προηγούμενες τιμές.
+- Λύση: ο πελάτης επιλέγει λιγότερους όρους (π.χ. Include αντί Exclude), ή το hosting ανεβάζει το `max_input_vars` στο 5000. Το πρόσθετο δεν το παρακάμπτει.
+- Ισχύει μόνο για τη φόρμα. WP-CLI, κώδικας ή cron δεν επηρεάζονται.
+- Κλιμάκωση: αν το σφάλμα βγαίνει με λίγες επιλογές, developer (πιθανό firewall/WAF που κόβει το POST).
+
+### Οι ρυθμίσεις δεν αποθηκεύονται ή ο προγραμματισμός δεν αλλάζει
+
+- Η φόρμα αποθηκεύεται από το `wp-admin/options.php` (option group `dicha_skroutz_feed_option_group`, capability `manage_options`, nonce του WordPress). Δεν υπάρχει πια `admin-post.php?action=save_settings`.
+- Αιτίες: λήξη nonce (το WordPress δείχνει δικό του μήνυμα, ξαναφόρτωση σελίδας), λογαριασμός χωρίς `manage_options`, το σφάλμα `max_input_vars` παραπάνω, ή security plugin/WAF που μπλοκάρει το `options.php`.
+- Άγνωστη τιμή σε επιλογή (π.χ. `log_level`, `description`, `availability`) αγνοείται και μένει η αποθηκευμένη. Σε λίστες και checkboxes, αν δεν σταλεί τίποτα, αποθηκεύεται κενό (σωστό για ξετσεκαρισμένο checkbox ή άδεια λίστα).
+- Έλεγχος προγραμματισμού: Scheduled Actions, ομάδα `dicha_feeds_generation`. Με "Every 6 hours" και λεπτό 45 υπάρχει ένα pending `dicha_skroutz_feed_generation` με schedule `45 */6 * * *`. Με "No WP Cron" κανένα.
+
 ### Δεν ήρθε email alert
 
 - Έλεγχος: "Enable Generation Monitor" ενεργό (`dicha_skroutz_feed_monitor_enabled`), έγκυρο email (`dicha_skroutz_feed_monitor_email`), action `dicha_skroutz_feed_monitor` προγραμματισμένο ωριαία, λειτουργία `wp_mail` του site. Η ειδοποίηση στέλνεται όταν το feed δεν έχει ανανεωθεί πάνω από 4 ώρες (φίλτρο `dicha_skroutz_feed_max_hours_before_alert`), μία φορά και μετά κάθε 24 ώρες. Όταν αποκατασταθεί, στέλνεται μήνυμα αποκατάστασης.
@@ -95,8 +110,9 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 
 | Μήνυμα | Πότε | Σημασία |
 |---|---|---|
-| `Changes have been saved.` | Μετά την αποθήκευση (`updated=1`) | Επιτυχία |
-| `XML feed was generated successfully!` + σύνδεσμος `View XML` | `feed_success=1` | Επιτυχία |
+| `Settings saved.` | Μετά το Save Changes (μήνυμα του WordPress μέσω `settings_errors()`, μία φορά) | Επιτυχία |
+| `Nothing was saved: the form has more fields than the server accepts in one request (max_input_vars is <n>). Ask your host to raise max_input_vars, or select fewer categories and tags.` | Save Changes με κομμένο POST (settings error code `dicha_skroutz_feed_form_truncated`, τύπος error) | Δεν αποθηκεύτηκε τίποτα. Βλ. τα συμπτώματα |
+| `XML feed was generated successfully!` + σύνδεσμος `View XML` | `feed_success=1` | Επιτυχία. Τα τρία μηνύματα αυτού του πίνακα για το feed εμφανίζονται μόνο αν το URL έχει και το έγκυρο `dicha_skroutz_feed_notice` (nonce του action `dicha_skroutz_feed_feed_result`): ένα `feed_success=1` γραμμένο με το χέρι δεν δείχνει τίποτα |
 | `A feed generation is already running. Please try again in a few minutes.` | `feed_success=2` (notice-warning) | Τρέχει ήδη δημιουργία του ίδιου τύπου feed |
 | `XML feed generation failed. Enable and then check plugin logs for more details.` | `feed_success=0` (notice-error) | Αποτυχία, δες logs |
 | `You are not allowed to generate the XML feed.` | HTTP 403 | Ο χρήστης δεν έχει `manage_options` |
@@ -140,7 +156,11 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 
 ## Ρυθμίσεις
 
-Όλες στη σελίδα **Digital Challenge → Skroutz/BestPrice XML**. Αποθηκεύονται με autoload `no`.
+Όλες στη σελίδα **Digital Challenge → Skroutz/BestPrice XML**. Αποθηκεύονται από το `options.php` και κάθε option έχει δικό της sanitizer. Αποθηκεύονται χωρίς autoload.
+
+Autoload: το φίλτρο `wp_default_autoload_value` (WordPress 6.6+) δίνει `auto-off` στις 20 options όταν δημιουργούνται, από οποιοδήποτε αίτημα (και WP-CLI, cron, REST). Σε WordPress 6.0 έως 6.5 το φίλτρο δεν υπάρχει και μια option που δημιουργείται πρώτη φορά από τη φόρμα μπορεί να φορτώνεται αυτόματα (μικρές τιμές, χωρίς πρακτικό πρόβλημα). Όσες είναι ήδη αποθηκευμένες με `off`/`no` δεν αλλάζουν. Έλεγχος: `SELECT autoload FROM wp_options WHERE option_name = '<option>'`.
+
+Οι sanitizers τρέχουν μόνο όταν αποθηκεύεις από τη φόρμα. Αλλαγή με `wp option update`, κώδικα ή REST γράφει την τιμή όπως δόθηκε, χωρίς έλεγχο.
 
 | Όνομα στην οθόνη | Option | Τιμές | Προεπιλογή | Αποτέλεσμα |
 |---|---|---|---|---|
@@ -175,6 +195,8 @@ Meta ανά προϊόν ή παραλλαγή: `dicha_skroutz_feed_custom_avail
 - Το feed γράφεται ατομικά (προσωρινό αρχείο και μετονομασία): το Skroutz ή το BestPrice δεν κατεβάζουν ποτέ μισό αρχείο. Το zip δημιουργείται όταν υπάρχει `ZipArchive` (φίλτρο `dicha_skroutz_feed_zip_xml` για απενεργοποίηση).
 - Μόνο simple και variable προϊόντα, όχι εικονικά ή ψηφιακά, όχι password-protected.
 - Η ώρα του cron schedule υπολογίζεται σε UTC.
+- Ο προγραμματισμός (`dicha_skroutz_feed_generation`, `dicha_skroutz_feed_monitor`) ακολουθεί τις options `dicha_skroutz_feed_cron` και `dicha_skroutz_feed_monitor_enabled` από όπου κι αν αλλάξουν (φόρμα, `wp option update`/`add`, κώδικας). Η αποθήκευση της φόρμας ξαναστήνει το cron action ακόμα κι αν η τιμή δεν άλλαξε (επαναφέρει ακυρωμένο action). Τιμή του `dicha_skroutz_feed_cron` που δεν είναι πίνακας με κλειδί `h` αφήνει τον προγραμματισμό όπως είναι. `wp option update dicha_skroutz_feed_monitor_enabled yes` προγραμματίζει το ωριαίο monitor, με κενή τιμή το αφαιρεί.
+- Τα φίλτρα κατηγοριών και ετικετών τυπώνουν στη σελίδα όλους τους όρους (έως 20000 ανά ταξινομία, 2 queries). Όροι αποθηκευμένοι πάνω από το όριο εμφανίζονται επιπλέον ως επιλεγμένοι. Με χιλιάδες όρους η σελίδα ανοίγει αργά (η αναζήτηση AJAX εκκρεμεί, βλ. Follow-ups του spec 003).
 - Το WP Cron δεν είναι αξιόπιστο σε χαμηλή επισκεψιμότητα.
 - Απεγκατάσταση: σβήνει όλες τις options του πρόσθετου και τα προγραμματισμένα actions. Δεν σβήνει meta προϊόντων (EAN, διαθεσιμότητα, Skroutz Price) ούτε τα αρχεία feed στο `uploads/dc-export-feeds/`. Δεν υπάρχει ρύθμιση "Delete all data".
 - Το feed έχει δημόσιο URL (το χρειάζεται το Skroutz).

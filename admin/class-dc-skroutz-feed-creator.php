@@ -530,7 +530,7 @@ class Dicha_Skroutz_Feed_Creator {
 			$result_param_value = 2;
 		}
 
-		wp_safe_redirect( admin_url( 'admin.php?page=' . DICHA_SKROUTZ_FEED_SLUG . '&feed_success=' . $result_param_value ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . DICHA_SKROUTZ_FEED_SLUG . '&feed_success=' . $result_param_value . '&dicha_skroutz_feed_notice=' . wp_create_nonce( 'dicha_skroutz_feed_feed_result' ) ) );
 		exit;
 	}
 

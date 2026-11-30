@@ -45,6 +45,7 @@ class Dicha_Skroutz_Feed {
 		$this->load_dependencies();
 		$this->set_locale();
 		$this->define_core_hooks();
+		$this->define_settings_hooks();
 		$this->define_admin_hooks();
 		$this->define_product_hooks();
 		$this->define_monitor_hooks();
@@ -84,6 +85,9 @@ class Dicha_Skroutz_Feed {
 		 * The class responsible for defining all actions that occur in the admin area.
 		 */
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-admin.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-settings.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-settings-fields.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-schedule-fields.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-product-fields.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-product-list.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-monitor.php';
@@ -134,27 +138,48 @@ class Dicha_Skroutz_Feed {
 	}
 
 	/**
+	 * Register all hooks related to settings of the plugin.
+	 */
+	private function define_settings_hooks(): void {
+
+		$plugin_settings = new Dicha_Skroutz_Feed_Settings();
+
+		// phpcs:disable WordPress.Security.NonceVerification -- only decides which hooks to register.
+		$page        = isset( $_GET['page'] ) && is_scalar( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		$option_page = isset( $_POST['option_page'] ) && is_scalar( $_POST['option_page'] ) ? sanitize_key( wp_unslash( $_POST['option_page'] ) ) : '';
+		// phpcs:enable
+
+		// Settings only on the plugin's page, and on the options.php request that saves its form:
+		// options.php accepts only the option groups registered in that same request. `option_page`
+		// is the hidden field settings_fields() always prints, so the check does not depend on any
+		// particular field being posted (an unchecked checkbox is not posted at all).
+		if ( Dicha_Skroutz_Feed_Settings::PAGE_SLUG === $page || Dicha_Skroutz_Feed_Settings::OPTION_GROUP === $option_page ) {
+			$this->loader->add_action( 'admin_init', $plugin_settings, 'register_plugin_settings' );
+			$this->loader->add_action( 'digital_challenge_plugin_settings', $plugin_settings, 'render_plugin_settings' );
+		}
+
+		// The shared homepage tab, if no other DC plugin renders it.
+		if ( Dicha_Skroutz_Feed_Settings::DC_MENU_SLUG === $page && false === has_action( 'digital_challenge_plugin_settings' ) ) {
+			$this->loader->add_action( 'digital_challenge_plugin_settings', $plugin_settings, 'dc_render_settings_homepage' );
+		}
+
+		$this->loader->add_action( 'admin_menu', $plugin_settings, 'create_dc_toplevel_menu_and_submenu' );
+		$this->loader->add_action( 'digital_challenge_plugin_settings_tabs', $plugin_settings, 'create_plugin_settings_tab' );
+		$this->loader->add_filter( 'option_page_capability_' . Dicha_Skroutz_Feed_Settings::OPTION_GROUP, $plugin_settings, 'get_option_page_capability' );
+		$this->loader->add_filter( 'plugin_action_links_' . DICHA_SKROUTZ_FEED_BASE_FILE, $plugin_settings, 'add_plugin_action_links' );
+		$this->loader->add_filter( 'removable_query_args', $plugin_settings, 'add_removable_query_args' );
+
+		// On every request, never only in the admin: any later update_option() without an autoload
+		// argument re-evaluates the stored value and would turn `auto-off` into an autoloaded option.
+		$this->loader->add_filter( 'wp_default_autoload_value', $plugin_settings, 'default_autoload_off', 10, 2 );
+	}
+
+	/**
 	 * Register all hooks related to the admin area functionality of the plugin.
 	 */
 	private function define_admin_hooks() {
 
 		$plugin_admin = new Dicha_Skroutz_Feed_Admin( $this->get_plugin_name(), $this->get_version() );
-
-		// menu and settings hooks
-		if ( ( isset( $_GET['page'] ) && $_GET['page'] === $this->plugin_name ) || wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ?? '' ) ), 'dicha_skroutz_feed_option_group-options' ) ) {
-			$this->loader->add_action( 'admin_init', $plugin_admin, 'register_plugin_settings' );
-			$this->loader->add_action( 'digital_challenge_plugin_settings', $plugin_admin, 'render_plugin_settings' );
-		}
-
-		if ( isset( $_GET['page'] ) && $_GET['page'] === 'digital_challenge_plugins' && has_action( 'digital_challenge_plugin_settings' ) === false ) {
-			$this->loader->add_action( 'digital_challenge_plugin_settings', $plugin_admin, 'dc_render_settings_homepage' );
-		}
-
-		$this->loader->add_action( 'admin_menu', $plugin_admin, 'create_dc_toplevel_menu' );
-		$this->loader->add_action( 'digital_challenge_plugin_settings_tabs', $plugin_admin, 'create_plugin_settings_tab' );
-		$this->loader->add_action( 'admin_post_save_settings', $plugin_admin, 'save_settings' );
-		$this->loader->add_filter( 'plugin_action_links', $plugin_admin, 'add_plugin_action_links', 10, 2 );
-
 
 		// enqueues
 		$this->loader->add_action( 'admin_enqueue_scripts', $plugin_admin, 'enqueue_styles' );
@@ -195,6 +220,12 @@ class Dicha_Skroutz_Feed {
 		$monitor = new Dicha_Skroutz_Feed_Monitor();
 
 		$this->loader->add_action( Dicha_Skroutz_Feed_Monitor::MONITOR_HOOK, $monitor, 'check_feed_generation_status', 10, 1 );
+
+		// the schedule follows the options, whoever writes them (settings form, WP-CLI, REST)
+		$this->loader->add_filter( 'pre_update_option_dicha_skroutz_feed_cron', $monitor, 'on_cron_option_update' );
+		$this->loader->add_filter( 'pre_update_option_dicha_skroutz_feed_monitor_enabled', $monitor, 'on_monitor_option_update' );
+		$this->loader->add_action( 'add_option_dicha_skroutz_feed_cron', $monitor, 'on_cron_option_add', 10, 2 );
+		$this->loader->add_action( 'add_option_dicha_skroutz_feed_monitor_enabled', $monitor, 'on_monitor_option_add', 10, 2 );
 	}
 
 	/**
