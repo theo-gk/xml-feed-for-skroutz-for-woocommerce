@@ -31,7 +31,15 @@ each section.
   `checks()` (no license). Both are intended: `/dc-dev-team:repo-update` must not report them as drift.
 - **Next (for the next session):** after PR #6 is merged, in a new session from the updated `main`:
   the spec "why is product X not in the feed" (read ability, VERY IMPORTANT, spec 005 Follow-ups).
-  Theo also decides on the review follow-ups of 005 (nested arrays in list settings first).
+  (The review follow-ups of 005 were all fixed in PR #6 at Theo's request.)
+- **Next custom abilities (Theo, 2026-11-30).** Theo chose five read abilities for the next specs:
+  `explain-product` (why a product or variation is not in the feed, or has another price or
+  availability), `preview-product-entry` (the product's XML entry without a generation),
+  `find-products-missing-data` (products without EAN, image, category, price or manufacturer,
+  paginated), `list-setting-values` (names and ids of attributes, categories, tags) and
+  `get-generation-stats` (duration, peak memory and counts of the last generations). Not chosen:
+  `feed-summary`, `update-product-feed-fields`. Split and order are decided by the architect
+  in the next session; specs are written one at a time against the merged `main`.
 
 ## Spec 004, settings change log (Theo, 2026-11-30)
 
