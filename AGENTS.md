@@ -135,8 +135,10 @@ Deviations from the DC standards kept on purpose are only names that live sites 
 - **Legacy names live sites store:** options `dicha_skroutz_incl_excl_mode_categories` and
   `dicha_skroutz_incl_excl_mode_tags` (no `_feed_`), product/variation meta
   `dicha_skroutz_feed_ean_barcode`, `dicha_skroutz_feed_custom_availability`,
-  `dicha_skroutz_feed_price`, and the constants `DICHA_SKROUTZ_FEED_FILE` and
-  `DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL` until DCP-012 renames them.
+  `dicha_skroutz_feed_price`. The constants `DICHA_SKROUTZ_FEED_FILE` and
+  `DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL` stay as deprecated aliases of `_PLUGIN_FILE` and
+  `_PLUGIN_URL` (deviation from DCP-012: third-party code on live sites may read them and an
+  undefined constant is fatal in PHP 8); the plugin never uses them.
   Every existing `dicha_skroutz_feed_*` filter and action is public API for developers: keep the
   names and arguments.
 - **Feed output in Greek is data, not a translatable string:** the Skroutz availability values

@@ -8,8 +8,7 @@
  *   tools/vendor/. Plugins without runtime packages have no vendor/.
  */
 
-// The plugin's own constant names (DCP-012 pending: _PLUGIN_DIR_URL becomes _PLUGIN_URL there).
-define( 'DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL', 'https://example.test/wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/' );
+define( 'DICHA_SKROUTZ_FEED_PLUGIN_URL', 'https://example.test/wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/' );
 define( 'DICHA_SKROUTZ_FEED_BASE_FILE', 'xml-feed-for-skroutz-for-woocommerce/xml-feed-for-skroutz-for-woocommerce.php' );
 
 $dc_runtime_autoload = dirname( __DIR__ ) . '/vendor/autoload.php';

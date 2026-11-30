@@ -35,18 +35,29 @@ if ( ! defined( 'WPINC' ) ) {
 /**
  * Plugin constants.
  */
-define( 'DICHA_SKROUTZ_FEED_VERSION', '1.2.4' );
-define( 'DICHA_SKROUTZ_FEED_SLUG', 'xml-feed-for-skroutz-for-woocommerce' );
-define( 'DICHA_SKROUTZ_FEED_FILE', __FILE__ );
-define( 'DICHA_SKROUTZ_FEED_BASE_FILE', DICHA_SKROUTZ_FEED_SLUG . '/' . DICHA_SKROUTZ_FEED_SLUG . '.php' );
-define( 'DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL', plugin_dir_url( __FILE__ ) );
+const DICHA_SKROUTZ_FEED_VERSION     = '1.2.4';
+const DICHA_SKROUTZ_FEED_SLUG        = 'xml-feed-for-skroutz-for-woocommerce';
+const DICHA_SKROUTZ_FEED_PLUGIN_FILE = __FILE__;
+const DICHA_SKROUTZ_FEED_PLUGIN_DIR  = __DIR__ . '/';
+define( 'DICHA_SKROUTZ_FEED_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
+define( 'DICHA_SKROUTZ_FEED_BASE_FILE', plugin_basename( __FILE__ ) );
+// Optional, not needed by this plugin:
+// define( 'DICHA_SKROUTZ_FEED_UPLOADS_DIR', wp_upload_dir()['basedir'] . '/dc-export-feeds/' );
 
+/**
+ * Plugin specific constants.
+ *
+ * Deprecated since 1.3.0: the two names below are kept only for third-party code that may read
+ * them. The plugin itself never uses them.
+ */
+const DICHA_SKROUTZ_FEED_FILE = __FILE__;
+define( 'DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL', DICHA_SKROUTZ_FEED_PLUGIN_URL );
 
 /**
  * The code that runs during plugin activation.
  */
 function dicha_skroutz_feed_activate() {
-	require_once plugin_dir_path( __FILE__ ) . 'includes/class-dc-skroutz-feed-activator.php';
+	require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-activator.php';
 	Dicha_Skroutz_Feed_Activator::activate();
 }
 
@@ -56,7 +67,7 @@ register_activation_hook( __FILE__, 'dicha_skroutz_feed_activate' );
  * The core plugin class that is used to define internationalization,
  * admin-specific hooks, and public-facing site hooks.
  */
-require plugin_dir_path( __FILE__ ) . 'includes/class-dc-skroutz-feed.php';
+require DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed.php';
 
 /**
  * Begins execution of the plugin.

@@ -2075,27 +2075,6 @@ class Dicha_Skroutz_Feed_Admin {
 
 
 	/**
-	 ******************************
-	 ***** WC COMPATIBILITIES *****
-	 ******************************
-	 */
-
-	/**
-	 * Declare compatibility with WooCommerce Features (HPOS, Cart & Checkout Blocks)
-	 *
-	 * @return void
-	 * @noinspection PhpFullyQualifiedNameUsageInspection
-	 */
-	function declare_compatibility_with_wc_features(): void {
-		if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
-			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', DICHA_SKROUTZ_FEED_FILE );
-			\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', DICHA_SKROUTZ_FEED_FILE );
-		}
-	}
-
-
-
-	/**
 	 ***************************
 	 ***** ASSETS ENQUEUES *****
 	 ***************************
@@ -2116,16 +2095,16 @@ class Dicha_Skroutz_Feed_Admin {
 
 		if ( $is_products_admin_list ) {
 
-			wp_enqueue_style( 'dc-skroutz-product-list', DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL . 'admin/css/dc-skroutz-feed-product-list.css', [], $assets_version );
+			wp_enqueue_style( 'dc-skroutz-product-list', DICHA_SKROUTZ_FEED_PLUGIN_URL . 'admin/css/dc-skroutz-feed-product-list.css', [], $assets_version );
 		}
 		elseif ( $is_settings_page ) {
 
 			wp_enqueue_style( 'select2', WC()->plugin_url() . '/assets/css/select2.css', [], WC()->version );
-			wp_enqueue_style( 'dc-skroutz-admin-settings', DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL . 'admin/css/dc-skroutz-feed-admin.css', [], $assets_version );
+			wp_enqueue_style( 'dc-skroutz-admin-settings', DICHA_SKROUTZ_FEED_PLUGIN_URL . 'admin/css/dc-skroutz-feed-admin.css', [], $assets_version );
 		}
 		elseif ( $is_product_edit_page ) {
 
-			wp_enqueue_style( 'dc-skroutz-product-edit', DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL . 'admin/css/dc-skroutz-feed-product-edit.css', [], $assets_version );
+			wp_enqueue_style( 'dc-skroutz-product-edit', DICHA_SKROUTZ_FEED_PLUGIN_URL . 'admin/css/dc-skroutz-feed-product-edit.css', [], $assets_version );
 		}
 	}
 
@@ -2143,11 +2122,11 @@ class Dicha_Skroutz_Feed_Admin {
 
 		if ( $is_settings_page ) {
 
-			wp_enqueue_script( 'dc-skroutz-admin-settings', DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL . 'admin/js/dc-skroutz-feed-admin.js', [ 'jquery', 'selectWoo' ], $assets_version, [ 'strategy' => 'defer' ] );
+			wp_enqueue_script( 'dc-skroutz-admin-settings', DICHA_SKROUTZ_FEED_PLUGIN_URL . 'admin/js/dc-skroutz-feed-admin.js', [ 'jquery', 'selectWoo' ], $assets_version, [ 'strategy' => 'defer' ] );
 		}
 		elseif ( $is_products_admin_list ) {
 
-			wp_enqueue_script( 'dc-skroutz-quick-edit', DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL . 'admin/js/dc-skroutz-feed-quick-bulk-edit.js', [ 'jquery' ], $assets_version, [ 'strategy' => 'defer' ] );
+			wp_enqueue_script( 'dc-skroutz-quick-edit', DICHA_SKROUTZ_FEED_PLUGIN_URL . 'admin/js/dc-skroutz-feed-quick-bulk-edit.js', [ 'jquery' ], $assets_version, [ 'strategy' => 'defer' ] );
 		}
 	}
 }

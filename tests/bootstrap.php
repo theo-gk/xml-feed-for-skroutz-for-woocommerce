@@ -20,16 +20,15 @@ if ( ! defined( 'WPINC' ) ) {
 	define( 'WPINC', 'wp-includes' );
 }
 
-// The plugin constants as the main file defines them today (the main file is not loaded in unit
-// tests). The names follow the plugin, not yet pattern DCP-012 (pending in docs/decisions.md):
-// when DCP-012 renames them, this list changes with it.
+// The plugin constants as the main file defines them (the main file is not loaded in unit tests).
 $dc_plugin_root = dirname( __DIR__ );
 $dc_constants   = [
-	'DICHA_SKROUTZ_FEED_VERSION'        => '0.0.0-test',
-	'DICHA_SKROUTZ_FEED_SLUG'           => 'xml-feed-for-skroutz-for-woocommerce',
-	'DICHA_SKROUTZ_FEED_FILE'           => $dc_plugin_root . '/xml-feed-for-skroutz-for-woocommerce.php',
-	'DICHA_SKROUTZ_FEED_BASE_FILE'      => 'xml-feed-for-skroutz-for-woocommerce/xml-feed-for-skroutz-for-woocommerce.php',
-	'DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL' => 'https://example.test/wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/',
+	'DICHA_SKROUTZ_FEED_VERSION'     => '0.0.0-test',
+	'DICHA_SKROUTZ_FEED_SLUG'        => 'xml-feed-for-skroutz-for-woocommerce',
+	'DICHA_SKROUTZ_FEED_PLUGIN_FILE' => $dc_plugin_root . '/xml-feed-for-skroutz-for-woocommerce.php',
+	'DICHA_SKROUTZ_FEED_PLUGIN_DIR'  => $dc_plugin_root . '/',
+	'DICHA_SKROUTZ_FEED_PLUGIN_URL'  => 'https://example.test/wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/',
+	'DICHA_SKROUTZ_FEED_BASE_FILE'   => 'xml-feed-for-skroutz-for-woocommerce/xml-feed-for-skroutz-for-woocommerce.php',
 ];
 foreach ( $dc_constants as $dc_name => $dc_value ) {
 	if ( ! defined( $dc_name ) ) {

@@ -39,11 +39,12 @@ class Dicha_Skroutz_Feed {
 	 */
 	public function __construct() {
 
-		$this->version     = defined( 'DICHA_SKROUTZ_FEED_VERSION' ) ? DICHA_SKROUTZ_FEED_VERSION : '1.0.0';
-		$this->plugin_name = defined( 'DICHA_SKROUTZ_FEED_SLUG' ) ? DICHA_SKROUTZ_FEED_SLUG : 'xml-feed-for-skroutz-for-woocommerce';
+		$this->version     = DICHA_SKROUTZ_FEED_VERSION;
+		$this->plugin_name = DICHA_SKROUTZ_FEED_SLUG;
 
 		$this->load_dependencies();
 		$this->set_locale();
+		$this->define_core_hooks();
 		$this->define_admin_hooks();
 		$this->define_feed_generation_hooks();
 	}
@@ -66,25 +67,25 @@ class Dicha_Skroutz_Feed {
 		 * The class responsible for orchestrating the actions and filters of the
 		 * core plugin.
 		 */
-		require_once plugin_dir_path( __DIR__ ) . 'includes/class-dc-skroutz-feed-loader.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-loader.php';
 
 		/**
 		 * The class responsible for defining internationalization functionality
 		 * of the plugin.
 		 */
-		require_once plugin_dir_path( __DIR__ ) . 'includes/class-dc-skroutz-feed-i18n.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-i18n.php';
 
 		/**
 		 * The class responsible for defining all actions that occur in the admin area.
 		 */
-		require_once plugin_dir_path( __DIR__ ) . 'admin/class-dc-skroutz-feed-admin.php';
-		require_once plugin_dir_path( __DIR__ ) . 'includes/class-dc-skroutz-feed-generation-lock.php';
-		require_once plugin_dir_path( __DIR__ ) . 'admin/class-dc-skroutz-feed-creator.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-admin.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-generation-lock.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-creator.php';
 
 		/**
 		 * The class responsible for WP CLI commands.
 		 */
-		require_once plugin_dir_path( __DIR__ ) . 'includes/class-dc-skroutz-feed-cli.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-cli.php';
 
 		$this->loader = new Dicha_Skroutz_Feed_Loader();
 	}
@@ -100,6 +101,28 @@ class Dicha_Skroutz_Feed {
 		$plugin_i18n = new Dicha_Skroutz_Feed_i18n();
 
 		$this->loader->add_action( 'init', $plugin_i18n, 'load_plugin_textdomain' );
+	}
+
+	/**
+	 * Register the hooks of the core class (WooCommerce features declaration).
+	 */
+	private function define_core_hooks(): void {
+
+		$this->loader->add_action( 'before_woocommerce_init', $this, 'declare_woocommerce_features_compatibility' );
+	}
+
+	/**
+	 * Declare the WooCommerce features this plugin is compatible with.
+	 *
+	 * The plugin reads and writes no orders and does nothing in cart or checkout.
+	 */
+	public function declare_woocommerce_features_compatibility(): void {
+
+		if ( class_exists( '\Automattic\WooCommerce\Utilities\FeaturesUtil' ) ) {
+			foreach ( [ 'custom_order_tables', 'cart_checkout_blocks' ] as $feature ) {
+				\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( $feature, DICHA_SKROUTZ_FEED_PLUGIN_FILE, true );
+			}
+		}
 	}
 
 	/**
@@ -123,10 +146,6 @@ class Dicha_Skroutz_Feed {
 		$this->loader->add_action( 'digital_challenge_plugin_settings_tabs', $plugin_admin, 'create_plugin_settings_tab' );
 		$this->loader->add_action( 'admin_post_save_settings', $plugin_admin, 'save_settings' );
 		$this->loader->add_filter( 'plugin_action_links', $plugin_admin, 'add_plugin_action_links', 10, 2 );
-
-
-		// declare WC compatibilities
-		$this->loader->add_action( 'before_woocommerce_init', $plugin_admin, 'declare_compatibility_with_wc_features' );
 
 
 		// Product tabs and custom product/variation fields
