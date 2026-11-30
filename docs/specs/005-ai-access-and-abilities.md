@@ -356,7 +356,8 @@ fixed in 08f44fe, ed23cad and d44a6ee (delta reviews code, security and performa
   50 ms); `get-last-errors` runs the lock `SELECT` once more (9 queries, not 8). Fix: one instance
   per call, memoize `next_generation_raw()` / `lock_time()`, or correct the budget numbers.
 
-Delta review of those fixes (code-reviewer, 2026-11-30), minor, for Theo to decide:
+Delta review of those fixes (code-reviewer, 2026-11-30), minor. Theo asked to fix both in PR #6:
+fixed in 0a8fb4a (delta code review PASS).
 - The `Dicha_Skroutz_Feed_Agent_Status` instance (and its memoized next generation and lock time)
   lives as long as the PHP process, because `Dicha_Skroutz_Feed_Abilities` is built once at
   bootstrap. Over HTTP MCP every call is its own request, so no effect; over STDIO
