@@ -301,7 +301,7 @@ class Dicha_Skroutz_Feed_Agent_Status {
 		}
 
 		if ( ! $this->generation_scheduled() ) {
-			return $this->check( 'schedule', $label, 'error', 'A schedule is saved but no generation is pending or running.', $this->scheduler_url( Dicha_Skroutz_Feed_Monitor::GENERATION_HOOK ) );
+			return $this->check( 'schedule', $label, 'error', 'A schedule is saved but no generation is pending or running.', $this->scheduler_url( Dicha_Skroutz_Feed_Monitor::GENERATION_HOOK, false ) );
 		}
 
 		$minute = isset( $cron['m'] ) && is_numeric( $cron['m'] ) ? (int) $cron['m'] : 50;
@@ -422,14 +422,15 @@ class Dicha_Skroutz_Feed_Agent_Status {
 
 
 	/**
-	 * The Scheduled Actions screen filtered by hook, showing the pending actions.
+	 * The Scheduled Actions screen filtered by hook, optionally showing only the pending actions.
 	 *
-	 * @param string $hook The hook.
+	 * @param string $hook    The hook.
+	 * @param bool   $pending Whether to filter by status pending.
 	 *
 	 * @return string
 	 */
-	private function scheduler_url( string $hook ): string {
-		return admin_url( 'admin.php?page=wc-status&tab=action-scheduler&status=pending&s=' . rawurlencode( $hook ) );
+	private function scheduler_url( string $hook, bool $pending = true ): string {
+		return admin_url( 'admin.php?page=wc-status&tab=action-scheduler' . ( $pending ? '&status=pending' : '' ) . '&s=' . rawurlencode( $hook ) );
 	}
 
 

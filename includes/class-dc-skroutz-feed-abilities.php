@@ -467,6 +467,7 @@ class Dicha_Skroutz_Feed_Abilities {
 	 * @return array<string, mixed>
 	 */
 	public function get_status(): array {
+		$this->agent_status = null;
 		$checks = array_slice( $this->checks(), 0, 50 );
 		$health = 'ok';
 		foreach ( $checks as $check ) {
@@ -596,6 +597,7 @@ class Dicha_Skroutz_Feed_Abilities {
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public function get_last_errors( array $input ) {
+		$this->agent_status = null;
 		$limit = isset( $input['limit'] ) && is_int( $input['limit'] ) ? max( 1, min( 50, $input['limit'] ) ) : 20;
 		$area  = isset( $input['area'] ) && is_string( $input['area'] ) ? $input['area'] : '';
 		$since = time() - 7 * DAY_IN_SECONDS;
