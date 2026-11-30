@@ -139,8 +139,8 @@ Deviations from the DC standards kept on purpose are only names that live sites 
   Every existing `dicha_skroutz_feed_*` filter and action is public API for developers: keep the
   names and arguments.
 - **Feed output in Greek is data, not a translatable string:** the Skroutz availability values
-  (`Άμεσα διαθέσιμο` and the others, `admin/class-dc-skroutz-feed-admin.php` →
-  `skroutz_get_availability_options()`) must stay exactly as Skroutz expects them. The Greek
+  (`Άμεσα διαθέσιμο` and the others, `includes/class-dc-skroutz-feed-availability.php` →
+  `Dicha_Skroutz_Feed_Availability::get_options()`) must stay exactly as Skroutz expects them. The Greek
   `WP_Error` messages of the data helper and creator are compared in `detect_data_errors()`:
   changing them changes behaviour, so they are not part of DCP-017.
 - **Uninstall (decided by Theo, 2026-11-30):** `uninstall.php` deletes every plugin option
