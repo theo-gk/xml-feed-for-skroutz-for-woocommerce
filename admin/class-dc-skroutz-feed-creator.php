@@ -536,6 +536,26 @@ class Dicha_Skroutz_Feed_Creator {
 
 
 	/**
+	 * The error of a preview that cannot run, or null: the build ends with flush_runtime_cache(), which would
+	 * empty the whole persistent object cache of a site whose drop-in cannot flush only the runtime cache.
+	 *
+	 * @return WP_Error|null
+	 */
+	public static function preview_unavailable(): ?WP_Error {
+
+		if ( wp_using_ext_object_cache() && ! ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_runtime' ) ) ) {
+			return new WP_Error(
+				'dicha_skroutz_feed_preview_unavailable',
+				'The preview needs WordPress 6.1 or an object-cache drop-in that can flush only the runtime cache.',
+				[ 'status' => 503 ]
+			);
+		}
+
+		return null;
+	}
+
+
+	/**
 	 * Builds the feed data of one product with the generation's own code, without a generation.
 	 * It takes no lock and writes no file, option or log. The filters of a generation run too.
 	 *
@@ -546,14 +566,14 @@ class Dicha_Skroutz_Feed_Creator {
 	 */
 	public function preview_product( int $product_id ) {
 
-		// The build ends with flush_runtime_cache(), which would empty the whole persistent cache here.
-		if ( wp_using_ext_object_cache() && ! ( function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_runtime' ) ) ) {
-			return new WP_Error(
-				'dicha_skroutz_feed_preview_unavailable',
-				'The preview needs WordPress 6.1 or an object-cache drop-in that can flush only the runtime cache.',
-				[ 'status' => 503 ]
-			);
+		$unavailable = self::preview_unavailable();
+
+		if ( $unavailable ) {
+			return $unavailable;
 		}
+
+		// A client filter on the query may widen it: without the limit a long build would read an unset one.
+		$this->find_max_memory_limit();
 
 		$this->products_for_export  = [];
 		$this->products_with_errors = [];

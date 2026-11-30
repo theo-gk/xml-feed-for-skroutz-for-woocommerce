@@ -94,9 +94,15 @@ class Dicha_Skroutz_Feed_Product_Entry {
 		if ( count( $children ) > self::MAX_VARIATIONS ) {
 			return new WP_Error(
 				'dicha_skroutz_feed_product_too_large',
-				sprintf( 'The product has more than %d variations. Ask about one variation instead.', self::MAX_VARIATIONS ),
+				sprintf( 'The product has more than %d variations. Explain and preview are not available for it.', self::MAX_VARIATIONS ),
 				[ 'status' => 422 ]
 			);
+		}
+
+		$unavailable = Dicha_Skroutz_Feed_Creator::preview_unavailable();
+
+		if ( $unavailable ) {
+			return $unavailable;
 		}
 
 		$this->prime_caches( $root, $children );
@@ -336,7 +342,7 @@ class Dicha_Skroutz_Feed_Product_Entry {
 	private function prime_caches( WC_Product $root, array $children ): void {
 
 		foreach ( array_chunk( $children, self::PRIME_CHUNK ) as $chunk ) {
-			_prime_post_caches( $chunk, false, true );
+			_prime_post_caches( $chunk, true, true );
 		}
 
 		$image_ids = array_map( 'intval', array_merge( [ $root->get_image_id() ], (array) $root->get_gallery_image_ids() ) );

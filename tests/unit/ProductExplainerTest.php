@@ -825,4 +825,31 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->assertCount( 30, $result['reasons'] );
 	}
+
+	/**
+	 * Kind: regression. The checks write "10" and the feed "10.00": the same amount is not a change by a filter.
+	 */
+	public function test_same_amount_in_other_notation_is_not_changed_by_filter(): void {
+
+		$this->simple_product();
+		$this->checks->shouldReceive( 'price' )->andReturn( $this->price( '10' ) );
+
+		$result = $this->explain( 7, $this->entry_result() );
+
+		$this->assertFalse( $result['price']['changed_by_filter'] );
+	}
+
+	/**
+	 * Kind: regression. A variable product asked has no price of its own in the feed: no feed price, no change flag.
+	 */
+	public function test_variable_product_has_no_feed_price_and_no_change_flag(): void {
+
+		$this->variable_product();
+		$this->checks->shouldReceive( 'price' )->andReturn( $this->price( '10.00' ) );
+
+		$result = $this->explain( 20, $this->entry_result( [ 'product_id' => 20, 'type' => 'variable', 'entries' => [ $this->simple_node( 21, [ 'price_with_vat' => '14.00' ] ) ] ] ) );
+
+		$this->assertNull( $result['price']['feed_price'] );
+		$this->assertFalse( $result['price']['changed_by_filter'] );
+	}
 }

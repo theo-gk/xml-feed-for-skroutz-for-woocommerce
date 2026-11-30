@@ -104,7 +104,8 @@ class Dicha_Skroutz_Feed_Product_Explainer {
 		}
 
 		$node     = $this->feed_node( $entry );
-		$feed_pr  = null === $node ? null : ( $node['price_with_vat'] ?? null );
+		$compare  = null !== $node && ( 'variable' !== $entry['type'] || $entry['parent_id'] );
+		$feed_pr  = $compare ? ( $node['price_with_vat'] ?? null ) : null;
 		$computed = $price['computed'] ?? null;
 		$edit_id  = $entry['parent_id'] ? (int) $entry['parent_id'] : (int) $entry['product_id'];
 		$modified = $product instanceof WC_Product ? $product->get_date_modified() : null;
@@ -303,7 +304,7 @@ class Dicha_Skroutz_Feed_Product_Explainer {
 
 		if ( '' === $message ) {
 			/* translators: %s: the name of a WordPress filter. */
-			$message = isset( self::FILTERS[ $code ] ) ? sprintf( __( 'The filter %s left it out.', 'xml-feed-for-skroutz-for-woocommerce' ), self::FILTERS[ $code ] ) : str_replace( '_', ' ', $code );
+			$message = isset( self::FILTERS[ $code ] ) ? sprintf( __( 'The filter %s left it out.', 'xml-feed-for-skroutz-for-woocommerce' ), self::FILTERS[ $code ] ) : $this->code_message( $code );
 		}
 
 		return [
@@ -314,6 +315,36 @@ class Dicha_Skroutz_Feed_Product_Explainer {
 			'where'     => $where,
 			'count'     => 1,
 		];
+	}
+
+	/**
+	 * The short English message of a reason code that comes from a check.
+	 *
+	 * @param string $code The reason code.
+	 *
+	 * @return string
+	 */
+	private function code_message( string $code ): string {
+
+		$messages = [
+			'type_not_supported'          => 'The product type is not exported (only simple and variable products are).',
+			'not_published'               => 'The product is not published.',
+			'hidden_from_catalog'         => 'The product is hidden from the catalog.',
+			'password_protected'          => 'The product is password protected.',
+			'virtual'                     => 'The product is virtual.',
+			'downloadable'                => 'The product is downloadable.',
+			'category_filter'             => 'The category filter of the settings leaves the product out.',
+			'tag_filter'                  => 'The tag filter of the settings leaves the product out.',
+			'out_of_stock'                => 'The product is out of stock.',
+			'backorder_excluded'          => 'The product is on backorder and the settings leave backorder products out of the feed.',
+			'variation_disabled'          => 'The variation is disabled.',
+			'variation_no_price'          => 'The variation has no price.',
+			'variation_out_of_stock'      => 'The variation is out of stock.',
+			'variation_any_size_or_color' => 'The variation has an "Any" size or colour, so it cannot be written.',
+			'variation_not_located'       => 'The variation is in no node of the feed and has no recorded error.',
+		];
+
+		return $messages[ $code ] ?? str_replace( '_', ' ', $code );
 	}
 
 	/**

@@ -27,6 +27,18 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 	private array $primed = [];
 
 	/**
+	 * The term-cache argument of each _prime_post_caches() call.
+	 *
+	 * @var bool[]
+	 */
+	private array $primed_terms = [];
+
+	/**
+	 * Whether wp_using_ext_object_cache() answers true.
+	 */
+	private bool $ext_cache = false;
+
+	/**
 	 * @var \Mockery\MockInterface
 	 */
 	private $creator;
@@ -34,9 +46,11 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 	protected function set_up(): void {
 		parent::set_up();
 
-		$this->products = [];
-		$this->primed   = [];
-		$this->creator  = Mockery::mock( Dicha_Skroutz_Feed_Creator::class );
+		$this->products     = [];
+		$this->primed       = [];
+		$this->primed_terms = [];
+		$this->ext_cache    = false;
+		$this->creator      = Mockery::mock( Dicha_Skroutz_Feed_Creator::class );
 
 		Functions\when( 'is_wp_error' )->alias(
 			function ( $value ) {
@@ -50,8 +64,14 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 			}
 		);
 		Functions\when( '_prime_post_caches' )->alias(
-			function ( $ids ) {
-				$this->primed[] = $ids;
+			function ( $ids, $update_term_cache = true ) {
+				$this->primed[]       = $ids;
+				$this->primed_terms[] = $update_term_cache;
+			}
+		);
+		Functions\when( 'wp_using_ext_object_cache' )->alias(
+			function () {
+				return $this->ext_cache;
 			}
 		);
 		Functions\when( 'get_post_meta' )->alias(
@@ -360,6 +380,24 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertCount( 50, $this->primed[1] );
 		$this->assertSame( [ 5, 6, 7 ], $this->primed[2] );
 		$this->assertCount( 3, $this->primed );
+		// The variation data store reads the shipping class term of each variation: the children are primed with their terms, the images are not.
+		$this->assertSame( [ true, true, false ], $this->primed_terms );
+	}
+
+	/**
+	 * Kind: regression. A site whose object cache the preview would empty is refused before the children are primed.
+	 */
+	public function test_refusal_of_the_preview_primes_nothing(): void {
+
+		$this->add( new WC_Product_Variable( [ 'id' => 20, 'children' => [ 21, 22 ] ] ) );
+		$this->ext_cache = true;
+		Functions\when( 'wp_cache_supports' )->justReturn( false );
+		$this->creator->shouldNotReceive( 'preview_product' );
+
+		$result = $this->entry()->for_product( 20 );
+
+		$this->assertSame( 'dicha_skroutz_feed_preview_unavailable', $result->get_error_code() );
+		$this->assertSame( [], $this->primed );
 	}
 
 	/**

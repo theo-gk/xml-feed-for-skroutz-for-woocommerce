@@ -496,4 +496,22 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertTrue( $result['in_query'] );
 		$this->assertSame( [ 7 ], array_keys( $result['nodes'] ) );
 	}
+
+	/**
+	 * Kind: regression. A client filter that widens "include" cannot leave the memory limit unset: the build of many products reads it.
+	 */
+	public function test_widened_query_builds_with_the_memory_limit_set(): void {
+
+		$this->stub_cache( false, true );
+		Functions\when( 'wc_get_products' )->justReturn( range( 1, 25 ) );
+		for ( $id = 1; $id <= 25; $id++ ) {
+			$this->simple_product( $id );
+		}
+		Functions\when( 'wp_cache_flush_runtime' )->justReturn( true );
+
+		$result = $this->creator()->preview_product( 7 );
+
+		$this->assertTrue( $result['in_query'] );
+		$this->assertCount( 25, $result['nodes'] );
+	}
 }
