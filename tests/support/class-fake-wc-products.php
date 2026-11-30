@@ -7,7 +7,7 @@
  *
  *   id, name, parent_id, permalink, image_id, gallery (int[]), short_description, description,
  *   meta (array), sku, weight, price, backorder (bool), managing_stock (bool), stock_quantity,
- *   in_stock (bool), attributes (array), taxable (bool), tax_class, category_ids (int[]),
+ *   in_stock (bool), stock_status, attributes (array), taxable (bool), tax_class, category_ids (int[]),
  *   global_unique_id, date_modified (UTC timestamp or null), children (int[]),
  *   variations (WC_Product_Variation[]), variation_attributes (array)
  */
@@ -76,6 +76,7 @@ if ( ! class_exists( 'WC_Product', false ) ) {
 				'managing_stock'       => false,
 				'stock_quantity'       => null,
 				'in_stock'             => true,
+				'stock_status'         => 'instock',
 				'attributes'           => [],
 				'taxable'              => true,
 				'tax_class'            => '',
@@ -154,6 +155,10 @@ if ( ! class_exists( 'WC_Product', false ) ) {
 
 		public function is_in_stock() {
 			return (bool) $this->props['in_stock'];
+		}
+
+		public function get_stock_status() {
+			return $this->props['stock_status'];
 		}
 
 		public function get_attributes() {

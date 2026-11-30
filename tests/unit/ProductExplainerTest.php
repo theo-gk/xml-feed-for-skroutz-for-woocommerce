@@ -7,9 +7,13 @@ use Brain\Monkey\Functions;
 
 require_once dirname( __DIR__ ) . '/support/class-fake-wc-products.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
-require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-product-entry.php';
-require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-product-checks.php';
-require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-product-explainer.php';
+// The classes under test may not exist yet: a missing file must fail the tests at run time, never the loading of the suite.
+foreach ( [ 'entry', 'checks', 'explainer' ] as $dc_file ) {
+	$dc_path = dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-product-' . $dc_file . '.php';
+	if ( file_exists( $dc_path ) ) {
+		require_once $dc_path;
+	}
+}
 
 class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 
@@ -32,10 +36,24 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 	 */
 	private array $products = [];
 
+	/**
+	 * The stored last run (UTC timestamp, 0 means never).
+	 *
+	 * @var int
+	 */
+	private int $last_run = self::LAST_RUN;
+
 	protected function set_up(): void {
 		parent::set_up();
 
 		$this->products = [];
+		$this->last_run = self::LAST_RUN;
+
+		foreach ( [ 'Dicha_Skroutz_Feed_Product_Entry', 'Dicha_Skroutz_Feed_Product_Checks', 'Dicha_Skroutz_Feed_Product_Explainer' ] as $class ) {
+			if ( ! class_exists( $class ) ) {
+				$this->fail( $class . ' does not exist yet (red, not implemented).' );
+			}
+		}
 
 		Functions\stubTranslationFunctions();
 		Functions\stubEscapeFunctions();
@@ -51,17 +69,12 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 		);
 		Functions\when( 'get_option' )->alias(
 			function ( $name, $default_value = false ) {
-				return [ 'dicha_skroutz_feed_last_run' => self::LAST_RUN ][ $name ] ?? $default_value;
+				return [ 'dicha_skroutz_feed_last_run' => $this->last_run ][ $name ] ?? $default_value;
 			}
 		);
 		Functions\when( 'wc_get_product' )->alias(
 			function ( $id ) {
 				return $this->products[ (int) $id ] ?? false;
-			}
-		);
-		Functions\when( 'get_edit_post_link' )->alias(
-			function ( $id ) {
-				return 'https://example.test/wp-admin/post.php?post=' . $id . '&action=edit';
 			}
 		);
 		Functions\when( 'admin_url' )->alias(
@@ -171,7 +184,22 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 			'feed_type'       => 'skroutz',
 			'computed_at'     => '2026-11-30T10:00:00+00:00',
 			'last_generation' => gmdate( 'c', self::LAST_RUN ),
-		];
+		] + [ 'product_entries_count' => count( $over['entries'] ?? [ 1 ] ) ];
+	}
+
+	private function product_url( int $id ): string {
+		return 'https://example.test/wp-admin/post.php?post=' . $id . '&action=edit';
+	}
+
+	private function settings_url(): string {
+		return 'https://example.test/wp-admin/admin.php?page=xml-feed-for-skroutz-for-woocommerce';
+	}
+
+	/**
+	 * The entry result of a product that is out of the feed (in the query, no node).
+	 */
+	private function out( array $over = [] ): array {
+		return $over + $this->entry_result( [ 'in_feed' => false, 'entries' => [], 'product_entries_count' => 0 ] );
 	}
 
 	private function simple_product( int $id = 7, array $props = [] ): WC_Product_Simple {
@@ -246,29 +274,57 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 	 *
 	 * @dataProvider provide_failing_product_checks
 	 */
-	public function test_failing_product_check_gives_its_reason( string $check_id, string $code ): void {
+	public function test_failing_product_check_gives_its_reason( string $check_id, string $code, string $where ): void {
 
 		$this->simple_product();
 		$all = [ 'type', 'status', 'catalog_visibility', 'password', 'virtual', 'downloadable', 'stock_status', 'category_filter', 'tag_filter' ];
 		$this->checks->shouldReceive( 'product_checks' )->andReturn( $this->with_failing( $all, [ $check_id ] ) );
 
-		$result = $this->explain( 7, $this->entry_result( [ 'in_query' => false, 'in_feed' => false, 'entries' => [] ] ) );
+		$result = $this->explain( 7, $this->out( [ 'in_query' => false ] ) );
 
 		$this->assertSame( 'not_in_feed', $result['verdict'] );
 		$this->assertFalse( $result['in_feed'] );
 		$this->assertSame( [ $code ], $this->codes( $result ) );
+		$this->assertSame( 1, $result['reasons'][0]['count'] );
+		$this->assertSame( 'product' === $where ? $this->product_url( 7 ) : $this->settings_url(), $result['reasons'][0]['where'] );
+		$this->assertSame( $this->product_url( 7 ), $result['edit_url'] );
 	}
 
 	public static function provide_failing_product_checks(): array {
 		return [
-			'type'               => [ 'type', 'type_not_supported' ],
-			'status'             => [ 'status', 'not_published' ],
-			'catalog_visibility' => [ 'catalog_visibility', 'hidden_from_catalog' ],
-			'password'           => [ 'password', 'password_protected' ],
-			'virtual'            => [ 'virtual', 'virtual' ],
-			'downloadable'       => [ 'downloadable', 'downloadable' ],
-			'category_filter'    => [ 'category_filter', 'category_filter' ],
-			'tag_filter'         => [ 'tag_filter', 'tag_filter' ],
+			'type'               => [ 'type', 'type_not_supported', 'product' ],
+			'status'             => [ 'status', 'not_published', 'product' ],
+			'catalog_visibility' => [ 'catalog_visibility', 'hidden_from_catalog', 'product' ],
+			'password'           => [ 'password', 'password_protected', 'product' ],
+			'virtual'            => [ 'virtual', 'virtual', 'product' ],
+			'downloadable'       => [ 'downloadable', 'downloadable', 'product' ],
+			'category_filter'    => [ 'category_filter', 'category_filter', 'settings' ],
+			'tag_filter'         => [ 'tag_filter', 'tag_filter', 'settings' ],
+		];
+	}
+
+	/**
+	 * Kind: logic. A failing stock check is backorder_excluded (settings) for onbackorder, out_of_stock (product) for any other status.
+	 *
+	 * @dataProvider provide_stock_statuses
+	 */
+	public function test_failing_stock_check_depends_on_the_stock_status( string $status, string $code, string $where ): void {
+
+		$this->simple_product( 7, [ 'stock_status' => $status ] );
+		$all = [ 'type', 'status', 'catalog_visibility', 'password', 'virtual', 'downloadable', 'stock_status', 'category_filter', 'tag_filter' ];
+		$this->checks->shouldReceive( 'product_checks' )->andReturn( $this->with_failing( $all, [ 'stock_status' ] ) );
+
+		$result = $this->explain( 7, $this->out( [ 'in_query' => false ] ) );
+
+		$this->assertSame( [ $code ], $this->codes( $result ) );
+		$this->assertSame( 'product' === $where ? $this->product_url( 7 ) : $this->settings_url(), $result['reasons'][0]['where'] );
+	}
+
+	public static function provide_stock_statuses(): array {
+		return [
+			'outofstock'  => [ 'outofstock', 'out_of_stock', 'product' ],
+			'custom'      => [ 'preorder', 'out_of_stock', 'product' ],
+			'onbackorder' => [ 'onbackorder', 'backorder_excluded', 'settings' ],
 		];
 	}
 
@@ -281,7 +337,7 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 		$all = [ 'type', 'status', 'catalog_visibility', 'password', 'virtual', 'downloadable', 'stock_status', 'category_filter', 'tag_filter' ];
 		$this->checks->shouldReceive( 'product_checks' )->andReturn( $this->with_failing( $all, [ 'virtual', 'status' ] ) );
 
-		$result = $this->explain( 7, $this->entry_result( [ 'in_query' => false, 'in_feed' => false, 'entries' => [] ] ) );
+		$result = $this->explain( 7, $this->out( [ 'in_query' => false ] ) );
 
 		$this->assertSame( [ 'not_published', 'virtual' ], $this->codes( $result ) );
 	}
@@ -293,10 +349,12 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->simple_product();
 
-		$result = $this->explain( 7, $this->entry_result( [ 'in_query' => false, 'in_feed' => false, 'entries' => [] ] ) );
+		$result = $this->explain( 7, $this->out( [ 'in_query' => false ] ) );
 
 		$this->assertSame( 'not_in_feed', $result['verdict'] );
 		$this->assertSame( [ 'excluded_by_query_filter' ], $this->codes( $result ) );
+		$this->assertNull( $result['reasons'][0]['where'] );
+		$this->assertSame( 1, $result['reasons'][0]['count'] );
 	}
 
 	/**
@@ -306,10 +364,12 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->simple_product();
 
-		$result = $this->explain( 7, $this->entry_result( [ 'in_feed' => false, 'entries' => [] ] ) );
+		$result = $this->explain( 7, $this->out() );
 
 		$this->assertSame( 'not_in_feed', $result['verdict'] );
 		$this->assertSame( [ 'excluded_by_product_filter' ], $this->codes( $result ) );
+		$this->assertNull( $result['reasons'][0]['where'] );
+		$this->assertSame( 1, $result['reasons'][0]['count'] );
 	}
 
 	/**
@@ -332,6 +392,8 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertSame( 'not_in_feed', $result['verdict'] );
 		$this->assertSame( [ 'no_image' ], $this->codes( $result ) );
 		$this->assertSame( '40', $result['reasons'][0]['feed_code'] );
+		$this->assertSame( $this->product_url( 7 ), $result['reasons'][0]['where'] );
+		$this->assertSame( 1, $result['reasons'][0]['count'] );
 	}
 
 	/**
@@ -416,6 +478,7 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 					'name'       => 'Shirt - M',
 					'in_feed'    => false,
 					'entries'    => [],
+					'product_entries_count' => 1,
 					'skipped'    => [
 						$this->item( 22, '30', 'price_not_positive' ),
 						$this->item( 21, '10-1', 'variation_out_of_stock' ),
@@ -427,6 +490,9 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertSame( 21, $result['product_id'] );
 		$this->assertSame( 20, $result['parent_id'] );
 		$this->assertSame( [ 'variation_out_of_stock' ], $this->codes( $result ) );
+		$this->assertSame( '10-1', $result['reasons'][0]['feed_code'] );
+		$this->assertSame( $this->product_url( 20 ), $result['reasons'][0]['where'] );
+		$this->assertSame( $this->product_url( 20 ), $result['edit_url'] );
 		$this->assertSame( 'not_in_feed', $result['verdict'] );
 	}
 
@@ -462,27 +528,28 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 	 *
 	 * @dataProvider provide_failing_variation_checks
 	 */
-	public function test_failing_variation_check_gives_its_reason( string $check_id, string $code ): void {
+	public function test_failing_variation_check_gives_its_reason( string $check_id, string $code, ?string $where ): void {
 
 		$this->variable_product();
 		$this->variation();
 		$all = [ 'variation_status', 'variation_price', 'variation_stock', 'variation_any_value', 'variation_filter' ];
 		$this->checks->shouldReceive( 'variation_checks' )->andReturn( $this->with_failing( $all, [ $check_id ] ) );
 
-		$result = $this->explain( 21, $this->entry_result( [ 'product_id' => 21, 'parent_id' => 20, 'type' => 'variation', 'in_feed' => false, 'entries' => [] ] ) );
+		$result = $this->explain( 21, $this->entry_result( [ 'product_id' => 21, 'parent_id' => 20, 'type' => 'variation', 'in_feed' => false, 'entries' => [], 'product_entries_count' => 1 ] ) );
 
 		$this->assertSame( 'not_in_feed', $result['verdict'] );
-		$this->assertContains( $code, $this->codes( $result ) );
+		$this->assertSame( [ $code ], $this->codes( $result ) );
+		$this->assertSame( $where, $result['reasons'][0]['where'] );
 		$this->assertNotContains( 'variation_not_located', $this->codes( $result ) );
 	}
 
 	public static function provide_failing_variation_checks(): array {
 		return [
-			'status' => [ 'variation_status', 'variation_disabled' ],
-			'price'  => [ 'variation_price', 'variation_no_price' ],
-			'stock'  => [ 'variation_stock', 'variation_out_of_stock' ],
-			'any'    => [ 'variation_any_value', 'variation_any_size_or_color' ],
-			'filter' => [ 'variation_filter', 'variation_excluded_by_filter' ],
+			'status' => [ 'variation_status', 'variation_disabled', 'https://example.test/wp-admin/post.php?post=20&action=edit' ],
+			'price'  => [ 'variation_price', 'variation_no_price', 'https://example.test/wp-admin/post.php?post=20&action=edit' ],
+			'stock'  => [ 'variation_stock', 'variation_out_of_stock', 'https://example.test/wp-admin/post.php?post=20&action=edit' ],
+			'any'    => [ 'variation_any_value', 'variation_any_size_or_color', 'https://example.test/wp-admin/post.php?post=20&action=edit' ],
+			'filter' => [ 'variation_filter', 'variation_excluded_by_filter', null ],
 		];
 	}
 
@@ -505,6 +572,7 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 					'type'       => 'variation',
 					'in_feed'    => false,
 					'entries'    => [],
+					'product_entries_count' => 1,
 					'skipped'    => [ $this->item( 21, '20', 'invalid_availability' ) ],
 				]
 			)
@@ -521,10 +589,87 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->variable_product();
 		$this->variation();
 
-		$result = $this->explain( 21, $this->entry_result( [ 'product_id' => 21, 'parent_id' => 20, 'type' => 'variation', 'in_feed' => false, 'entries' => [] ] ) );
+		$result = $this->explain( 21, $this->entry_result( [ 'product_id' => 21, 'parent_id' => 20, 'type' => 'variation', 'in_feed' => false, 'entries' => [], 'product_entries_count' => 1 ] ) );
 
 		$this->assertSame( 'not_in_feed', $result['verdict'] );
-		$this->assertContains( 'variation_not_located', $this->codes( $result ) );
+		$this->assertSame( [ 'variation_not_located' ], $this->codes( $result ) );
+		$this->assertSame( $this->product_url( 20 ), $result['reasons'][0]['where'] );
+	}
+
+	/**
+	 * Kind: logic. When the whole product has no node and no item, a variation gets excluded_by_product_filter, not variation_not_located.
+	 */
+	public function test_variation_of_a_product_with_no_node_and_no_item_is_excluded_by_product_filter(): void {
+
+		$this->variable_product();
+		$this->variation();
+
+		$result = $this->explain( 21, $this->out( [ 'product_id' => 21, 'parent_id' => 20, 'type' => 'variation' ] ) );
+
+		$this->assertSame( [ 'excluded_by_product_filter' ], $this->codes( $result ) );
+		$this->assertNull( $result['reasons'][0]['where'] );
+	}
+
+	/**
+	 * Kind: logic. A variation with no item of its own, in a product with no node at all: the items of the product explain it (80-1 is keyed by the parent).
+	 */
+	public function test_variation_gets_all_product_items_when_the_whole_product_is_out(): void {
+
+		$this->variable_product();
+		$this->variation();
+
+		$result = $this->explain( 21, $this->out( [ 'product_id' => 21, 'parent_id' => 20, 'type' => 'variation', 'skipped' => [ $this->item( 20, '80-1', 'no_exportable_variations' ) ] ] ) );
+
+		$this->assertSame( [ 'no_exportable_variations' ], $this->codes( $result ) );
+		$this->assertSame( '80-1', $result['reasons'][0]['feed_code'] );
+		$this->assertNotContains( 'variation_not_located', $this->codes( $result ) );
+	}
+
+	/**
+	 * Kind: logic. Where to fix a skipped item: product screen, settings page, or a developer filter (null).
+	 *
+	 * @dataProvider provide_item_places
+	 */
+	public function test_skipped_item_points_to_where_to_fix_it( string $feed_code, string $code, ?string $where ): void {
+
+		$this->simple_product();
+
+		$result = $this->explain( 7, $this->out( [ 'skipped' => [ $this->item( 7, $feed_code, $code ) ] ] ) );
+
+		$this->assertSame( [ $code ], $this->codes( $result ) );
+		$this->assertSame( $where, $result['reasons'][0]['where'] );
+	}
+
+	public static function provide_item_places(): array {
+		$product  = 'https://example.test/wp-admin/post.php?post=7&action=edit';
+		$settings = 'https://example.test/wp-admin/admin.php?page=xml-feed-for-skroutz-for-woocommerce';
+
+		return [
+			'backorder'        => [ '10-2', 'backorder_excluded', $settings ],
+			'variation stock'  => [ '10-1', 'variation_out_of_stock', $product ],
+			'variation filter' => [ '10-4', 'variation_excluded_by_filter', null ],
+			'price'            => [ '30', 'price_not_positive', $product ],
+			'no image'         => [ '40', 'no_image', $product ],
+			'no category'      => [ '50', 'no_category', $product ],
+			'no variations'    => [ '80-1', 'no_exportable_variations', $product ],
+		];
+	}
+
+	/**
+	 * Kind: logic. Availability errors point to the product when its own value decided, to the settings page when the default did.
+	 */
+	public function test_availability_reasons_point_to_the_source_of_the_value(): void {
+
+		$this->simple_product();
+		$this->checks->shouldReceive( 'availability' )->once()->andReturn( [ 'source' => 'product', 'value' => '9', 'text' => null, 'hidden' => false, 'valid' => false ] );
+		$own = $this->explain( 7, $this->out( [ 'skipped' => [ $this->item( 7, '20', 'invalid_availability' ) ] ] ) );
+
+		$this->checks->shouldReceive( 'availability' )->once()->andReturn( [ 'source' => 'default_setting', 'value' => '9', 'text' => null, 'hidden' => false, 'valid' => false ] );
+		$this->entry = Mockery::mock( Dicha_Skroutz_Feed_Product_Entry::class );
+		$default     = $this->explain( 7, $this->out( [ 'skipped' => [ $this->item( 7, '20', 'invalid_availability' ) ] ] ) );
+
+		$this->assertSame( $this->product_url( 7 ), $own['reasons'][0]['where'] );
+		$this->assertSame( $this->settings_url(), $default['reasons'][0]['where'] );
 	}
 
 	/**
@@ -562,7 +707,7 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->simple_product();
 
-		$result = $this->explain( 7, $this->entry_result( [ 'in_feed' => false, 'entries' => [] ] ) );
+		$result = $this->explain( 7, $this->out() );
 
 		$this->assertNull( $result['price']['feed_price'] );
 		$this->assertFalse( $result['price']['changed_by_filter'] );
@@ -615,6 +760,19 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 	 * Kind: logic. A product edited after the last generation is flagged, one edited before it is not.
 	 */
 	public function test_changed_since_last_generation(): void {
+
+		// never generated (last run 0), or no modification date: not changed
+		$this->last_run = 0;
+		$this->simple_product( 7, [ 'date_modified' => 1800000000 ] );
+		$never          = $this->explain( 7, $this->entry_result( [ 'last_generation' => null ] ) );
+		$this->entry    = Mockery::mock( Dicha_Skroutz_Feed_Product_Entry::class );
+		$this->last_run = self::LAST_RUN;
+		$this->simple_product( 7, [ 'date_modified' => null ] );
+		$no_date     = $this->explain( 7, $this->entry_result() );
+		$this->entry = Mockery::mock( Dicha_Skroutz_Feed_Product_Entry::class );
+		$this->assertFalse( $never['changed_since_last_generation'] );
+		$this->assertFalse( $no_date['changed_since_last_generation'] );
+
 
 		$this->simple_product( 7, [ 'date_modified' => self::LAST_RUN + 60 ] );
 		$after = $this->explain( 7, $this->entry_result() );
