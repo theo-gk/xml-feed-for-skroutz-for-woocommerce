@@ -41,12 +41,11 @@ Code and its spec flow.
 - No license. Updates come from wordpress.org (`Stable tag` in README.txt is kept), not from
   dicha.gr: no `dc-update/` (DCP-013 not applicable), and the release workflow runs with
   `upload_to_update_server: false`.
-- AI abilities `xml-feed-for-skroutz-for-woocommerce/*` (pattern DCP-020): not there yet
-  (pending in `docs/decisions.md`). When added: access level option
-  `dicha_skroutz_feed_agent_access` on the shared "AI assistant" page
+- AI abilities `xml-feed-for-skroutz-for-woocommerce/*` (pattern DCP-020, spec 005): access level option
+  `dicha_skroutz_feed_agent_access` (and `_until`) on the shared "AI assistant" page
   (`includes/shared/class-dc-ai-assistant.php`, filter `dc_register_ai_assistant`, copied from
-  the catalogue and never edited here), and every settings change in
-  `dicha_skroutz_feed_change_log` (DCP-019, pending too).
+  the catalogue and never edited here); every settings change is in `dicha_skroutz_feed_change_log`
+  (DCP-019).
 - Source strings in English (one Greek source string left, DCP-017 pending), translations in
   `languages/`; the repo has only the `.pot` today
 - Minimum versions: PHP 7.4, WordPress 6.0, WooCommerce 6.5.0 (the DC minimums, DCP-011)
