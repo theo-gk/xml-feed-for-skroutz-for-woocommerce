@@ -98,9 +98,19 @@ class Dicha_Skroutz_Feed_Monitor {
 
 		if ( $h === '' ) return true;
 
-		if ( false === filter_var( $h, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 1, 'max_range' => 24 ] ] ) ) return false;
+		if ( false === filter_var( $h, FILTER_VALIDATE_INT, [
+			'options' => [
+				'min_range' => 1,
+				'max_range' => 24,
+			],
+		] ) ) return false;
 
-		return ! array_key_exists( 'm', $value ) || false !== filter_var( $value['m'], FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 0, 'max_range' => 59 ] ] );
+		return ! array_key_exists( 'm', $value ) || false !== filter_var( $value['m'], FILTER_VALIDATE_INT, [
+			'options' => [
+				'min_range' => 0,
+				'max_range' => 59,
+			],
+		] );
 	}
 
 
