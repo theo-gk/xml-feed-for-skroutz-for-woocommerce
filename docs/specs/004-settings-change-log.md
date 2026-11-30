@@ -254,3 +254,12 @@ checked with WP-CLI (acceptance criteria).
 2. Theo installs `wp-cli.phar` in Laragon; the acceptance criteria stay as written.
 
 ## Follow-ups
+Review round 1 (043c1f8): code PASS, security PASS, performance PASS. Not blocking, for Theo:
+- [minor, code-reviewer] `includes/class-dc-skroutz-feed-change-log.php:90-91, 303-309` (DCP-019
+  template): the first save on a site where some options were never stored creates them with
+  `add_option()` and records one entry each (`before` null, `after` `''`), up to about 20 of the
+  100 entries, once per site. Fix belongs to the template in dc-plugin-dev-kit (`on_add()` skips
+  an empty value), not here.
+- [low, security-reviewer] `includes/class-dc-skroutz-feed-change-log.php:186-190` (template):
+  read-modify-write of the log without a lock; two saves in the same instant can lose one log
+  entry (the settings themselves are saved). Fix belongs to the template in dc-plugin-dev-kit.
