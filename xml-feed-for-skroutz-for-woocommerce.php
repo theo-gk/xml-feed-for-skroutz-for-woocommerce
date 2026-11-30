@@ -45,15 +45,6 @@ define( 'DICHA_SKROUTZ_FEED_BASE_FILE', plugin_basename( __FILE__ ) );
 // define( 'DICHA_SKROUTZ_FEED_UPLOADS_DIR', wp_upload_dir()['basedir'] . '/dc-export-feeds/' );
 
 /**
- * Plugin specific constants.
- *
- * Deprecated since 1.3.0: the two names below are kept only for third-party code that may read
- * them. The plugin itself never uses them.
- */
-const DICHA_SKROUTZ_FEED_FILE = __FILE__;
-define( 'DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL', DICHA_SKROUTZ_FEED_PLUGIN_URL );
-
-/**
  * The code that runs during plugin activation.
  */
 function dicha_skroutz_feed_activate() {

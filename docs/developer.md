@@ -34,7 +34,7 @@ Defined in the main file (pattern DCP-012), canonical names. Use these, never `p
 | `DICHA_SKROUTZ_FEED_PLUGIN_URL` | plugin folder URL (`plugin_dir_url()`) |
 | `DICHA_SKROUTZ_FEED_BASE_FILE` | `plugin_basename( __FILE__ )` |
 
-Deprecated since 1.3.0, kept only for third-party code, never used by the plugin: `DICHA_SKROUTZ_FEED_FILE` (same value as `_PLUGIN_FILE`) and `DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL` (same value as `_PLUGIN_URL`). The optional `DICHA_SKROUTZ_FEED_UPLOADS_DIR` is not defined (the plugin does not need it).
+The old names `DICHA_SKROUTZ_FEED_FILE` and `DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL` were removed in 1.3.0 without aliases (DCP-012): custom code that read them must use `_PLUGIN_FILE` and `_PLUGIN_URL`. The optional `DICHA_SKROUTZ_FEED_UPLOADS_DIR` is not defined (the plugin does not need it).
 
 ## WooCommerce features
 

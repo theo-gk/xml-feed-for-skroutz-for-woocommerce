@@ -1,6 +1,6 @@
 # Spec 001: Plugin constants and WooCommerce features declaration (DCP-012, DCP-005)
 
-Status: approved (Theo, 2026-11-30, with the recommended answers to the open questions: 1 (a), 2 the core class) · Size: S · Depends on: nothing outside PR #1 · Branch: chore/dc-dev-team-adopt (Theo: one PR for everything, PR #1)
+Status: approved (Theo, 2026-11-30, open questions: 1 (b), 2 the core class) · Size: S · Depends on: nothing outside PR #1 · Branch: chore/dc-dev-team-adopt (Theo: one PR for everything, PR #1)
 
 Part 1 of 5 of the series that applies the pending DC code patterns and splits
 `Dicha_Skroutz_Feed_Admin` (`docs/decisions.md` → Adoption → Big classes). Order and reasons:
@@ -145,13 +145,13 @@ On http://demo-wordpress.test/wp-admin/ as an administrator:
    pattern's Detect finds it; the admin class keeps the assets (spec 002, 003).
 
 ## Decisions at approval (Theo, 2026-11-30)
-- Open question 1: (a), the two old constants stay as deprecated aliases.
+- Open question 1: (b), no aliases, the old names disappear (Theo, after (a) was first built by mistake: DCP-012 says no aliases).
 - Open question 2: the declaration lives in the core class.
 - Built on the adopt branch, in PR #1, instead of its own branch after the merge (Theo asked for
   one PR with everything).
 
 ## Follow-ups
-- [minor, code-reviewer] When the 1.3.0 changelog entry of README.txt is written, add the two "Dev:" lines of requirement 8; the "deprecated since 1.3.0" comment of the aliases assumes that version number.
+- [minor, code-reviewer] When the 1.3.0 changelog entry of README.txt is written, add the "Dev:" line of requirement 8 (constants renamed, old names removed).
 - [info, implementer] The `in_array( ... active_plugins )` boot check of the main file still has its old lint error (out of scope, see "Out of scope").
 
 ## Series

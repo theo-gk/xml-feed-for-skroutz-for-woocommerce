@@ -97,7 +97,7 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 | DCP-009 | applied | 2026-11-30 | #1 | `load_plugin_textdomain` hooked on `init`; no string is translated before `init`. |
 | DCP-010 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No runtime `vendor/` and no root `composer.json` before; root `composer.json` has only `php`, no root `composer.lock`. |
 | DCP-011 | applied | 2026-11-30 | #1 | WordPress 6.0, WooCommerce 6.5.0 in header, README.txt, WC fallback, `.phpcs.xml.dist`, AGENTS.md; PHP 7.4 kept. |
-| DCP-012 | applied | 2026-11-30 | #1 | Spec 001, commit 6025a2d. Deviation kept on purpose (Theo, open question 1 (a)): `DICHA_SKROUTZ_FEED_FILE` and `DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL` stay as deprecated aliases for third-party code of a public plugin (AGENTS.md → Repo-specific notes). |
+| DCP-012 | applied | 2026-11-30 | #1 | Spec 001, commits 6025a2d and the alias removal after it. No aliases (Theo, open question 1 (b), as DCP-012 says): `DICHA_SKROUTZ_FEED_FILE` and `DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL` are gone; the changelog says so. |
 | DCP-013 | not-applicable | 2026-11-30 | | Updates from wordpress.org, not from dicha.gr. |
 | DCP-014 | applied | 2026-11-30 | #1 | `Dicha_Skroutz_Feed::get_assets_version()` used by both enqueue methods; `defer` and selectWoo kept. |
 | DCP-015 | applied | 2026-11-30 | #1 | Commit 83164ef; no `@return void` added, as the pattern says. |
