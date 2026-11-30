@@ -215,3 +215,15 @@ Answered by Theo, 2026-11-30:
   because it is admin-only and used rarely. Needs its own spec.
   **Ignored by theo-gk (2026-11-30): kept as it is, admin-only and used rarely**
   (`docs/decisions.md` → Spec 002).
+- (code review round 1, minor, moved code, not fixed here) `includes/class-dc-skroutz-feed-monitor.php`
+  uses `date()` (~line 84) and `current_time( 'timestamp', true )` (~lines 104, 137); the house
+  sniffs want `gmdate()` / `time()`. Same result while the timezone is UTC, but a code change, not a
+  move: decide in its own small fix.
+- (code review round 1, minor, moved code) `admin/class-dc-skroutz-feed-product-list.php` ~line 97
+  loose `!=` comparison; ~line 176 `manage_woocommerce` flagged as unknown capability (a false
+  positive of the sniff: WooCommerce registers it).
+- (code review round 1, minor, untouched code) `admin/class-dc-skroutz-feed-admin.php` still has
+  methods without visibility (`prepare_attributes_list`, `get_taxonomy_list_tree`,
+  `build_taxonomy_tree`) and a non-strict `in_array`: they move with the settings page in spec 003.
+- (docs-writer) `docs/reviews/baseline-security.md:72` names the removed
+  `skroutz_get_availability_options()`; it is a review snapshot, left as it is.
