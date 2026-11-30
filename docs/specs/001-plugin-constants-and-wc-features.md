@@ -1,6 +1,6 @@
 # Spec 001: Plugin constants and WooCommerce features declaration (DCP-012, DCP-005)
 
-Status: draft · Size: S · Depends on: the adopt branch `chore/dc-dev-team-adopt` merged into `main` · Branch: chore/001-plugin-constants-wc-features
+Status: approved (Theo, 2026-11-30, with the recommended answers to the open questions: 1 (a), 2 the core class) · Size: S · Depends on: nothing outside PR #1 · Branch: chore/dc-dev-team-adopt (Theo: one PR for everything, PR #1)
 
 Part 1 of 5 of the series that applies the pending DC code patterns and splits
 `Dicha_Skroutz_Feed_Admin` (`docs/decisions.md` → Adoption → Big classes). Order and reasons:
@@ -143,6 +143,12 @@ On http://demo-wordpress.test/wp-admin/ as an administrator:
    keeps "WooCommerce features"; DCP-005 puts it in the core class, where `/dc-dev-team:repo-update`
    looks for it (Detect "Present"). **Recommended: the core class**, as written above, so the
    pattern's Detect finds it; the admin class keeps the assets (spec 002, 003).
+
+## Decisions at approval (Theo, 2026-11-30)
+- Open question 1: (a), the two old constants stay as deprecated aliases.
+- Open question 2: the declaration lives in the core class.
+- Built on the adopt branch, in PR #1, instead of its own branch after the merge (Theo asked for
+  one PR with everything).
 
 ## Follow-ups
 
