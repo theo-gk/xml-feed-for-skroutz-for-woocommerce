@@ -3,6 +3,20 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Spec 002, admin class split part 1 (Theo, 2026-11-30)
+
+- **Kickoff.** One spec at a time (the series 002 to 005 depends spec on spec); no browser QA for
+  002 (Theo): the screens are left to Theo's own testing.
+- **`Dicha_Skroutz_Feed_Availability` (Theo):** yes, a sixth class for the availability options
+  and their validation.
+- **No wrappers for moved static methods (Theo).** No external plugin or code calls the plugin's
+  classes directly; every customization goes through `apply_filters()` / `do_action()`, whose
+  names and arguments never change. So moved public methods (spec 002 and the specs after it)
+  leave the old class with no wrapper and no `@deprecated` stub.
+- **Product list availability filter, `meta_query` on `meta_value` (performance follow-up of
+  spec 002): ignored by theo-gk.** Kept as it is: admin-only and used rarely. Do not raise it again
+  in later reviews unless the filter starts running outside the admin product list.
+
 ## Overnight run (2026-11-30, decisions delegated by Theo, to review in PR #1)
 
 Theo asked for one PR with everything and delegated the decisions to Claude while away. Each

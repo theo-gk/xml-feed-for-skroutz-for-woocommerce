@@ -1,6 +1,6 @@
 # Spec 002: Admin class split, part 1: paths, availability, product fields, product list, monitor
 
-Status: draft · Size: M · Depends on: 001 merged · Branch: chore/002-admin-split-products-monitor
+Status: approved (Theo, 2026-11-30) · Size: M · Depends on: 001 merged · Branch: chore/002-admin-split-products-monitor
 
 Part 2 of 5 (series order in spec 001 → Series). The split was decided in `docs/decisions.md` →
 Adoption → Big classes ("yes, after the patterns, together with DCP-016"). This spec moves
@@ -11,7 +11,9 @@ saves.
 `admin/class-dc-skroutz-feed-admin.php` (2,150 lines) loses the product edit fields, the product
 list additions, the feed generation monitor and the feed path helpers to five small classes, each
 with one job. Nothing changes for the shop owner, the feed or developers: same hooks, same
-priorities, same meta, same filters, same feed file byte for byte, same public static methods.
+priorities, same meta, same filters, same feed file byte for byte. The public static helpers move to their new classes without
+wrappers (Theo, 2026-11-30: no external code calls the plugin's classes directly; every
+customization goes through the filters and actions, which do not change).
 
 ## Out of scope
 - The menu, settings page, field renderers and `save_settings()` (spec 003).
@@ -51,12 +53,13 @@ None: no external API is called.
 
    Registered in two new private methods of the core class, `define_product_hooks()` and
    `define_monitor_hooks()`, called from the constructor after `define_admin_hooks()`.
-3. `Dicha_Skroutz_Feed_Admin` keeps, for third-party code, its public static methods with the
-   same signatures and results, each now one line that calls the new class, with
-   `@deprecated 1.3.0 Use Dicha_Skroutz_Feed_<Class>::<method>()` in the docblock and no
-   `_deprecated_function()` notice: `skroutz_get_availability_options()`,
-   `get_default_feed_upload_folder_name()`, `get_feed_filename()`, `get_default_feed_filepath()`.
-4. The plugin's own code calls the new classes, not the wrappers:
+3. `Dicha_Skroutz_Feed_Admin` loses `skroutz_get_availability_options()`,
+   `get_default_feed_upload_folder_name()`, `get_feed_filename()` and `get_default_feed_filepath()`
+   with no wrapper and no `@deprecated` stub (Theo, 2026-11-30, open question 2). No file of the
+   plugin (PHP, templates, the server-cron script, WP-CLI, `uninstall.php`, tests) may still call
+   them on `Dicha_Skroutz_Feed_Admin`: `grep -rn "Dicha_Skroutz_Feed_Admin::" --include=*.php .`
+   outside `vendor/` shows none of the four.
+4. The plugin's own code calls the new classes:
    `admin/class-dc-skroutz-feed-creator.php:1278` and `:1290` → `Dicha_Skroutz_Feed_Paths`,
    `admin/class-dc-skroutz-feed-data-helper.php:786` → `Dicha_Skroutz_Feed_Availability::get_options()`,
    and the settings code still in the admin class (until spec 003) → `Paths`, `Availability`,
@@ -106,8 +109,8 @@ None: no external API is called.
   `get_email_alert_subject(): string`, `get_email_alert_message( bool $generation_error, string $last_run_display_time ): string`.
 - `admin/class-dc-skroutz-feed-admin.php` → `Dicha_Skroutz_Feed_Admin`: same constructor; keeps
   the settings page code (until 003), `enqueue_styles()`, `enqueue_scripts()`,
-  `add_plugin_action_links()` and the four wrappers of requirement 3; loses the moved methods and
-  the `print_*` / `save_*` product methods.
+  `add_plugin_action_links()`; loses the moved methods, the four static helpers of requirement 3
+  and the `print_*` / `save_*` product methods.
 - `includes/class-dc-skroutz-feed.php` → private `define_product_hooks(): void`, `define_monitor_hooks(): void`.
 - Options, meta, Action Scheduler actions and group: unchanged (`dicha_skroutz_feed_last_run`,
   `dicha_skroutz_feed_last_alert_time`, `dicha_skroutz_feed_cron`, `dicha_skroutz_feed_monitor_*`,
@@ -132,13 +135,15 @@ test-engineer: no (a refactor without new logic; no new tests, one existing clas
 - [ ] Feed identical: on the local site, `wp dicha-skroutz-xml generate` on `main` before the
       branch, copy `wp-content/uploads/dc-export-feeds/skroutz.xml`, then the same on the branch;
       `diff` of the two files shows only the `created_at` line.
-- [ ] `wp eval 'echo count( Dicha_Skroutz_Feed_Admin::skroutz_get_availability_options() ), " ", Dicha_Skroutz_Feed_Admin::get_default_feed_filepath();'`
-      prints `7` and the same path as before (wrappers for third-party code).
-- [ ] Compatibility for sites that update: no option, meta, hook, filter, Action Scheduler action
-      or public static method changes name, arguments or timing (requirement 2 table, 3, 6).
+- [ ] `wp eval 'echo count( Dicha_Skroutz_Feed_Availability::get_options() ), " ", Dicha_Skroutz_Feed_Paths::get_default_feed_filepath();'`
+      prints `7` and the same path as `Dicha_Skroutz_Feed_Admin::get_default_feed_filepath()` printed on `main`.
+- [ ] `grep -rn "Dicha_Skroutz_Feed_Admin::" --include=*.php . | grep -v vendor/` shows none of the
+      four removed static helpers (requirement 3).
+- [ ] Compatibility for sites that update: no option, meta, hook, filter or Action Scheduler action
+      changes name, arguments or timing (requirement 2 table, 6).
 
 ## Tasks
-1. Paths and Availability (requirements 1, 3, 4, 6). Files: `includes/class-dc-skroutz-feed-paths.php`,
+1. Paths and Availability (requirements 1, 3, 4, 6; every caller of the four removed helpers). Files: `includes/class-dc-skroutz-feed-paths.php`,
    `includes/class-dc-skroutz-feed-availability.php`, `admin/class-dc-skroutz-feed-admin.php`,
    `admin/class-dc-skroutz-feed-creator.php` (two lines), `admin/class-dc-skroutz-feed-data-helper.php`
    (one line), `includes/class-dc-skroutz-feed.php`. No tests.
@@ -193,13 +198,12 @@ On http://demo-wordpress.test/wp-admin/ as an administrator, all as before the c
   "Update XML feed" regenerates the feed and shows the success notice.
 
 ## Open questions
-1. **A sixth class, `Dicha_Skroutz_Feed_Availability`, not in the decided list.** The availability
-   options are used by the product fields, the product list, the settings field and the data
-   helper; putting them in one of those would make the others depend on it. **Recommended: yes**,
-   a 60-line class with two static methods.
-2. **Deprecation notices on the four wrappers.** **Recommended: none** (only the `@deprecated`
-   docblock): a `_deprecated_function()` notice would fill the logs of sites whose custom code
-   calls them on every feed run, for no gain to the shop owner.
+Answered by Theo, 2026-11-30:
+1. **A sixth class, `Dicha_Skroutz_Feed_Availability`.** Yes: two static methods, used by the
+   product fields, the product list, the settings field and the data helper.
+2. **Wrappers / deprecation of the four static helpers.** No wrappers and no `@deprecated` stubs:
+   no external plugin or code uses the classes directly; customizations go through the filters,
+   which do not change. Requirement 3 removes them.
 
 ## Follow-ups
 - (performance review of the spec, 2026-11-30, existing behaviour, not fixed here) The
@@ -209,3 +213,5 @@ On http://demo-wordpress.test/wp-admin/ as an administrator, all as before the c
   per filtered page at 300,000 postmeta rows. Options for a human: an index-friendly lookup (a
   small plugin table or a product attribute/taxonomy for the availability), or keep it as it is
   because it is admin-only and used rarely. Needs its own spec.
+  **Ignored by theo-gk (2026-11-30): kept as it is, admin-only and used rarely**
+  (`docs/decisions.md` → Spec 002).
