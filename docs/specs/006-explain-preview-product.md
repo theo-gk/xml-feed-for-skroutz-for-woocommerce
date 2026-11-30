@@ -34,6 +34,11 @@ from them; this cannot.
   `class-wc-product-variation.php` line 669).
 - `_prime_post_caches( $ids, $update_term_cache, $update_meta_cache )`, `get_ancestors()`: local core
   `wp-includes/post.php` line 8736 and `wp-includes/taxonomy.php` line 5163, read 2026-11-30.
+- `wp_using_ext_object_cache()` (since 3.7.0, `wp-includes/load.php` line 815) and
+  `wp_cache_supports( $feature )` (since 6.1.0, `wp-includes/cache.php` line 314). A drop-in that does
+  not define `wp_cache_supports()` gets the fallback in `wp-includes/cache-compat.php` line 198. Local
+  core, read 2026-11-30. On WordPress 6.0 the function does not exist, so the creator's
+  `flush_runtime_cache()` falls back to `wp_cache_flush()`.
 - WPML `wpml_switch_language` opens a language scope, and only `null` closes it:
   https://wpml.org/wpml-hook/wpml_switch_language/ (checked 2026-11-30). The creator switches with
   `SitePress::switch_lang( 'el', false )` instead. How to undo that switch is UNVERIFIED.
@@ -44,6 +49,12 @@ from them; this cannot.
 Creator (`admin/class-dc-skroutz-feed-creator.php`)
 1. The creator gains exactly one public method, `preview_product()`, with its docblock. No existing line
    changes: `git diff main -- admin/class-dc-skroutz-feed-creator.php` shows only added lines. The method:
+   0. first checks the object cache. If `wp_using_ext_object_cache()` is true, and
+      `function_exists( 'wp_cache_supports' ) && wp_cache_supports( 'flush_runtime' )` is false
+      (WordPress before 6.1, or an object-cache drop-in without runtime flush), it returns `WP_Error`
+      `dicha_skroutz_feed_preview_unavailable` (status 503). It then does none of the steps below and
+      runs no query. The reason: the build ends with `flush_runtime_cache()`, which on such a site calls
+      `wp_cache_flush()` and would empty the whole persistent Redis/Memcached cache on every call;
    a. empties `products_for_export` and `products_with_errors`, then calls `init_options()`,
       `init_data_helper()` and `setup_wc_attributes_list()`;
    b. adds a closure to `dicha_skroutz_feed_product_query_args` at priority `PHP_INT_MAX`. The closure
@@ -75,9 +86,13 @@ Entry (`Dicha_Skroutz_Feed_Product_Entry`)
      entries, and the creator is not called.
    - A variable product with more than `MAX_VARIATIONS` (1000) children (`get_children()`): `WP_Error`
      `dicha_skroutz_feed_product_too_large`, status 422, and the creator is not called.
-   - Otherwise the children are primed with `_prime_post_caches( $chunk, false, true )` in chunks of 200.
-     Then `preview_product()` runs for the simple or parent id, on `new Dicha_Skroutz_Feed_Creator( 'skroutz' )`
-     or on the creator given to the constructor.
+   - Otherwise the children are primed with `_prime_post_caches( $chunk, false, true )`, in chunks of 200.
+     Then the images are primed the same way: the `_thumbnail_id` of each child (read from the primed
+     meta, no query), plus the product's own `_thumbnail_id` and `_product_image_gallery` ids, unique
+     and above 0. `wp_get_attachment_url()` then reads every image URL from the cache (no N+1). After
+     that, `preview_product()` runs for the simple or parent id, on
+     `new Dicha_Skroutz_Feed_Creator( 'skroutz' )` or on the creator given to the constructor. A
+     `WP_Error` from it (`dicha_skroutz_feed_preview_unavailable`) is returned unchanged.
 5. The result has `product_id`, `parent_id` (int or null), `type`, `name`, `in_query`, `in_feed`,
    `entries`, `skipped`, `truncated`, `feed_type` (`skroutz`), `computed_at` (ISO 8601 UTC) and
    `last_generation` (`dicha_skroutz_feed_last_run` as ISO 8601 UTC, or null).
@@ -131,6 +146,11 @@ the creator's defaults. The creator's verdict decides in or out; the checks only
      fails in that case.
    - `tag_filter`: the same for tags, direct tags only.
 
+   The `detail` of both filters names only the terms that decided: the product's terms and their
+   ancestors that are also in the selection. It never names every selected term, so it makes at most
+   one `get_term()` per term of the product, and the size of the selection does not matter (it is
+   compared as an id list).
+
    A failing check maps to the code of requirement 7 that has the same name (`status` → `not_published`,
    `catalog_visibility` → `hidden_from_catalog`, `password` → `password_protected`, `type` →
    `type_not_supported`, `stock_status` → `out_of_stock` or `backorder_excluded`).
@@ -154,7 +174,8 @@ the creator's defaults. The creator's verdict decides in or out; the checks only
 
 Explainer (`Dicha_Skroutz_Feed_Product_Explainer`)
 12. `explain( int $product_id )` runs the checks (requirements 8 to 11) first and the entry
-    (requirement 4) after them. It returns:
+    (requirement 4) after them. A `WP_Error` from the entry (`product_not_found`, `product_too_large`,
+    `preview_unavailable`) is returned unchanged. Otherwise it returns:
     - the entry's ids, `type`, `name`, `in_feed`, `last_generation`, and `edit_url`;
     - `verdict`: `in_feed`, `not_in_feed`, or `partly_in_feed` (a variable product asked, with entries and
       skipped items both);
@@ -198,14 +219,17 @@ Abilities
     variation is or is not in the feed (with its price and availability), and show its XML entry without
     generating the feed."
 18. Docs (docs-writer, same PR):
-    - `docs/support-agent.md`: the two abilities, the codes of requirement 7, "computed now", and the
-      cap of 1000 variations;
+    - `docs/support-agent.md`: the two abilities, the codes of requirement 7, "computed now", the cap
+      of 1000 variations (or the lower value the measurement sets), and `preview_unavailable` (sites on
+      WordPress 6.0 or with an old object-cache drop-in: update WordPress or the drop-in);
     - `docs/developer.md`: `preview_product()`, and that the filters also run during a preview;
     - `docs/user-guide.md`: one short Greek paragraph.
 
 ## Interfaces
-- `admin/class-dc-skroutz-feed-creator.php` → `Dicha_Skroutz_Feed_Creator::preview_product( int $product_id ): array`
-  (requirement 1).
+- `admin/class-dc-skroutz-feed-creator.php` → `Dicha_Skroutz_Feed_Creator::preview_product( int $product_id )`.
+  It has no return type declaration (PHP 7.4 has no union types); the docblock says
+  `@return array|WP_Error`: the array of requirement 1f, or `dicha_skroutz_feed_preview_unavailable`
+  (requirement 1, step 0).
 - `includes/class-dc-skroutz-feed-product-entry.php` → `Dicha_Skroutz_Feed_Product_Entry`:
   `const MAX_VARIATIONS = 1000`, `__construct( ?Dicha_Skroutz_Feed_Creator $creator = null )`,
   `for_product( int $product_id )` (array or `WP_Error`),
@@ -223,8 +247,12 @@ Abilities
   `preview( array $input )` (array or `WP_Error`).
 - `includes/class-dc-skroutz-feed-abilities.php` → `custom_definitions()` body only.
 - Abilities `xml-feed-for-skroutz-for-woocommerce/explain-product` and `/preview-product-entry`. Error codes
-  `dicha_skroutz_feed_product_not_found` (404) and `dicha_skroutz_feed_product_too_large` (422). Reason
+  `dicha_skroutz_feed_product_not_found` (404), `dicha_skroutz_feed_product_too_large` (422) and
+  `dicha_skroutz_feed_preview_unavailable` (503). These are errors of the call, not reasons. Reason
   codes of requirement 7.
+- `tests/manual/large-variable-product.php`: a WP-CLI `eval-file` fixture, local site only, with
+  arguments `create` and `delete` (see Acceptance criteria). `tests/manual/measure-explain.php <id>` prints
+  the queries, seconds and peak MB of one `explain()` call.
 - `tests/manual/preview-matches-feed.php`: a WP-CLI `eval-file` QA script, not a unit test. It reads the
   generated feed, runs `for_product()` on every published simple or variable product (at most 500), and
   prints `OK <n>` or each difference. Every `<product>` and its fields must equal an entry, and every
@@ -235,10 +263,10 @@ Abilities
 
 | Task | Kinds | Test class |
 |---|---|---|
-| 1 | logic: the query args carry `include` `[id]` (a third-party `include` without the id gives `[0]`); an id the query does not return gives `in_query` false, no nodes and no `wc_get_product()`; a simple product gives one node keyed by its id with the keys of `get_simple_product_data()`; price 0 gives an error item with code `30` and no node; no filter of the preview stays added, also after an exception; no lock query, no `update_option()`, no `wc_get_logger()`, no output; a second call on the same instance does not carry the first one's nodes | `CreatorPreviewTest` (fake WooCommerce product classes in `tests/support/class-fake-wc-products.php`, loaded only when the real classes are missing) |
-| 2 | logic: `format_node()` (control characters, trim, empty values left out, the image list, nested variations, 1000-character cut); a variation located by `id` and by `variationid`; the caps and `truncated`; not found; 1001 children are refused without calling the creator; a grouped product skips the creator; the feed-code table | `ProductEntryTest` |
-| 3 | logic: each product check passing and failing; a category through an ancestor; exclude mode; backorders on and off; the variation checks; the three price sources (shop 10.00 with markup `12.5` → `11.25`); availability from product, parent and default; `5` hidden; an unknown value invalid | `ProductChecksTest` |
-| 4 | logic: the order of requirement 13 with fake entry and checks; `excluded_by_query_filter`; `excluded_by_product_filter`; distinct codes with `count`; variation reasons and `variation_not_located`; `partly_in_feed`; `changed_by_filter`; `changed_since_last_generation`; `where` per code | `ProductExplainerTest` |
+| 1 | logic: the query args carry `include` `[id]` (a third-party `include` without the id gives `[0]`); an id the query does not return gives `in_query` false, no nodes and no `wc_get_product()`; a simple product gives one node keyed by its id with the keys of `get_simple_product_data()`; price 0 gives an error item with code `30` and no node; no filter of the preview stays added, also after an exception; no lock query, no `update_option()`, no `wc_get_logger()`, no output; a second call on the same instance does not carry the first one's nodes; with `wp_using_ext_object_cache()` true and `wp_cache_supports( 'flush_runtime' )` false (or missing) it returns `dicha_skroutz_feed_preview_unavailable`, and `wc_get_products()`, `wp_cache_flush()` and `wp_cache_flush_runtime()` are never called; with an external cache that supports `flush_runtime` it builds as usual | `CreatorPreviewTest` (fake WooCommerce product classes in `tests/support/class-fake-wc-products.php`, loaded only when the real classes are missing) |
+| 2 | logic: `format_node()` (control characters, trim, empty values left out, the image list, nested variations, 1000-character cut); a variation located by `id` and by `variationid`; the caps and `truncated`; not found; 1001 children are refused without calling the creator; a grouped product skips the creator; the image ids of the children, the thumbnail and the gallery are primed in one batch per 200, unique and above 0; a `preview_unavailable` error of the creator is passed on unchanged; the feed-code table | `ProductEntryTest` |
+| 3 | logic: each product check passing and failing; a category through an ancestor; exclude mode; with 2000 selected categories the `detail` names only the product's matching terms, and `get_term()` is never called for the others; backorders on and off; the variation checks; the three price sources (shop 10.00 with markup `12.5` → `11.25`); availability from product, parent and default; `5` hidden; an unknown value invalid | `ProductChecksTest` |
+| 4 | logic: the order of requirement 13 with fake entry and checks; `excluded_by_query_filter`; `excluded_by_product_filter`; distinct codes with `count`; variation reasons and `variation_not_located`; `partly_in_feed`; `changed_by_filter`; `changed_since_last_generation`; `where` per code; the entry's `WP_Error`s are passed on unchanged | `ProductExplainerTest` |
 | 5 | security: `can_read()` is false without `manage_options`; at level `off` neither ability is registered; at `read` both are registered with level `read` and `readonly` true | `ProductAbilitiesTest` |
 
 test-engineer: yes, for `CreatorPreviewTest` and `ProductExplainerTest` only, before task 1. The creator
@@ -274,6 +302,29 @@ anything you change.
       - 980: `no_image` with `feed_code` `40`;
       - 743 (draft): `not_published` with `where` its edit screen;
       - 787: `in_feed`.
+- [ ] Measured cost, local site only, each command in its own fresh process (cold, no object cache).
+      `tests/manual/measure-explain.php` reads `get_num_queries()`, `microtime( true )` and
+      `memory_get_peak_usage( true )` around one `explain()` call:
+      - `php wp-cli eval-file .../tests/manual/measure-explain.php 370` (simple): at most 60 queries
+        and 0.5 s.
+      - The 1000-variation fixture: at most 2,500 queries, 5 s and 64 MB peak (the peak includes the
+        WordPress boot, as a request would).
+        - Create it with `php wp-cli eval-file .../tests/manual/large-variable-product.php create`. That
+          makes the published variable product "DC perf fixture" with 40 colours × 25 sizes, as terms
+          with the slug prefix `dcperf-` in the attribute taxonomies of the first colour and first size
+          setting. When such a taxonomy does not exist, the script creates it and remembers that.
+        - Each of the 1000 variations has price 10, is in stock, and has its own image attachment. All
+          the attachments point to one copy, `uploads/dc-perf-fixture.jpg`, of an existing image, so no
+          original file is shared.
+        - Every created post, term and attribute carries the meta `_dc_perf_fixture`.
+        - Measure the fixture's parent id, then remove it with the same script's `delete`. That removes
+          only what carries the marker: the product with its variations, the attachments with the
+          copied file, the terms, and the attributes the script created. Check that
+          `php wp-cli post list --post_type=product,product_variation,attachment --meta_key=_dc_perf_fixture --format=count`
+          prints `0`.
+      - If the 1000-variation run exceeds a limit, lower `MAX_VARIATIONS` to the largest of 750, 500 or
+        250 that passes (`create <n>` makes n/25 colours). Record the measured numbers and the value in
+        the PR, and in the Follow-ups for Theo.
 - [ ] `preview-product-entry`:
       - 776 gives the entries `776-21` and `776-22`;
       - 786 gives only the entry of 784, whose `variations` hold 786;
@@ -285,11 +336,14 @@ anything you change.
    Then the feed diff check.
 2. Product entry and the QA script (requirements 4 to 7, and 16 for this file). Files:
    `includes/class-dc-skroutz-feed-product-entry.php`, `includes/class-dc-skroutz-feed.php`,
-   `tests/manual/preview-matches-feed.php`, `tests/unit/ProductEntryTest.php`. Tests: `ProductEntryTest`.
+   `tests/manual/preview-matches-feed.php`, `tests/manual/large-variable-product.php`,
+   `tests/manual/measure-explain.php` (that script needs the explainer, so it runs after task 4),
+   `tests/unit/ProductEntryTest.php`. Tests: `ProductEntryTest`.
 3. Product checks (requirements 8 to 11). Files: `includes/class-dc-skroutz-feed-product-checks.php`,
    `includes/class-dc-skroutz-feed.php`, `tests/unit/ProductChecksTest.php`. Tests: `ProductChecksTest`.
 4. Explainer (requirements 12 and 13). Files: `includes/class-dc-skroutz-feed-product-explainer.php`,
-   `includes/class-dc-skroutz-feed.php`. Tests: `ProductExplainerTest`.
+   `includes/class-dc-skroutz-feed.php`. Tests: `ProductExplainerTest`. Then the measured-cost criterion;
+   lower `MAX_VARIATIONS` here if it fails.
 5. Abilities (requirements 14 to 17). The custom ability class follows the shape of
    `Dc_Custom_Availability_Min_Qty_Ability` (`Digital-Challenge/dc-custom-availability`,
    `includes/class-dc-custom-availability-min-qty-ability.php`), with DCP-020's rules for custom
@@ -309,19 +363,31 @@ without object cache, 128 MB and 30 s per web request.
 - Simple product, `explain-product`: the checks use about 10 queries (product, terms, the
   `product_cat_children` option for ancestors). The preview runs two id queries bounded by `post__in`
   (at most one row each) plus the data helper's getters for one product, about 20 queries (category
-  tree, attachment URLs, tax rates, brand and attribute terms). Under 50 queries and about 0.3 s.
-- Variable product with V children: one `get_children()`, then `ceil( V / 200 )` × 2 priming queries
-  (posts, meta). After that, `get_available_variations()` loads each variation from the primed caches,
-  at most about 2 uncached queries each, and `get_term_by()` runs once per distinct attribute term.
-  For V = 5 (the average): under 0.5 s. For V = 1000 (the cap): about 2,000 queries, 2 to 4 s, and
-  about 25 MB for the variation objects. Over 1000 children the call is refused before any of this
-  runs (`dicha_skroutz_feed_product_too_large`).
+  tree, attachment URLs from the primed image cache, tax rates, brand and attribute terms). Estimated
+  under 50 queries; the measured limit is 60 queries and 0.5 s (acceptance criteria).
+- Variable product with V children: one `get_children()`, then `ceil( V / 200 )` × 2 queries to prime
+  the children (posts, meta), and `ceil( I / 200 )` × 2 to prime their I images (thumbnails of the
+  children, the parent's thumbnail and gallery; requirement 4). Without the image priming,
+  `wp_get_attachment_url()` would run about 2 queries per variation (about 2,000 at V = 1000), the one
+  N+1 that `get_available_variations()` leaves. After that, each variation loads from the primed caches,
+  and `get_term_by()` runs once per distinct attribute term (65 for the fixture). Estimate at V = 1000:
+  10 + 10 priming queries plus a few hundred for terms, category tree and tax, well under the limit.
+  These are estimates, not measurements: 2 to 5 ms a query on shared hosting makes even 1,000 queries
+  2 to 5 s. The measured-cost criterion decides: at most 2,500 queries, 5 s and 64 MB peak at
+  V = 1000 on the local fixture. If it fails, `MAX_VARIATIONS` goes down (750, 500 or 250), and the
+  value goes to Theo. Over the cap the call is refused before any query of the build
+  (`dicha_skroutz_feed_product_too_large`). For V = 5 (the average): under 0.5 s.
 - Output is bounded: 50 entries, 200 variations per entry, 50 skipped items, 30 reasons, and
   descriptions of 1000 characters. About 100 KB at most.
-- The creator's `flush_runtime_cache()` empties the runtime cache at the end of the preview. The
-  explainer has read its checks before that, so nothing is loaded twice.
-- Calls are bounded per user by the template: 60 reads a minute, so the worst case is 60 × 4 s, one
-  after the other.
+- The creator's `flush_runtime_cache()` runs at the end of the build. On a site without a persistent
+  object cache, or one whose cache supports `flush_runtime` (WordPress 6.1+), it empties only this
+  request's runtime cache. The explainer has read its checks before that, so nothing is loaded twice.
+  On a site with a persistent cache that cannot flush only the runtime (WordPress 6.0, an old
+  drop-in), it would call `wp_cache_flush()` and empty the whole Redis/Memcached cache. So the preview
+  refuses there before any query (`dicha_skroutz_feed_preview_unavailable`, requirement 1 step 0):
+  zero cache flushes, at any call rate.
+- Calls are bounded per user by the template: 60 reads a minute, so the worst case is 60 × 5 s (the
+  measured limit), one after the other.
 - Storefront and other admin requests: only four class files are loaded, with no hooks and no queries.
   Nothing is written.
 - No external API (Skroutz and BestPrice fetch the file themselves), so there is no rate-limit
@@ -341,8 +407,9 @@ without object cache, 128 MB and 30 s per web request.
   values. No customer data and no secrets (the plugin has none). Nothing is written: no option, file,
   log or lock (requirement 1g, acceptance criteria). The only writes are the template's rate-limit
   transients.
-- Heavy work is reachable only by `manage_options` above Off, capped at 1000 variations and
-  rate-limited.
+- Heavy work is reachable only by `manage_options` above Off, capped at 1000 variations (or lower,
+  after the measurement) and rate-limited. A call never empties a persistent object cache
+  (requirement 1, step 0).
 - Developer filters run once for the product in an ability request (requirement 3). A client filter with
   side effects would run then too (open question 2).
 - Human-only, as before: product fields, the access level, starting a generation.
@@ -365,9 +432,10 @@ Digital Challenge → AI assistant, because WP-CLI cannot raise it (spec 005 gua
 Off at the end.
 
 ## Open questions
-1. Cap of 1000 variations per product (over it the call is refused). Recommended: 1000. The average is
-   5 per product, and 1000 stays near 25 MB and 4 s. With no cap, a 5,000-variation product can time out
-   the request.
+1. Cap of 1000 variations per product (over it the call is refused). Recommended: 1000, if the
+   measured-cost criterion passes (at most 2,500 queries, 5 s and 64 MB); otherwise the largest of 750,
+   500 or 250 that passes. The average is 5 per product. With no cap, a 5,000-variation product can time
+   out the request.
 2. Developer filters run during a preview, once per call and outside a generation. Recommended: accept,
    and document it in `docs/developer.md`. Only the same filters give the same values as the feed, and a
    feed filter with side effects is unlikely.
