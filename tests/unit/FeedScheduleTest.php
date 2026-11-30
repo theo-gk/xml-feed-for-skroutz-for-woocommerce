@@ -75,6 +75,19 @@ class FeedScheduleTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * regression: an invalid hour or minute written by WP-CLI or code leaves the schedule as it is.
+	 */
+	public function test_cron_update_with_invalid_hour_or_minute_changes_nothing(): void {
+
+		Functions\expect( 'as_unschedule_all_actions' )->never();
+		Functions\expect( 'as_schedule_cron_action' )->never();
+
+		foreach ( [ [ 'h' => 'x' ], [ 'h' => 25, 'm' => 0 ], [ 'h' => 0, 'm' => 0 ], [ 'h' => 2, 'm' => 60 ] ] as $value ) {
+			$this->assertSame( $value, Dicha_Skroutz_Feed_Monitor::on_cron_option_update( $value ) );
+		}
+	}
+
+	/**
 	 * logic: add_option of the cron option schedules the same way.
 	 */
 	public function test_cron_add_schedules_generation(): void {

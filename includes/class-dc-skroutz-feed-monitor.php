@@ -76,11 +76,29 @@ class Dicha_Skroutz_Feed_Monitor {
 	 */
 	public static function on_cron_option_update( $value ) {
 
-		if ( is_array( $value ) && array_key_exists( 'h', $value ) ) {
+		// Writes by WP-CLI or code are not sanitized: an invalid hour or minute leaves the schedule as it is.
+		if ( is_array( $value ) && array_key_exists( 'h', $value ) && self::is_valid_cron_value( $value ) ) {
 			self::maybe_set_generation_cron( $value + [ 'm' => 0 ] );
 		}
 
 		return $value;
+	}
+
+
+	/**
+	 * Whether the cron option has an hour that is empty or 1 to 24 and a minute (when present) of 0 to 59.
+	 *
+	 * @param array $value The cron option value, with the key h.
+	 *
+	 * @return bool
+	 */
+	private static function is_valid_cron_value( array $value ): bool {
+
+		$h = $value['h'];
+
+		if ( $h !== '' && ( ! is_numeric( $h ) || $h < 1 || $h > 24 ) ) return false;
+
+		return ! array_key_exists( 'm', $value ) || ( is_numeric( $value['m'] ) && $value['m'] >= 0 && $value['m'] <= 59 );
 	}
 
 

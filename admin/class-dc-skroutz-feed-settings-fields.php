@@ -534,6 +534,7 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 		$missing_terms = get_terms( [
 			'taxonomy'               => $taxonomy,
 			'include'                => array_values( $missing_ids ),
+			'number'                 => count( $missing_ids ),
 			'hide_empty'             => false,
 			'update_term_meta_cache' => false,
 		] );

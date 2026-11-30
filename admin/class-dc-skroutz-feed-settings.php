@@ -108,7 +108,7 @@ class Dicha_Skroutz_Feed_Settings {
 		// The plugin name is never translated.
 		add_submenu_page(
 			self::DC_MENU_SLUG,
-			'Skroutz/BestPrice XML',
+			'Skroutz/BestPrice XML by Digital Challenge',
 			'Skroutz/BestPrice XML',
 			self::CAPABILITY,
 			self::PAGE_SLUG,
@@ -238,7 +238,11 @@ class Dicha_Skroutz_Feed_Settings {
 			<form method="post" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>">
 				<?php
 				settings_fields( self::OPTION_GROUP );
-				do_settings_sections( self::SECTIONS_PAGE );
+				// WordPress 6.4+: the page reads its options in one query.
+					if ( function_exists( 'wp_prime_option_caches' ) ) {
+						wp_prime_option_caches( self::option_names() );
+					}
+					do_settings_sections( self::SECTIONS_PAGE );
 				?>
 				<input type="hidden" name="<?php echo esc_attr( self::FORM_COMPLETE_FIELD ); ?>" value="1">
 				<?php submit_button(); ?>
