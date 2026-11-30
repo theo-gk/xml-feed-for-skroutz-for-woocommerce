@@ -82,7 +82,7 @@
 | "XML feed generation failed. Enable and then check plugin logs for more details." | Η δημιουργία απέτυχε. | Στις ρυθμίσεις βάλε Log level "Basic logging" ή "Full logging", ξαναπροσπάθησε και στείλε στην υποστήριξη το αρχείο καταγραφής από WooCommerce → Status → Logs. |
 | "You are not allowed to generate the XML feed." | Ο λογαριασμός σου δεν είναι διαχειριστής. | Ζήτα από διαχειριστή να το κάνει. |
 | "Settings saved." | Οι ρυθμίσεις αποθηκεύτηκαν. | Τίποτα. |
-| "Nothing was saved: the form has more fields than the server accepts in one request (max_input_vars is ...). Ask your host to raise max_input_vars, or select fewer categories and tags." | Επέλεξες πάρα πολλές κατηγορίες ή ετικέτες και ο server δεν δέχεται τόσα πεδία σε μία αποστολή. Δεν αποθηκεύτηκε **τίποτα** και οι ρυθμίσεις σου έμειναν όπως ήταν. | Επέλεξε λιγότερες κατηγορίες ή ετικέτες (π.χ. το φίλτρο Include αντί για Exclude), ή ζήτα από το hosting να ανεβάσει το `max_input_vars` (π.χ. στο 3000). Μετά πάτα ξανά **Save Changes**. |
+| "Nothing was saved: the form has more fields than the server accepts in one request (max_input_vars is ...). Ask your host to raise max_input_vars, or select fewer categories and tags." | Επέλεξες πάρα πολλές κατηγορίες ή ετικέτες και ο server δεν δέχεται τόσα πεδία σε μία αποστολή. Δεν αποθηκεύτηκε **τίποτα** και οι ρυθμίσεις σου έμειναν όπως ήταν. | Επέλεξε λιγότερες κατηγορίες ή ετικέτες (π.χ. το φίλτρο Include αντί για Exclude), ή ζήτα από το hosting να ανεβάσει το `max_input_vars` (π.χ. στο 5000). Μετά πάτα ξανά **Save Changes**. |
 | Email "Alert about Skroutz XML generation at ..." | Το feed δεν ανανεώθηκε για πάνω από 4 ώρες. | Πάτα **Update XML feed**. Αν αποτύχει, δες τα logs και επικοινώνησε με την υποστήριξη. |
 
 ### Συχνές ερωτήσεις

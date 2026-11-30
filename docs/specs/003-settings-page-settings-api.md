@@ -100,7 +100,11 @@ code). The admin class keeps only the assets and the wrappers of spec 002.
    stores the value unsanitized, as today. So the sanitizers are public, stateless apart from
    `get_option()` of the stored value, and safe to call directly; every other writer of these
    options in the plugin (spec 005's abilities) calls the option's sanitizer itself before
-   `update_option()`. `register_setting()` stays on `admin_init` as in the DCP-016 template.
+   `update_option()`. `register_setting()` stays on `admin_init` as in the DCP-016 template, which
+   registers it only on the plugin's page or on the `options.php` POST of `OPTION_GROUP`.
+   The shared sanitizers (`sanitize_attribute_list`, `sanitize_yes_or_empty`, `sanitize_text`,
+   `sanitize_incl_excl_mode`) take an optional second argument `string $option`; a direct caller
+   passes the option name so the stored value is found (review round 1 fix).
 8. Scheduling moves from `save_settings()` to option hooks, registered on every request in
    `define_monitor_hooks()`:
    - `pre_update_option_dicha_skroutz_feed_cron` → `Monitor::on_cron_option_update( $value )`: when
@@ -115,7 +119,8 @@ code). The admin class keeps only the assets and the wrappers of spec 002.
      the same, for an option created by `add_option()` directly (`wp option add`).
 9. Removed: `Dicha_Skroutz_Feed_Admin::save_settings()`, the `admin_post_save_settings` hook, and
    every menu, settings and field method of the admin class. `Dicha_Skroutz_Feed_Admin` keeps
-   `__construct()`, `enqueue_styles()`, `enqueue_scripts()` and the four wrappers of spec 002.
+   `__construct()`, `enqueue_styles()` and `enqueue_scripts()` (spec 002 left no wrappers, see
+   `docs/decisions.md` → "No wrappers for moved static methods").
 10. The feed result flag after "Update XML feed" carries a nonce (security.md → flag after a
     redirect): `Dicha_Skroutz_Feed_Creator::create_feed_manual_mode()` adds
     `dicha_skroutz_feed_notice=` `wp_create_nonce( 'dicha_skroutz_feed_feed_result' )` to its
@@ -329,33 +334,7 @@ requirements 12 to 15; 4 not now, stays in Follow-ups.
   spec: selectWoo with AJAX search (a `wp_ajax_dicha_skroutz_feed_search_terms` action with
   `manage_options` and a nonce, paginated `get_terms()` with `search`, `number` 30, `offset`),
   and the page renders only the selected ids. Until then: the measured limits of this spec's
-  acceptance criteria.
-- (code review round 1, MAJOR) `admin/class-dc-skroutz-feed-settings.php` is over 600 lines,
-  mostly because the spec puts the sanitizers and the feed result notice in the template class.
-  Option: move the sanitizers to a `Dicha_Skroutz_Feed_Settings_Sanitizer` class with thin
-  delegates, if spec 005 keeps the same API.
-- (code review MINOR, security review low) `Monitor::on_cron_option_update()` schedules from an
-  unsanitized value when WP-CLI or code writes `dicha_skroutz_feed_cron` (requirement 7a accepts
-  it); `{"h":"x"}` builds `5 */x * * *` and Action Scheduler throws. Fix: schedule only when `h`
-  is `''` or numeric 1 to 24 (or pass the value through `sanitize_cron()` first); with spec 005.
-- (code review MINOR) A truncated save on a site where an option does not exist yet creates it with
-  the fallback (`''`, `[]`, cron `[ 'h' => '', 'm' => 0 ]`); the feed reads the same, but
-  `wp option get` then prints a value instead of "does not exist".
-- (performance review MINOR) The "at most 4 queries" acceptance check will likely measure about 8:
-  the two callbacks also read 4 autoload-off options (one query each). Fix: one
-  `wp_prime_option_caches( self::option_names() )` (WP 6.4+, behind `function_exists()`) before
-  `do_settings_sections()`, or count only the term queries in the measurement.
-- (performance review MINOR) The `get_terms()` with `include` for saved terms missing past the cap
-  has no `number` (performance.md → Database); add `'number' => count( $missing_ids )`.
-- (docs-writer) The guides suggest `max_input_vars` 3000 to the host, from general practice, not
-  from the spec; confirm or change.
-- (docs-writer, spec text) Requirement 9 mentions "the four wrappers of spec 002"; spec 002 decided
-  on no wrappers, so the admin class keeps only `__construct()` and the two enqueue methods.
-  `register_setting()` runs on `admin_init` only on the plugin page or the group's `options.php`
-  POST (template behaviour).
-- (decided in round 1) The page title stays `Skroutz/BestPrice XML` (no new texts) instead of the
-  template's "... by Digital Challenge"; the template's empty REGISTRY and FIELDS AND SECTIONS
-  separators are left out (accepted by the code reviewer, round 2).
+  acceptance criteria. Theo, 2026-11-30: left for later.
 - Existing lint findings on untouched lines of `admin/class-dc-skroutz-feed-creator.php` and
   `includes/class-dc-skroutz-feed-monitor.php` (`current_time()`, `date()`, naming, `in_array`):
   left as they are; the time sniffs change behaviour.

@@ -11,10 +11,21 @@ each section.
   template; 2) keep the sections page id `dicha_skroutz_feed_settings` (`SECTIONS_PAGE`); 3) keep
   requirements 12 to 15 (single-query taxonomy lists, cap, `array_flip`, `max_input_vars` guard);
   4) AJAX search for the categories and tags selects not now: stays in the spec's Follow-ups.
+- **Follow-ups of spec 003 (Theo, 2026-11-30):**
+  - Size of `admin/class-dc-skroutz-feed-settings.php` (over 600 lines, sanitizers and feed
+    notice in the template class): accepted. Do not raise it again in later reviews.
+  - A truncated save on a site where an option does not exist yet creates it with the fallback
+    (`''`, `[]`, cron `[ 'h' => '', 'm' => 0 ]`): Theo considers it ok.
+  - `max_input_vars` suggestion in the guides and to hosts: 5000. Not a follow-up any more.
+  - Page title `Skroutz/BestPrice XML by Digital Challenge`, as the DCP-016 template (replaces the
+    round 1 decision to keep the old title). Leaving out the template's empty REGISTRY and FIELDS
+    AND SECTIONS separators is ok.
+  - Fixed in PR #4 at Theo's request: the cron value is checked before scheduling, the option
+    caches are primed before the fields, the `include` query has a `number`.
+  - AJAX search for the selects: left for later. Old lint findings on untouched lines: left.
 - **Next (for the next session):** spec 004 (settings change log, DCP-019) starts only after PR #4
   is merged, in a new session, branch from the updated `main`. Spec 005 must call the shared
-  sanitizers with the option name (`sanitize_incl_excl_mode( $v, '<option>' )`, spec 003 R7a fix)
-  and should take up the cron-value follow-up of spec 003.
+  sanitizers with the option name (`sanitize_incl_excl_mode( $v, '<option>' )`, spec 003 R7a fix).
 
 ## Spec 002, admin class split part 1 (Theo, 2026-11-30)
 
