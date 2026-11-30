@@ -154,5 +154,5 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 | DCP-016 | applied | 2026-11-30 | #4 | Old version: menu, tab and settings inside the admin class, custom `admin_post_save_settings` handler (`includes/class-dc-skroutz-feed.php:123`), untranslated tab labels, no `settings_errors()`. Together with the admin class split (above). |
 | DCP-017 | applied | 2026-11-30 | #1 | Greek link text now English; no `-el.po` in the repo (translations from wordpress.org), so the Greek is not moved; `.pot` updated by hand. |
 | DCP-018 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `CLAUDE.md` or `.junie/` in the repo before. |
-| DCP-019 | applied | 2026-11-30 | #5 | Absent: no change log of settings. |
+| DCP-019 | applied | 2026-11-30 | #5 | Change log option `dicha_skroutz_feed_change_log`, 20 watched options from the settings registry (spec 004). |
 | DCP-020 | pending | 2026-11-30 | | Absent: no AI access level, no abilities. Needs DCP-019. |
