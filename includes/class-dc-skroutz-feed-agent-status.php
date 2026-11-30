@@ -505,14 +505,16 @@ class Dicha_Skroutz_Feed_Agent_Status {
 
 
 	/**
-	 * Human age of a time.
+	 * Age of a time in English (the messages are not translated).
 	 *
 	 * @param int $time Unix time.
 	 *
 	 * @return string
 	 */
 	private function age( int $time ): string {
-		return human_time_diff( $time, time() );
+		$minutes = (int) floor( max( 0, time() - $time ) / MINUTE_IN_SECONDS );
+
+		return $minutes < 120 ? $minutes . ' minutes' : (int) floor( $minutes / 60 ) . ' hours';
 	}
 
 
