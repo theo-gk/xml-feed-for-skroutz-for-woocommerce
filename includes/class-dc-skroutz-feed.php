@@ -91,6 +91,7 @@ class Dicha_Skroutz_Feed {
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-agent-access.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-agent-status.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-abilities.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-product-entry.php';
 
 		/**
 		 * The class responsible for defining all actions that occur in the admin area.
