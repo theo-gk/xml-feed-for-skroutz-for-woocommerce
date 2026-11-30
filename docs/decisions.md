@@ -3,6 +3,52 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Specs 006 to 009, the five read abilities (architect plan, 2026-11-30, waits for Theo)
+
+Theo's request was size L, so it is split into four M specs. They are built one at a time: each
+spec branches from `main` only after the one before it is merged, because each adds its abilities
+to the same `custom_definitions()` of the abilities class. Every ability is read only, at access
+level Read only, with permission `manage_options`, and none starts a generation.
+
+| Spec | Abilities | Depends on | Touches the creator |
+|---|---|---|---|
+| 006 | `explain-product`, `preview-product-entry` | 005 (merged) | one public read-only method, `preview_product()` |
+| 007 | `list-setting-values` | 006 | no |
+| 008 | `find-products-missing-data` | 007 | no |
+| 009 | `get-generation-stats` | 008, plus Theo's yes below | yes, a write path (see below) |
+
+- **Why 006 first, with both abilities (agrees with Theo).** They need the same single computation
+  (one product's entry, computed by the creator itself), and "why is product X not in the feed" is
+  the one Theo marked VERY IMPORTANT. 006 also sets the shape the later specs copy: one small
+  definitions class per ability group (`Dicha_Skroutz_Feed_Product_Abilities`, as
+  `Dc_Custom_Availability_Min_Qty_Ability` in dc-custom-availability), and
+  `custom_definitions()` returns the union of those classes' definitions. Each later spec adds one
+  line there.
+- **Why not 007 first, although it is the easiest.** It needs nothing from 006, and 006 needs
+  nothing from it: `explain-product` names only the product's own categories and tags itself.
+  Putting 007 first would only push the important spec back by one build and review cycle. If
+  Theo wants a quick, low-risk first run anyway, 007 can swap with 006. Nothing else changes.
+- **008 after 007.** It is the spec where performance matters most: a window of at most about 100
+  products per call, with a keyset cursor on the product id, primed caches, and the same data
+  helper getters the creator uses to decide "no image", "no category" and "price 0". It reuses
+  006's checks.
+- **009 needs Theo's decision before its spec is written (open).** Today the duration, peak
+  memory and counts exist only as WooCommerce log lines. Nothing is written at log level
+  `disabled`, and counts are written only at `full`. The log handler can be the database or
+  files. So reading the logs is fragile, and the architect recommends against it. The
+  recommendation is a write path in the generation: at the end of `run_generation()` a new action
+  `dicha_skroutz_feed/generation/finished` with the run's numbers (start, duration, peak memory,
+  memory limit, products exported, products skipped, result, trigger). A small listener class
+  then keeps the last 10 runs in a non-autoloaded option `dicha_skroutz_feed_generation_stats`
+  (about 2 KB, removed by `uninstall.php`'s `dicha_skroutz_feed_%`). This changes the creator
+  more than "one small read-only method": about 10 added lines in a private method, plus a new
+  public hook. The feed bytes stay the same, and the baseline check of spec 006 applies there
+  too. Without Theo's yes, 009 is dropped or limited to what `get-status` already reads.
+- **Byte-for-byte rule for every spec that touches the creator:** `git diff main --
+  admin/class-dc-skroutz-feed-creator.php` shows only added lines. The feed generated on the local
+  site equals `.git/dc-feed-baseline-skroutz.xml`, except for the `<created_at>` line (commands in
+  spec 006 → Acceptance criteria).
+
 ## Spec 005, AI access and abilities (Theo, 2026-11-30)
 
 - **Kickoff.** One spec (no parallel question); no browser QA for 005 (Theo): the AI assistant
