@@ -197,6 +197,12 @@ class Dicha_Skroutz_Feed {
 		$monitor = new Dicha_Skroutz_Feed_Monitor();
 
 		$this->loader->add_action( Dicha_Skroutz_Feed_Monitor::MONITOR_HOOK, $monitor, 'check_feed_generation_status', 10, 1 );
+
+		// the schedule follows the options, whoever writes them (settings form, WP-CLI, REST)
+		$this->loader->add_filter( 'pre_update_option_dicha_skroutz_feed_cron', $monitor, 'on_cron_option_update' );
+		$this->loader->add_filter( 'pre_update_option_dicha_skroutz_feed_monitor_enabled', $monitor, 'on_monitor_option_update' );
+		$this->loader->add_action( 'add_option_dicha_skroutz_feed_cron', $monitor, 'on_cron_option_add', 10, 2 );
+		$this->loader->add_action( 'add_option_dicha_skroutz_feed_monitor_enabled', $monitor, 'on_monitor_option_add', 10, 2 );
 	}
 
 	/**
