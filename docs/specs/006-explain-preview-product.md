@@ -482,7 +482,37 @@ Answers (Theo, 2026-11-30): 1 yes, 1000 is enough (the measured-cost fallback st
 - [F-UP-006-1] (performance review of the spec) The 1000-variation measurement covers only the
   size-grouping path. Add `create 1000 nosize` to `tests/manual/large-variable-product.php` to measure
   1000 one-variation groups (second attribute not a size) with the same limits.
+- [F-UP-006-2] (code review, major) `explainer.php:107-116` / `feed_node()` 163-164: for a variable
+  product asked, `feed_*` comes from `entries[0]` (one variation's price) while `computed` is the
+  parent's `get_price()` (the minimum), so `changed_by_filter` can be true with no filter at all (e.g.
+  colours with different prices). Fix: for a variable product asked, `feed_*` null and
+  `changed_by_filter` false; compare only for a simple product or a variation. Needs a `logic` test.
+- [F-UP-006-3] (performance review, major) `product-entry.php:339`: `_prime_post_caches( $chunk, false, true )`
+  leaves `get_term_ids( 'product_shipping_class' )` at one query per variation (~1,000 of the 1,126
+  measured). `true` as the 2nd argument gives ~5 queries. Spec requirement 4 changes with it.
+- [F-UP-006-4] (performance review, minor) `product-entry.php:102`: the children and images are primed
+  before `preview_product()` refuses with `preview_unavailable`. Check the same condition in
+  `for_product()` before `prime_caches()`.
+- [F-UP-006-5] (security review, low) `creator.php:565-572`: a client filter on
+  `dicha_skroutz_feed_product_query_args` at `PHP_INT_MAX` registered after ours can rewrite `include`,
+  so a preview builds the whole catalogue in one request; from the 20th product
+  `maybe_flush_runtime_cache()` reads an unset typed `$memory_limit` → fatal 500. Fix: call
+  `find_max_memory_limit()` in `preview_product()`, or keep only `$product_id` from
+  `collect_products_for_export()` before the build.
+- [F-UP-006-6] (code review, minor) `product-entry.php:97`: the `product_too_large` message says "Ask
+  about one variation instead", but a variation resolves to its parent and gets the same 422. Same text
+  in `docs/support-agent.md`.
+- [F-UP-006-7] (code review, minor) `explainer.php:306`: reasons from checks have `message` = the code
+  with spaces ("not published"). A short English message per code.
+- [F-UP-006-8] (code review, minor) `ProductExplainerPriceTest` is a separate class for one regression
+  (the supervisor asked for it so the test-engineer's file stayed untouched); it could move into
+  `ProductExplainerTest`. Tests are ~2,170 lines for ~1,200 of production code, mostly required by the spec.
+- [F-UP-006-9] (performance review) Acceptance criterion "≤ 64 MB peak" cannot pass on any site whose
+  boot alone is larger (local: 266 MB boot, 296 MB with the 1000-variation fixture). Measured delta ~30 MB.
+  Proposed wording: "≤ 64 MB over the WP-CLI boot". Theo to decide.
+- [F-UP-006-10] (docs-writer) The fixture's option `dc_perf_fixture_attributes` (local-only, removed by
+  `delete`) is not in `docs/developer.md`.
 
-Follow-ups Next: F-UP-006-2
+Follow-ups Next: F-UP-006-11
 
 Next: spec 007 (`list-setting-values`), after this one is merged, in a new session from the updated `main`.
