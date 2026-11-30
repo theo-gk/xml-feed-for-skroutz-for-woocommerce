@@ -234,6 +234,20 @@ Meta ανά προϊόν ή παραλλαγή: `dicha_skroutz_feed_custom_avail
 
 Pattern DCP-020. Οι ικανότητες είναι της WordPress Abilities API (WordPress 6.9+, χωρίς αυτήν δεν καταχωρίζεται τίποτα) και εκτίθενται μέσω REST (`wp-abilities/v1`) και MCP. Όνομα: `xml-feed-for-skroutz-for-woocommerce/<ability>`. Κατηγορία: `xml-feed-for-skroutz-for-woocommerce`. Spec: `docs/specs/005-ai-access-and-abilities.md`.
 
+### Σύνδεση βοηθού AI (MCP)
+
+Το πρόσθετο μόνο καταχωρίζει τις abilities. Ο βοηθός τις φτάνει μέσω του επίσημου πρόσθετου **MCP Adapter** (wordpress.org, απαιτεί WordPress 6.9+ και PHP 7.4+). Οι abilities είναι σημαδεμένες ως public για MCP (`meta.mcp.public`), οπότε τις δείχνει ο default server του, και εμφανίζονται μόνο όταν το επίπεδο είναι πάνω από `off`.
+
+- Εγκατάσταση: Plugins → Add New → "MCP Adapter", ή `wp plugin install mcp-adapter --activate`.
+- Endpoint του default server (HTTPS): `<Site Address>/wp-json/mcp/mcp-adapter-default-server`.
+- Authentication: Application Passwords του WordPress (Users → Profile → Application Passwords), HTTP Basic. Ο adapter δεν έχει OAuth: web εφαρμογές chat (claude.ai, ChatGPT web) δεν συνδέονται απευθείας σήμερα. Desktop και CLI clients συνδέονται.
+- Tools του default server: `mcp-adapter-discover-abilities`, `mcp-adapter-get-ability-info`, `mcp-adapter-execute-ability`.
+- Ο χρήστης του Application Password πρέπει να είναι Administrator: κάθε ability του πρόσθετου θέλει και `manage_options`. Σύσταση: ξεχωριστός χρήστης administrator μόνο για τον βοηθό. Για να κοπεί η πρόσβαση: επίπεδο Off και ανάκληση του Application Password.
+- Desktop clients (Claude Desktop: Settings → Developer → Edit Config. Cursor: `~/.cursor/mcp.json`) μέσω του helper `npx -y @automattic/mcp-wordpress-remote@latest` με env `WP_API_URL` (το endpoint), `WP_API_USERNAME`, `WP_API_PASSWORD` (το application password).
+- Claude Code: `claude mcp add --transport http <όνομα> <endpoint> --header "Authorization: Basic <base64 του username:application password>"`.
+- Τοπικά/WP-CLI (STDIO): `wp mcp-adapter serve --server=mcp-adapter-default-server --user=<login διαχειριστή>`.
+- Το application password είναι διαπιστευτήριο: το δημιουργεί και το δίνει άνθρωπος, ο agent δεν το ζητά στη συζήτηση ούτε το γράφει σε tickets.
+
 ### Επίπεδα πρόσβασης
 
 Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off` (προεπιλογή), `read`, `read_changes`. Η option `dicha_skroutz_feed_agent_access_until` κρατά το τέλος του `read_changes`: Unix time ή `permanent`.
