@@ -341,7 +341,8 @@ None open. Decided (Theo, 2026-11-30):
   their names), so an assistant maps names to ids and a preview can show names.
 - WooCommerce log entries of the creator in `get-last-errors`.
 
-Review round 1 (2026-11-30), findings that did not block, for Theo to decide:
+Review round 1 (2026-11-30), findings that did not block. Theo asked to fix all three in PR #6:
+fixed in 08f44fe, ed23cad and d44a6ee (delta reviews code, security and performance PASS).
 - (security, low) `update-setting` on a list setting (`manufacturer`, `color`, `size`,
   `title_attributes`) accepts nested arrays (`[["brand"]]`): `fits_type()` checks only that it is a
   list and `sanitize_attribute_list()` keeps nested arrays after `wc_clean()`. After a human's yes
@@ -354,3 +355,14 @@ Review round 1 (2026-11-30), findings that did not block, for Theo to decide:
   `as_next_scheduled_action()` and the lock `SELECT` run twice (up to 6 + 2 queries, still under
   50 ms); `get-last-errors` runs the lock `SELECT` once more (9 queries, not 8). Fix: one instance
   per call, memoize `next_generation_raw()` / `lock_time()`, or correct the budget numbers.
+
+Delta review of those fixes (code-reviewer, 2026-11-30), minor, for Theo to decide:
+- The `Dicha_Skroutz_Feed_Agent_Status` instance (and its memoized next generation and lock time)
+  lives as long as the PHP process, because `Dicha_Skroutz_Feed_Abilities` is built once at
+  bootstrap. Over HTTP MCP every call is its own request, so no effect; over STDIO
+  (`wp mcp-adapter serve`, one process per session) later `get-status` / `get-last-errors` calls
+  show the lock and next generation of the first call. Fix: reset `$this->agent_status = null` at
+  the start of the `get-status` and `get-last-errors` execute callbacks.
+- The `where` of the `schedule` check filters Scheduled Actions by `status=pending`, which is empty
+  by definition when that check fails; drop `status` (or use `failed`) for `schedule`, keep
+  `pending` for `jobs_overdue`.
