@@ -128,6 +128,7 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 == Changelog ==
 
 = Unreleased =
+* Feature: AI assistants with Read only access can explain why a product or variation is or is not in the feed (with its price and availability), and show its XML entry without generating the feed.
 * Feature: AI assistants can read the feed status, errors, settings and their change log, and with your permission change the plugin's settings, one at a time after your yes. Off until you allow it in Digital Challenge → AI assistant.
 * Fix: Global Price Increase, Fixed Shipping Cost and Free Shipping over accept only non-negative numbers (a comma is read as the decimal point).
 * Feature: Every change of the plugin's settings is recorded (who, when, from where), starting with this version.

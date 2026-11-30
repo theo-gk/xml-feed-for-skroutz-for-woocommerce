@@ -245,7 +245,7 @@ class Dicha_Skroutz_Feed_Abilities {
 	 * @return array<string, array<string, mixed>>
 	 */
 	private function custom_definitions(): array {
-		return [];
+		return ( new Dicha_Skroutz_Feed_Product_Abilities() )->definitions();
 	}
 
 
