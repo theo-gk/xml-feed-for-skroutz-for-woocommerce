@@ -16,6 +16,10 @@ each section.
 - **Product list availability filter, `meta_query` on `meta_value` (performance follow-up of
   spec 002): ignored by theo-gk.** Kept as it is: admin-only and used rarely. Do not raise it again
   in later reviews unless the filter starts running outside the admin product list.
+- **Next (for the next session):** spec 003 (settings page, Settings API) starts only after PR #2
+  is merged, in a new session, branch from the updated `main`. It inherits the "no wrappers" rule
+  above and the minor follow-ups of spec 002 that touch the admin class (methods without
+  visibility, non-strict `in_array`).
 
 ## Overnight run (2026-11-30, decisions delegated by Theo, to review in PR #1)
 
