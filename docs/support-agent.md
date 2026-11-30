@@ -402,14 +402,14 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 | `variation_not_located` | | Ο γονέας είναι στο feed, αλλά κανένας κόμβος δεν περιέχει την παραλλαγή και κανένας έλεγχος δεν αποτυγχάνει: developer | Προϊόν |
 | `node_error` | (του feed) | Άγνωστος κωδικός σφάλματος του feed (μόνο στο `skipped`): το μήνυμα είναι του feed | |
 
-Τα μηνύματα και τα `fix` των λόγων είναι αγγλικά, ελεύθερο κείμενο (δεν είναι σταθερά). Οι κωδικοί, το `feed_code`, το `where` και το `count` είναι σταθερά. Στην τιμή, το `changed_by_filter` true σημαίνει ότι φίλτρο ή πρόσθετο τιμολόγησης άλλαξε την τιμή που θα υπολογίζαμε (`computed` διαφορετικό από `feed_price`).
+Τα μηνύματα και τα `fix` των λόγων είναι αγγλικά, ελεύθερο κείμενο (δεν είναι σταθερά). Οι κωδικοί, το `feed_code`, το `where` και το `count` είναι σταθερά. Στην τιμή, το `changed_by_filter` true σημαίνει ότι φίλτρο ή πρόσθετο τιμολόγησης άλλαξε την τιμή που θα υπολογίζαμε (`computed` διαφορετικό από `feed_price`). Για variable προϊόν που ρωτήθηκε ως προϊόν, το `feed_price` είναι null και το `changed_by_filter` false (η τιμή είναι ανά παραλλαγή): δες την τιμή στην παραλλαγή.
 
 **Σφάλματα της κλήσης** (δεν είναι λόγοι):
 
 | Code | HTTP | Πότε | Τι λέει η υποστήριξη |
 |---|---|---|---|
 | `dicha_skroutz_feed_product_not_found` | 404 | `No product or variation has this id.` Το id δεν είναι προϊόν, ή είναι παραλλαγή χωρίς γονέα. | Έλεγξε το id (η παραλλαγή έχει δικό της id) και ότι είναι προϊόν WooCommerce. |
-| `dicha_skroutz_feed_product_too_large` | 422 | `The product has more than 1000 variations. Ask about one variation instead.` | Ρώτα για μία παραλλαγή αντί για το προϊόν. Το όριο είναι 1000 παραλλαγές (`MAX_VARIATIONS`) και προστατεύει από timeout. Αν χρειάζεται όλο το προϊόν, developer. |
+| `dicha_skroutz_feed_product_too_large` | 422 | `The product has more than 1000 variations. Explain and preview are not available for it.` | Το explain/preview δεν είναι διαθέσιμο για προϊόν με πάνω από 1000 παραλλαγές (ούτε ρωτώντας για μία από τις παραλλαγές του, γιατί λύνεται στο γονικό). Το όριο είναι 1000 παραλλαγές (`MAX_VARIATIONS`) και προστατεύει από timeout. Αν χρειάζεται όλο το προϊόν, developer. |
 | `dicha_skroutz_feed_preview_unavailable` | 503 | Το site έχει εξωτερική (persistent) object cache που δεν μπορεί να αδειάσει μόνο την cache του αιτήματος: WordPress πριν το 6.1 ή παλιό drop-in Redis/Memcached. Η προεπισκόπηση δεν τρέχει (κανένα query), για να μην αδειάσει όλη η cache. | Ενημέρωση του WordPress (6.1+) ή του drop-in, από τον πελάτη ή το hosting. Μέχρι τότε ακολούθησε τη λίστα "Προϊόν λείπει από το feed". Δεν διορθώνεται από ρύθμιση. |
 
 Ισχύουν και τα κοινά σφάλματα (`dc_agent_access_denied`, `dc_rate_limited`). Κάθε κλήση εκτελεί τα φίλτρα `dicha_skroutz_feed_*` όπως η δημιουργία: αν ο πελάτης έχει δικό του κώδικα εκεί, τρέχει και στην κλήση.
