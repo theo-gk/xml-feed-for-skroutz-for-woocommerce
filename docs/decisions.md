@@ -10,6 +10,11 @@ each section.
 - **Open questions of spec 004 (Theo):** 1) yes, one-argument `sanitize_categories_mode()` and
   `sanitize_tags_mode()` for the form and the registry; 2) Theo installs `wp-cli.phar` in Laragon,
   so the `via: cli` acceptance check runs as written.
+- **Next (for the next session):** spec 005 (AI access and abilities, DCP-020) starts only after
+  PR #5 is merged and the lock heartbeat (commit `b2be05a`) is on `main`, in a new session, branch
+  from the updated `main`. Have the architect re-check the 005 draft against `main` first (004 was
+  drafted before 003 and needed a refresh). The registry now lives in
+  `admin/class-dc-skroutz-feed-settings-registry.php`; 005 adds its entries there.
 
 ## Spec 003, settings page on the Settings API (Theo, 2026-11-30)
 
