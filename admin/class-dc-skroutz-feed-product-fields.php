@@ -1,5 +1,9 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 /**
  * The custom Skroutz/BestPrice fields in the product edit screen and in the variations.
  *

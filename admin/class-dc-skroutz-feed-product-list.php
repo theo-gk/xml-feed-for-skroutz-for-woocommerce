@@ -1,5 +1,9 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 /**
  * The Skroutz availability column, filter and quick/bulk edit fields of the admin products list.
  *

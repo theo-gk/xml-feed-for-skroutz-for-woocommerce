@@ -229,6 +229,7 @@ class Dicha_Skroutz_Feed_Monitor {
 	 * @return string The formatted email subject line including the site name and current date.
 	 */
 	private function get_email_alert_subject(): string {
+		/* translators: 1: site name, 2: date. */
 		return sprintf( esc_html__( 'Alert about Skroutz XML generation at %1$s (%2$s)', 'xml-feed-for-skroutz-for-woocommerce' ), get_bloginfo(), current_time( 'D d-m-Y' ) );
 	}
 
@@ -244,9 +245,11 @@ class Dicha_Skroutz_Feed_Monitor {
 	private function get_email_alert_message( bool $generation_error, string $last_run_display_time ): string {
 
 		if ( $generation_error ) {
+			/* translators: %s: last generation time. */
 			$message = sprintf( __( 'Possible error in Skroutz XML generation process. Last time generated: %s', 'xml-feed-for-skroutz-for-woocommerce' ), $last_run_display_time );
 		}
 		else {
+			/* translators: %s: last generation time. */
 			$message = sprintf( __( 'The Skroutz XML file generation was successful and is back on schedule. Last time generated: %s', 'xml-feed-for-skroutz-for-woocommerce' ), $last_run_display_time );
 		}
 
