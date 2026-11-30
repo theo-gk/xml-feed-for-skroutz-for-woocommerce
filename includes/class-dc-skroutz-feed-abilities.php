@@ -506,40 +506,7 @@ class Dicha_Skroutz_Feed_Abilities {
 	 * @return array<int, array<string, string>>
 	 */
 	private function checks(): array {
-		$checks  = [];
-		$license = self::license();
-
-		if ( $license['required'] ) {
-			$checks[] = [
-				'id'      => 'license_key',
-				'label'   => 'License key',
-				'state'   => $license['key_set'] ? 'ok' : 'attention',
-				'message' => $license['key_set'] ? 'A license key is saved.' : 'No license key: the plugin gets no updates.',
-				'where'   => admin_url( 'admin.php?page=dc-licenses' ),
-			];
-		}
-
-		if ( function_exists( 'as_get_scheduled_actions' ) ) {
-			$overdue  = as_get_scheduled_actions(
-				[
-					'group'        => 'xml-feed-for-skroutz-for-woocommerce',
-					'status'       => 'pending',
-					'date'         => gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS ),
-					'date_compare' => '<=',
-					'per_page'     => 1,
-				],
-				'ids'
-			);
-			$checks[] = [
-				'id'      => 'jobs_overdue',
-				'label'   => 'Scheduled jobs',
-				'state'   => empty( $overdue ) ? 'ok' : 'attention',
-				'message' => empty( $overdue ) ? 'No job of the plugin is more than an hour late.' : 'Jobs of the plugin are more than an hour late: WP-Cron or the Action Scheduler queue may not be running.',
-				'where'   => admin_url( 'admin.php?page=wc-status&tab=action-scheduler&status=pending&s=xml-feed-for-skroutz-for-woocommerce' ),
-			];
-		}
-
-		return $checks;
+		return ( new Dicha_Skroutz_Feed_Agent_Status() )->checks();
 	}
 
 
@@ -550,7 +517,7 @@ class Dicha_Skroutz_Feed_Abilities {
 	 * @return array<string, mixed>
 	 */
 	private function details(): array {
-		return [];
+		return ( new Dicha_Skroutz_Feed_Agent_Status() )->details();
 	}
 
 
@@ -662,71 +629,16 @@ class Dicha_Skroutz_Feed_Abilities {
 	 * @return array<string, callable>
 	 */
 	private function error_sources(): array {
+		$status  = new Dicha_Skroutz_Feed_Agent_Status();
 		$sources = [];
 
 		if ( function_exists( 'as_get_scheduled_actions' ) && class_exists( 'ActionScheduler' ) ) {
-			$sources['jobs'] = [ $this, 'failed_jobs' ];
+			$sources['jobs'] = [ $status, 'failed_jobs' ];
 		}
+
+		$sources['feed'] = [ $status, 'feed_errors' ];
 
 		return $sources;
-	}
-
-
-	/**
-	 * Area "jobs": failed Action Scheduler actions of the plugin's group since a time, one item per
-	 * hook with its count and the last failure message.
-	 *
-	 * @param int $since Unix time.
-	 *
-	 * @return array<int, array<string, mixed>>
-	 */
-	public function failed_jobs( int $since ): array {
-		$by_hook = [];
-
-		try {
-			$ids = as_get_scheduled_actions(
-				[
-					'group'    => 'xml-feed-for-skroutz-for-woocommerce',
-					'status'   => 'failed',
-					'per_page' => 100,
-					'orderby'  => 'date',
-					'order'    => 'DESC',
-				],
-				'ids'
-			);
-
-			foreach ( $ids as $id ) {
-				$hook = ActionScheduler::store()->fetch_action( $id )->get_hook();
-				$logs = ActionScheduler::logger()->get_logs( $id );
-				$last = empty( $logs ) ? null : end( $logs );
-				$time = $last ? $last->get_date()->getTimestamp() : null;
-
-				if ( null !== $time && $time < $since ) {
-					continue;
-				}
-
-				if ( ! isset( $by_hook[ $hook ] ) ) {
-					$by_hook[ $hook ] = [
-						'time'    => null === $time ? null : gmdate( 'Y-m-d\TH:i:s\Z', $time ),
-						'code'    => 'job_failed',
-						'message' => 'Job ' . $hook . ' failed' . ( $last ? ': ' . mb_substr( wp_strip_all_tags( $last->get_message() ), 0, 200 ) : '.' ),
-						'count'   => 0,
-						'entity'  => [
-							'type' => 'job',
-							'id'   => (string) $id,
-						],
-						'where'   => admin_url( 'admin.php?page=wc-status&tab=action-scheduler&status=failed&s=' . rawurlencode( $hook ) ),
-					];
-				}
-
-				++$by_hook[ $hook ]['count'];
-			}
-		}
-		catch ( Throwable $e ) {
-			return [];
-		}
-
-		return array_values( $by_hook );
 	}
 
 
