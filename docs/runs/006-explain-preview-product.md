@@ -26,7 +26,8 @@ Usage-limit messages: 0. Estimated at API list prices. Supervisor and architect 
 - Round 2: not needed · Blockers: 0 · Follow-ups: 10 (F-UP-006-1 to -10; two major: variable-product `changed_by_filter`, shipping-class term priming)
 - Browser QA: did not run (no screen)
 - Docs writer: ran, spec/code differences found: 0 (two undocumented extras noted)
-- Human interventions beyond the spec approval: 0 so far (open: 64 MB criterion wording, access-level checks at Off and Read only)
+- After PASS, Theo asked to fix F-UP-006-2 to -8 and -10 before merge (2026-12-01): 1 implementer run, 1 docs-writer run, 3 delta reviews (all PASS at 005efdb). The performance reviewer's root cause for -3 was wrong (the ~1,000 queries are WooCommerce's `read_meta`, not terms); -5 fixed in part, rest is F-UP-006-11.
+- Human interventions beyond the spec approval: 1 (the follow-up fixes above) (open: 64 MB criterion wording, access-level checks at Off and Read only)
 - Usage-limit messages: 0
 
 ## What slowed us down
