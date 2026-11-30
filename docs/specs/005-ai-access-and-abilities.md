@@ -257,7 +257,8 @@ Target: 50,000 products, 250,000 variations, 5,000 terms, shared hosting without
   `as_next_scheduled_action()`, on the indexed `hook`/`status`/`group_id` columns of
   `actionscheduler_actions`. Under 50 ms.
 - `get-last-errors`: `jobs` per hook one `count` query, one ids query (`per_page` 1), one
-  `fetch_action()` and one `get_logs()`: 2 × 4 = 8 queries whatever the size of the queue; `feed`:
+  `fetch_action()` and one `get_logs()`: 2 × 4 = 8 queries whatever the size of the queue, plus one
+  prepared `SELECT` for the lock (read once per request); `feed`:
   two `get_option()` and one `file_exists()`.
 - `list-settings`: 23 settings over 22 non-autoloaded options, one query each. Lists are bounded
   by what the form allows (term ids of at most 5,000 terms). `list-setting-changes`: spec 004's

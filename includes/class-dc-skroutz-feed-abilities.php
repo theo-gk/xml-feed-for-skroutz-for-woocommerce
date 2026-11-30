@@ -42,6 +42,14 @@ class Dicha_Skroutz_Feed_Abilities {
 
 
 	/**
+	 * The status builder, created on first use.
+	 *
+	 * @var Dicha_Skroutz_Feed_Agent_Status|null
+	 */
+	private $agent_status = null;
+
+
+	/**
 	 ************************
 	 ***** REGISTRATION *****
 	 ************************
@@ -506,7 +514,21 @@ class Dicha_Skroutz_Feed_Abilities {
 	 * @return array<int, array<string, string>>
 	 */
 	private function checks(): array {
-		return ( new Dicha_Skroutz_Feed_Agent_Status() )->checks();
+		return $this->agent_status()->checks();
+	}
+
+
+	/**
+	 * The one status builder of the request, so the queue and the lock are read once.
+	 *
+	 * @return Dicha_Skroutz_Feed_Agent_Status
+	 */
+	private function agent_status(): Dicha_Skroutz_Feed_Agent_Status {
+		if ( null === $this->agent_status ) {
+			$this->agent_status = new Dicha_Skroutz_Feed_Agent_Status();
+		}
+
+		return $this->agent_status;
 	}
 
 
@@ -517,7 +539,7 @@ class Dicha_Skroutz_Feed_Abilities {
 	 * @return array<string, mixed>
 	 */
 	private function details(): array {
-		return ( new Dicha_Skroutz_Feed_Agent_Status() )->details();
+		return $this->agent_status()->details();
 	}
 
 
@@ -629,7 +651,7 @@ class Dicha_Skroutz_Feed_Abilities {
 	 * @return array<string, callable>
 	 */
 	private function error_sources(): array {
-		$status  = new Dicha_Skroutz_Feed_Agent_Status();
+		$status  = $this->agent_status();
 		$sources = [];
 
 		if ( function_exists( 'as_get_scheduled_actions' ) && class_exists( 'ActionScheduler' ) ) {

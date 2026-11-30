@@ -16,6 +16,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Dicha_Skroutz_Feed_Agent_Status {
 
 	/**
+	 * Result of as_next_scheduled_action(), read once per instance (null: not read yet).
+	 *
+	 * @var int|bool|null
+	 */
+	private $next_generation = null;
+
+	/**
+	 * Whether the lock was read, and its time.
+	 *
+	 * @var bool
+	 */
+	private $lock_read = false;
+
+	/**
+	 * Time of the lock's last heartbeat.
+	 *
+	 * @var int|null
+	 */
+	private $lock_time = null;
+
+	/**
 	 * The checks of get-status, in order: id, label, state (ok, attention, error, off), message, where.
 	 *
 	 * @return array<int, array<string, string>>
@@ -440,11 +461,15 @@ class Dicha_Skroutz_Feed_Agent_Status {
 	 * @return int|bool
 	 */
 	private function next_generation_raw() {
-		if ( ! function_exists( 'as_next_scheduled_action' ) ) {
-			return false;
+		if ( null !== $this->next_generation ) {
+			return $this->next_generation;
 		}
 
-		return as_next_scheduled_action( Dicha_Skroutz_Feed_Monitor::GENERATION_HOOK, [], Dicha_Skroutz_Feed_Monitor::GROUP );
+		$this->next_generation = function_exists( 'as_next_scheduled_action' )
+			? as_next_scheduled_action( Dicha_Skroutz_Feed_Monitor::GENERATION_HOOK, [], Dicha_Skroutz_Feed_Monitor::GROUP )
+			: false;
+
+		return $this->next_generation;
 	}
 
 
@@ -466,6 +491,10 @@ class Dicha_Skroutz_Feed_Agent_Status {
 	private function lock_time(): ?int {
 		global $wpdb;
 
+		if ( $this->lock_read ) {
+			return $this->lock_time;
+		}
+
 		$value = $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT option_value FROM {$wpdb->options} WHERE option_name = %s",
@@ -473,7 +502,10 @@ class Dicha_Skroutz_Feed_Agent_Status {
 			)
 		);
 
-		return is_string( $value ) && '' !== $value ? (int) $value : null;
+		$this->lock_read = true;
+		$this->lock_time = is_string( $value ) && '' !== $value ? (int) $value : null;
+
+		return $this->lock_time;
 	}
 
 
