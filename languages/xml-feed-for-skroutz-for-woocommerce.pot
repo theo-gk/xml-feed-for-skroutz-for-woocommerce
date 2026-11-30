@@ -1,550 +1,575 @@
-#, fuzzy
+# Copyright (C) 2026 Digital Challenge
+# This file is distributed under the GPL-2.0+.
 msgid ""
 msgstr ""
-"Project-Id-Version: XML Feed for Skroutz for WooCommerce\n"
-"Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-09-30 23:13+0000\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Project-Id-Version: XML Feed for Skroutz & BestPrice for WooCommerce 1.2.4\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/xml-feed-for-skroutz-for-woocommerce\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: \n"
-"Language: \n"
-"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Loco https://localise.biz/\n"
-"X-Loco-Version: 2.6.14; wp-6.7.1\n"
-"X-Domain: xml-feed-for-skroutz-for-woocommerce"
+"POT-Creation-Date: 2026-11-30T11:53:13+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: xml-feed-for-skroutz-for-woocommerce\n"
 
-#. 1: A select input for cron schedule. 2: the CSS class for schedule description. 3: CSS styles. 4: Number representing the minute
-#: admin/class-dc-skroutz-feed-admin.php:627
-#, php-format
-msgid ""
-"%1$s<span class=\"%2$s\" style=\"%3$s\">, starting at 00:XX, where XX is the "
-"%4$s minute.</span>"
+#. Plugin Name of the plugin
+#: xml-feed-for-skroutz-for-woocommerce.php
+msgid "XML Feed for Skroutz & BestPrice for WooCommerce"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:640
-msgid ""
-"<strong>Fill the \"minute\" field with a number between 0-59.</strong> If "
-"you insert the value \"45\", then the import will start running at 00:45 at "
-"night (UTC time), and then every X hours, depending on the \"hour\" field. "
-"Suggested values: 45-55 so that the feed is ready when Skroutz fetches your "
-"XML."
+#. Plugin URI of the plugin
+#: xml-feed-for-skroutz-for-woocommerce.php
+msgid "https://wordpress.org/plugins/xml-feed-for-skroutz-for-woocommerce/"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:975
-msgid ""
-"Add new field for inserting the EAN/Barcode info. The field will appear "
-"under WooCommerce SKU field."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1508
-#, php-format
-msgid "Alert about Skroutz XML generation at %1$s (%2$s)"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:224
-msgid "Attributes in Product name"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1260
-msgid "Available"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1261
-msgid "Available from 1 to 3 days"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1263
-msgid "Available from 4 to 10 days"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1262
-msgid "Available from 4 to 6 days"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:754
-#: admin/class-dc-skroutz-feed-admin.php:785
-#: admin/class-dc-skroutz-feed-admin.php:807
-#: admin/class-dc-skroutz-feed-admin.php:898
-msgid "Available product attributes:"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1264
-msgid "Available up to 12 days"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1265
-msgid "Available up to 30 days"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1082
-msgid "Basic logging"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1099
-msgid "Basic logging only shows info about feed generation."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:531
-msgid "Changes have been saved."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:194
-msgid "Color"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:387
-msgid "Create XML feed"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:212
-msgid "Default Availability"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1270
-msgid "Default availability"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:206
-msgid "Default size if missing"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1258
-msgid "Deprecated"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:940
-msgid "Description"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:230
-msgid "Description to display"
+#. Description of the plugin
+#: xml-feed-for-skroutz-for-woocommerce.php
+msgid "This plugin helps you create an XML feed for Skroutz and BestPrice marketplaces."
 msgstr ""
 
 #. Author of the plugin
+#: xml-feed-for-skroutz-for-woocommerce.php
 msgid "Digital Challenge"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:573
-msgid ""
-"Do NOT use the same attribute in multiple fields, for example in both Color "
-"and Size."
+#. Author URI of the plugin
+#: xml-feed-for-skroutz-for-woocommerce.php
+msgid "https://www.dicha.gr/plugins"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:399
-msgid "Documentation for Developers"
+#: admin/class-dc-skroutz-feed-creator.php:521
+msgid "You are not allowed to generate the XML feed."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:1606
-#: admin/class-dc-skroutz-feed-admin.php:1721
+#: admin/class-dc-skroutz-feed-product-fields.php:57
+msgid "Export Feeds"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-product-fields.php:88
+#: admin/class-dc-skroutz-feed-product-fields.php:208
+msgid "Skroutz/BestPrice Availability"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-product-fields.php:91
+#: admin/class-dc-skroutz-feed-product-fields.php:210
+msgid "The availability to show in XML feed for Skroutz/BestPrice. If you select the \"Default availability\" option, the default availability from the plugin's settings will be used."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-product-fields.php:120
+#: admin/class-dc-skroutz-feed-product-fields.php:232
 msgid "EAN/Barcode"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:242
-msgid "EAN/Barcode field"
+#: admin/class-dc-skroutz-feed-product-fields.php:123
+msgid "The product's official EAN code or Barcode. A unique EAN/Barcode is allocated to each separate retail product."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:296
-msgid "Email Address to Notify"
+#: admin/class-dc-skroutz-feed-product-fields.php:138
+#: admin/class-dc-skroutz-feed-product-fields.php:221
+msgid "Skroutz Price"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:1117
-msgid ""
-"Enable a monitor to alert you if the XML generation fails. An email will be "
-"sent to the email address below."
+#: admin/class-dc-skroutz-feed-product-fields.php:140
+msgid "This price will be the product price in the Skroutz feed."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:290
-msgid "Enable Generation Monitor"
+#: admin/class-dc-skroutz-feed-product-fields.php:223
+msgid "This price will be the variation price in the Skroutz feed."
 msgstr ""
 
-#. %d: A number representing the hour interval.
-#: admin/class-dc-skroutz-feed-admin.php:699
+#: admin/class-dc-skroutz-feed-product-fields.php:235
+msgid "The variation's official EAN code or Barcode. A unique EAN/Barcode is allocated to each separate retail product."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-product-list.php:23
+#: admin/class-dc-skroutz-feed-product-list.php:125
+#: admin/class-dc-skroutz-feed-product-list.php:150
+msgid "Skroutz availability"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-product-list.php:66
+msgid "Skroutz availability filter"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-product-list.php:67
+msgid "Filter by Skroutz Availability"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-product-list.php:153
+msgid "— No Change —"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-schedule-fields.php:14
+msgid "Settings about the scheduling of Skroutz/BestPrice XML feed generation."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-schedule-fields.php:22
+msgid "Settings about logging during the feed generation."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-schedule-fields.php:30
+msgid "Monitor the XML feed generation time and get notified in case of a problem."
+msgstr ""
+
+#. translators: 1: A select input for cron schedule. 2: the CSS class for schedule description. 3: CSS styles. 4: Number representing the minute
+#: admin/class-dc-skroutz-feed-schedule-fields.php:71
+#, php-format
+msgid "%1$s<span class=\"%2$s\" style=\"%3$s\">, starting at 00:XX, where XX is the %4$s minute.</span>"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-schedule-fields.php:80
+msgid "Select how frequently the XML feed will be updated."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-schedule-fields.php:83
+msgid "Select the frequency of the XML feed generation, or disable automatic generation using WP Cron scheduling."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-schedule-fields.php:84
+msgid "<strong>Fill the \"minute\" field with a number between 0-59.</strong> If you insert the value \"45\", then the import will start running at 00:45 at night (UTC time), and then every X hours, depending on the \"hour\" field. Suggested values: 45-55 so that the feed is ready when Skroutz fetches your XML."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-schedule-fields.php:85
+msgid "If \"No WP Cron\" is selected, then the XML generation will not run automatically using WP Cron, so you need to setup server cron jobs manually. This option is best for large eshops that need frequent updates on specific time, and need more server resources."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-schedule-fields.php:137
+msgid "Frequency of feed generation in hours."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-schedule-fields.php:138
+msgid "No WP Cron"
+msgstr ""
+
+#. translators: %d: A number representing the hour interval.
+#: admin/class-dc-skroutz-feed-schedule-fields.php:143
+#, php-format
 msgid "Every %d hour"
 msgid_plural "Every %d hours"
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/class-dc-skroutz-feed-admin.php:725
+#: admin/class-dc-skroutz-feed-schedule-fields.php:169
 msgid "Exact minute (0-59) of the hour to start the feed generation."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:998
-#: admin/class-dc-skroutz-feed-admin.php:1031
-msgid "Exclude"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1550
-msgid "Export Feeds"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:174
-msgid "Feed generation monitor"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:153
-msgid "Feed generation schedule"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1844
-msgid "Filter by Skroutz Availability"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:272
-msgid "Fixed Shipping Cost"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:278
-msgid "Free Shipping over"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:693
-msgid "Frequency of feed generation in hours."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1083
-msgid "Full logging"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1101
-msgid ""
-"Full logging also shows problematic products and the reasons for skipping "
-"them."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:236
-msgid "Global Price Increase (%)"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1266
-msgid "Hide from XML"
-msgstr ""
-
-#. URI of the plugin
-msgid ""
-"https://github.com/Digital-Challenge/xml-feed-for-skroutz-for-woocommerce"
-msgstr ""
-
-#. Author URI of the plugin
-msgid "https://www.dicha.gr"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:641
-msgid ""
-"If \"No WP Cron\" is selected, then the XML generation will not run "
-"automatically using WP Cron, so you need to setup server cron jobs manually. "
-"This option is best for large eshops that need frequent updates on specific "
-"time, and need more server resources."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:854
-msgid ""
-"If you are not sure what to choose, consult <a href=\"https://developer."
-"skroutz.gr/el/feedspec/#availability\" target=\"_blank\">Skroutz "
-"instructions</a>."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1001
-#: admin/class-dc-skroutz-feed-admin.php:1034
-msgid "Include"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:218
-msgid "Include products on backorder"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:869
-msgid "Include products on backorder in XML."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:996
-#: admin/class-dc-skroutz-feed-admin.php:1029
-msgid "Include/Exclude mode"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:373
-msgid "Last XML feed generated at:"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:284
-msgid "Log level"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:167
-msgid "Log settings"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:188
-msgid "Manufacturer"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:589
-msgid ""
-"Monitor the XML feed generation time and get notified in case of a problem."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:374
-msgid "Never"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1081
+#: admin/class-dc-skroutz-feed-schedule-fields.php:185
 msgid "No logging"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:694
-msgid "No WP Cron"
+#: admin/class-dc-skroutz-feed-schedule-fields.php:186
+msgid "Basic logging"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:959
-msgid ""
-"Note: The products with an assigned \"Skroutz Price\" in their product data "
-"will not be affected by this increase."
+#: admin/class-dc-skroutz-feed-schedule-fields.php:187
+msgid "Full logging"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:762
-msgid "Other brand taxonomies:"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:907
-msgid "Other taxonomies:"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:103
-#: admin/class-dc-skroutz-feed-admin.php:105
-msgid "Plugin's Homepage"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1523
+#. translators: %s: Link to WooCommerce Logs page
+#: admin/class-dc-skroutz-feed-schedule-fields.php:201
 #, php-format
-msgid ""
-"Possible error in Skroutz XML generation process. Last time generated: %s"
+msgid "You can find the logs in the <a href=\"%s\" target=\"_blank\">WooCommerce Logs</a> page."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:260
-msgid "Product categories filter"
+#: admin/class-dc-skroutz-feed-schedule-fields.php:203
+msgid "Basic logging only shows info about feed generation."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:266
-msgid "Product tags filter"
+#: admin/class-dc-skroutz-feed-schedule-fields.php:205
+msgid "Full logging also shows problematic products and the reasons for skipping them."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:636
-msgid "Select how frequently the XML feed will be updated."
+#: admin/class-dc-skroutz-feed-schedule-fields.php:221
+msgid "Enable a monitor to alert you if the XML generation fails. An email will be sent to the email address below."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:816
-msgid ""
-"Select only the size attributes that will create size variations, <u><strong>"
-"not</strong></u> all sizes. This depends on Skroutz <a href=\"https:"
-"//partnersupport.skroutz.gr/hc/en-us/sections/34841019047057-Technical-"
-"Specifications-by-Category\" target=\"_blank\">Technical Specifications by "
-"Category</a>."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:639
-msgid ""
-"Select the frequency of the XML feed generation, or disable automatic "
-"generation using WP Cron scheduling."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:2000
-msgid "Settings"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:581
-msgid "Settings about logging during the feed generation."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:563
-msgid "Settings about the scheduling of Skroutz/BestPrice XML feed generation."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:160
-msgid "Settings for Plugin Skroutz/Best Price XML"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:571
-msgid "Settings to control the product data for the XML feed."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:392
-msgid "Setup Guide & Documentation"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:395
-msgid "Setup Guide for Users/Shop managers"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:934
-msgid "Short description"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:831
-msgid "Show \"One Size\" for products that are missing size information."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:200
-msgid "Sizes for Variations"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1800
-#: admin/class-dc-skroutz-feed-admin.php:1902
-#: admin/class-dc-skroutz-feed-admin.php:1927
-msgid "Skroutz availability"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1843
-msgid "Skroutz availability filter"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1624
-#: admin/class-dc-skroutz-feed-admin.php:1710
-msgid "Skroutz Price"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1572
-#: admin/class-dc-skroutz-feed-admin.php:1697
-msgid "Skroutz/BestPrice Availability"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:80
-msgid "Skroutz/BestPrice XML"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:376
-msgid "Submit the following URL to Skroutz or BestPrice:"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1120
+#. translators: %s: Number of hours
+#: admin/class-dc-skroutz-feed-schedule-fields.php:225
 #, php-format
-msgid ""
-"The alert is sent if the XML has not been updated for more than %s hours."
+msgid "The alert is sent if the XML has not been updated for more than %s hours."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:1575
-#: admin/class-dc-skroutz-feed-admin.php:1699
-msgid ""
-"The availability to show in XML feed for Skroutz/BestPrice. If you select "
-"the \"Default availability\" option, the default availability from the "
-"plugin's settings will be used."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1137
-msgid ""
-"The email address that the alert will be sent to. Enter only one email "
-"address."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:957
-msgid ""
-"The product prices in the XML feed will be increased by this percentage."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1609
-msgid ""
-"The product's official EAN code or Barcode. A unique EAN/Barcode is "
-"allocated to each separate retail product."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1526
-#, php-format
-msgid ""
-"The Skroutz XML file generation was successful and is back on schedule. Last "
-"time generated: %s"
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1724
-msgid ""
-"The variation's official EAN code or Barcode. A unique EAN/Barcode is "
-"allocated to each separate retail product."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:917
-msgid ""
-"These attributes will be added to XML product name (if not included already)."
-msgstr ""
-
-#. Description of the plugin
-msgid ""
-"This plugin helps you create an XML feed for Skroutz and BestPrice "
-"marketplaces."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1626
-msgid "This price will be the product price in the Skroutz feed."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1712
-msgid "This price will be the variation price in the Skroutz feed."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-admin.php:1121
+#: admin/class-dc-skroutz-feed-schedule-fields.php:226
 msgid "To change this limit, check out the documentation for developers."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:387
-msgid "Update XML feed"
+#: admin/class-dc-skroutz-feed-schedule-fields.php:242
+msgid "The email address that the alert will be sent to. Enter only one email address."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:539
-msgid "View XML"
+#: admin/class-dc-skroutz-feed-settings-fields.php:49
+msgid "Settings to control the product data for the XML feed."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:383
-msgid "View XML feed"
+#: admin/class-dc-skroutz-feed-settings-fields.php:51
+msgid "Do NOT use the same attribute in multiple fields, for example in both Color and Size."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:977
-msgid ""
-"We suggest keeping this unchecked. Use the new native WooCommerce field "
-"called \"GTIN, UPC, EAN, or ISBN\" which is located under the \"SKU\" field."
+#: admin/class-dc-skroutz-feed-settings-fields.php:81
+#: admin/class-dc-skroutz-feed-settings-fields.php:113
+#: admin/class-dc-skroutz-feed-settings-fields.php:136
+#: admin/class-dc-skroutz-feed-settings-fields.php:231
+msgid "Available product attributes:"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:182
-msgid "WP Cron Schedule"
+#: admin/class-dc-skroutz-feed-settings-fields.php:89
+msgid "Other brand taxonomies:"
 msgstr ""
 
-#. Name of the plugin
-msgid "XML Feed for Skroutz & BestPrice for WooCommerce"
+#: admin/class-dc-skroutz-feed-settings-fields.php:145
+msgid "Select only the size attributes that will create size variations, <u><strong>not</strong></u> all sizes. This depends on Skroutz <a href=\"https://partnersupport.skroutz.gr/hc/en-us/sections/34841019047057-Technical-Specifications-by-Category\" target=\"_blank\">Technical Specifications by Category</a>."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:544
-msgid ""
-"XML feed generation failed. Enable and then check plugin logs for more "
-"details."
+#: admin/class-dc-skroutz-feed-settings-fields.php:160
+msgid "Show \"One Size\" for products that are missing size information."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:372
-msgid "XML Feed Tools"
+#: admin/class-dc-skroutz-feed-settings-fields.php:183
+msgid "If you are not sure what to choose, consult <a href=\"https://developer.skroutz.gr/el/feedspec/#availability\" target=\"_blank\">Skroutz instructions</a>."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:537
-msgid "XML feed was generated successfully!"
+#: admin/class-dc-skroutz-feed-settings-fields.php:198
+msgid "Include products on backorder in XML."
 msgstr ""
 
-#. %s: Link to WooCommerce Logs page
-#: admin/class-dc-skroutz-feed-admin.php:1097
-#, php-format
-msgid ""
-"You can find the logs in the <a href=\"%s\" target=\"_blank\">WooCommerce "
-"Logs</a> page."
+#: admin/class-dc-skroutz-feed-settings-fields.php:240
+msgid "Other taxonomies:"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:140
+#: admin/class-dc-skroutz-feed-settings-fields.php:250
+msgid "These attributes will be added to XML product name (if not included already)."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings-fields.php:267
+msgid "Short description"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings-fields.php:273
+msgid "Description"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings-fields.php:290
+msgid "The product prices in the XML feed will be increased by this percentage."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings-fields.php:292
+msgid "Note: The products with an assigned \"Skroutz Price\" in their product data will not be affected by this increase."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings-fields.php:308
+msgid "Add new field for inserting the EAN/Barcode info. The field will appear under WooCommerce SKU field."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings-fields.php:310
+msgid "We suggest keeping this unchecked. Use the new native WooCommerce field called \"GTIN, UPC, EAN, or ISBN\" which is located under the \"SKU\" field."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings-fields.php:330
+#: admin/class-dc-skroutz-feed-settings-fields.php:365
+msgid "Include/Exclude mode"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings-fields.php:332
+#: admin/class-dc-skroutz-feed-settings-fields.php:367
+msgid "Exclude"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings-fields.php:335
+#: admin/class-dc-skroutz-feed-settings-fields.php:370
+msgid "Include"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:131
+#: admin/class-dc-skroutz-feed-settings.php:133
+msgid "Plugin's Homepage"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:174
 msgid "See all Digital Challenge plugins"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:1930
-msgid "— No Change —"
+#: admin/class-dc-skroutz-feed-settings.php:193
+msgid "XML Feed Tools"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-admin.php:547
+#: admin/class-dc-skroutz-feed-settings.php:194
+msgid "Last XML feed generated at:"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:195
+msgid "Never"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:197
+msgid "Submit the following URL to Skroutz or BestPrice:"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:204
+msgid "View XML feed"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:208
+msgid "Update XML feed"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:208
+msgid "Create XML feed"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:214
+msgid "Setup Guide & Documentation"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:217
+msgid "Setup Guide for Users/Shop managers"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:221
+msgid "Documentation for Developers"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:265
+msgid "XML feed was generated successfully!"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:267
+msgid "View XML"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:272
 #: includes/dicha-skroutz-feed-create-cron.php:21
 msgid "A feed generation is already running. Please try again in a few minutes."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-creator.php:473
-msgid "You are not allowed to generate the XML feed."
+#: admin/class-dc-skroutz-feed-settings.php:276
+msgid "XML feed generation failed. Enable and then check plugin logs for more details."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:310
+msgid "Feed generation schedule"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:317
+msgid "Settings for Plugin Skroutz/Best Price XML"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:324
+msgid "Log settings"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:331
+msgid "Feed generation monitor"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:339
+msgid "WP Cron Schedule"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:340
+msgid "Manufacturer"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:341
+msgid "Color"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:342
+msgid "Sizes for Variations"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:343
+msgid "Default size if missing"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:344
+msgid "Default Availability"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:345
+msgid "Include products on backorder"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:346
+msgid "Attributes in Product name"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:347
+msgid "Description to display"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:348
+msgid "Global Price Increase (%)"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:349
+msgid "EAN/Barcode field"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:352
+msgid "Product categories filter"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:353
+msgid "Product tags filter"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:354
+msgid "Fixed Shipping Cost"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:355
+msgid "Free Shipping over"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:356
+msgid "Log level"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:357
+msgid "Enable Generation Monitor"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:358
+msgid "Email Address to Notify"
+msgstr ""
+
+#. translators: %s: the value of the max_input_vars PHP setting.
+#: admin/class-dc-skroutz-feed-settings.php:673
+#, php-format
+msgid "Nothing was saved: the form has more fields than the server accepts in one request (max_input_vars is %s). Ask your host to raise max_input_vars, or select fewer categories and tags."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:744
+msgid "Settings"
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-agent-access.php:390
+msgid "Changes by the AI assistant are allowed for 24 hours: \"Permanently\" needs the confirmation ticked."
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-agent-access.php:454
+msgid "Off"
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-agent-access.php:454
+msgid "No AI assistant can use the plugin."
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-agent-access.php:455
+msgid "Read only"
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-agent-access.php:455
+msgid "The assistant can read the status, the settings (never secret values), the last errors and the change log."
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-agent-access.php:456
+msgid "Read and change settings"
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-agent-access.php:456
+msgid "It can also change settings. Each change is shown to you first, needs your yes in the chat and is kept in the change log."
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-agent-access.php:473
+msgid "Changes allowed"
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-agent-access.php:475
+msgid "For 24 hours"
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-agent-access.php:476
+msgid "Permanently"
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-agent-access.php:482
+msgid "For \"Permanently\": I understand that the assistant can change settings until someone turns this off."
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-agent-access.php:490
+msgid "Saving the form again with \"For 24 hours\" starts the 24 hours again. Credentials, the license key and this setting can never be changed by the assistant."
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-agent-access.php:493
+msgid "The assistant can only read in this plugin. Credentials, the license key and this setting can never be changed by it."
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-agent-access.php:513
+msgid "Now: off."
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-agent-access.php:516
+#: includes/class-dc-skroutz-feed-agent-access.php:519
+msgid "Now: read only."
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-agent-access.php:519
+msgid "Now: read only. The 24 hours of changes are over."
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-agent-access.php:522
+msgid "Now: the assistant can change settings permanently, until someone turns this off."
+msgstr ""
+
+#. translators: %s: date and time the changes end, in the site's time zone.
+#: includes/class-dc-skroutz-feed-agent-access.php:526
+#, php-format
+msgid "Now: the assistant can change settings until %s."
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-availability.php:28
+msgid "Deprecated"
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-availability.php:30
+msgid "Available"
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-availability.php:31
+msgid "Available from 1 to 3 days"
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-availability.php:32
+msgid "Available from 4 to 6 days"
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-availability.php:33
+msgid "Available from 4 to 10 days"
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-availability.php:34
+msgid "Available up to 12 days"
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-availability.php:35
+msgid "Available up to 30 days"
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-availability.php:36
+msgid "Hide from XML"
+msgstr ""
+
+#: includes/class-dc-skroutz-feed-availability.php:40
+msgid "Default availability"
+msgstr ""
+
+#. translators: 1: site name, 2: date.
+#: includes/class-dc-skroutz-feed-monitor.php:324
+#, php-format
+msgid "Alert about Skroutz XML generation at %1$s (%2$s)"
+msgstr ""
+
+#. translators: %s: last generation time.
+#: includes/class-dc-skroutz-feed-monitor.php:340
+#, php-format
+msgid "Possible error in Skroutz XML generation process. Last time generated: %s"
+msgstr ""
+
+#. translators: %s: last generation time.
+#: includes/class-dc-skroutz-feed-monitor.php:344
+#, php-format
+msgid "The Skroutz XML file generation was successful and is back on schedule. Last time generated: %s"
 msgstr ""

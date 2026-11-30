@@ -47,6 +47,7 @@ class Dicha_Skroutz_Feed {
 		$this->define_core_hooks();
 		$this->define_settings_hooks();
 		$this->define_change_log_hooks();
+		$this->define_agent_access_hooks();
 		$this->define_admin_hooks();
 		$this->define_product_hooks();
 		$this->define_monitor_hooks();
@@ -82,6 +83,13 @@ class Dicha_Skroutz_Feed {
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-paths.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-availability.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-change-log.php';
+
+		/**
+		 * The shared page Digital Challenge > AI assistant, the access level and the AI abilities (Abilities API).
+		 */
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/shared/class-dc-ai-assistant.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-agent-access.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-abilities.php';
 
 		/**
 		 * The class responsible for defining all actions that occur in the admin area.
@@ -151,6 +159,28 @@ class Dicha_Skroutz_Feed {
 			$this->loader->add_action( 'update_option_' . $option, $change_log, 'on_update', 10, 3 );
 			$this->loader->add_action( 'add_option_' . $option, $change_log, 'on_add', 10, 2 );
 		}
+	}
+
+	/**
+	 * Registers the guards of the AI assistant access level and the abilities (pattern DCP-020).
+	 */
+	private function define_agent_access_hooks(): void {
+
+		$agent_access = new Dicha_Skroutz_Feed_Agent_Access();
+		$abilities    = new Dicha_Skroutz_Feed_Abilities();
+
+		// The shared page Digital Challenge > AI assistant (includes/shared/), and the plugin's section on it.
+		DC_AI_Assistant::boot();
+		$this->loader->add_filter( 'dc_register_ai_assistant', $agent_access, 'register_on_page' );
+		$this->loader->add_action( 'admin_init', $agent_access, 'register_setting' );
+
+		$this->loader->add_action( 'wp_abilities_api_categories_init', $abilities, 'register_category' );
+		$this->loader->add_action( 'wp_abilities_api_init', $abilities, 'register_abilities' );
+
+		$this->loader->add_filter( 'pre_update_option_' . Dicha_Skroutz_Feed_Agent_Access::OPTION_LEVEL, $agent_access, 'guard_level', 10, 2 );
+		$this->loader->add_filter( 'pre_update_option_' . Dicha_Skroutz_Feed_Agent_Access::OPTION_UNTIL, $agent_access, 'guard_until', 10, 2 );
+		$this->loader->add_action( 'add_option_' . Dicha_Skroutz_Feed_Agent_Access::OPTION_LEVEL, $agent_access, 'on_level_added', 10, 2 );
+		$this->loader->add_action( 'add_option_' . Dicha_Skroutz_Feed_Agent_Access::OPTION_UNTIL, $agent_access, 'on_until_added', 10, 2 );
 	}
 
 	/**
