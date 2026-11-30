@@ -84,6 +84,7 @@ class Dicha_Skroutz_Feed {
 		 */
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-admin.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-product-fields.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-product-list.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-generation-lock.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-creator.php';
 
@@ -153,19 +154,6 @@ class Dicha_Skroutz_Feed {
 		$this->loader->add_filter( 'plugin_action_links', $plugin_admin, 'add_plugin_action_links', 10, 2 );
 
 
-		// Product list filters and new availability column
-		$this->loader->add_filter( 'manage_product_posts_columns', $plugin_admin, 'register_availability_column' );
-		$this->loader->add_filter( 'manage_product_posts_custom_column', $plugin_admin, 'fill_availability_column', 10, 2 );
-		$this->loader->add_action( 'restrict_manage_posts', $plugin_admin, 'print_custom_fields_filter_in_admin_list', 99 );
-		$this->loader->add_filter( 'parse_query', $plugin_admin, 'filter_by_custom_fields_query_mod' );
-
-
-		// Quick edit and bulk edit actions for Skroutz Availability field
-		$this->loader->add_action( 'woocommerce_product_quick_edit_end', $plugin_admin, 'add_availability_field_to_quick_edit_box', 20 );
-		$this->loader->add_action( 'woocommerce_product_bulk_edit_end', $plugin_admin, 'add_availability_field_to_bulk_edit_box' );
-		$this->loader->add_action( 'save_post', $plugin_admin, 'quick_and_bulk_edit_save_availability' );
-
-
 		// Feed monitor
 		$this->loader->add_action( 'dicha_skroutz_feed_monitor', $plugin_admin, 'check_feed_generation_status' );
 
@@ -189,6 +177,16 @@ class Dicha_Skroutz_Feed {
 		$this->loader->add_action( 'woocommerce_process_product_meta', $product_fields, 'save_product_custom_fields' );
 		$this->loader->add_action( 'woocommerce_product_after_variable_attributes', $product_fields, 'print_variation_skroutz_fields', 10, 3 );
 		$this->loader->add_action( 'woocommerce_save_product_variation', $product_fields, 'save_variation_skroutz_fields', 10, 2 );
+
+		$product_list = new Dicha_Skroutz_Feed_Product_List();
+
+		$this->loader->add_filter( 'manage_product_posts_columns', $product_list, 'register_availability_column' );
+		$this->loader->add_filter( 'manage_product_posts_custom_column', $product_list, 'fill_availability_column', 10, 2 );
+		$this->loader->add_action( 'restrict_manage_posts', $product_list, 'print_custom_fields_filter_in_admin_list', 99 );
+		$this->loader->add_filter( 'parse_query', $product_list, 'filter_by_custom_fields_query_mod' );
+		$this->loader->add_action( 'woocommerce_product_quick_edit_end', $product_list, 'add_availability_field_to_quick_edit_box', 20 );
+		$this->loader->add_action( 'woocommerce_product_bulk_edit_end', $product_list, 'add_availability_field_to_bulk_edit_box' );
+		$this->loader->add_action( 'save_post', $product_list, 'quick_and_bulk_edit_save_availability' );
 	}
 
 	/**

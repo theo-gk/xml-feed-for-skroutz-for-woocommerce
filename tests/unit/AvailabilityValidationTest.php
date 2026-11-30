@@ -6,12 +6,12 @@
 use Brain\Monkey\Functions;
 
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
-require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-admin.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-product-fields.php';
+require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-product-list.php';
 
 class AvailabilityValidationTest extends Dicha_Skroutz_Feed_Test_Case {
 
-	private Dicha_Skroutz_Feed_Admin $admin;
+	private Dicha_Skroutz_Feed_Product_List $list;
 
 	private Dicha_Skroutz_Feed_Product_Fields $fields;
 
@@ -32,7 +32,7 @@ class AvailabilityValidationTest extends Dicha_Skroutz_Feed_Test_Case {
 		Functions\when( 'get_option' )->justReturn( 'no' );
 		Functions\when( 'delete_post_meta' )->justReturn( true );
 
-		$this->admin  = new Dicha_Skroutz_Feed_Admin( 'x', '1' );
+		$this->list   = new Dicha_Skroutz_Feed_Product_List();
 		$this->fields = new Dicha_Skroutz_Feed_Product_Fields();
 	}
 
@@ -93,7 +93,7 @@ class AvailabilityValidationTest extends Dicha_Skroutz_Feed_Test_Case {
 				'_inline_edit'                           => 'n',
 				'dicha_skroutz_feed_custom_availability' => $value,
 			];
-			$this->admin->quick_and_bulk_edit_save_availability( 5 );
+			$this->list->quick_and_bulk_edit_save_availability( 5 );
 		}
 
 		$this->assertSame( [ '3', '' ], $saved );
@@ -111,7 +111,7 @@ class AvailabilityValidationTest extends Dicha_Skroutz_Feed_Test_Case {
 				'_wpnonce'                                    => 'n',
 				'change_dicha_skroutz_feed_custom_availability' => $value,
 			];
-			$this->admin->quick_and_bulk_edit_save_availability( 5 );
+			$this->list->quick_and_bulk_edit_save_availability( 5 );
 		}
 	}
 }
