@@ -1,17 +1,19 @@
 <?php
-
 /**
- * The admin settings page of the plugin (pattern DCP-016, Settings API under the Digital Challenge menu).
+ * The plugin's page under the shared Digital Challenge menu: the menu itself (when no other DC plugin
+ * created it), the settings tab, the settings form and the "Settings" link on the Plugins screen.
  *
- * @package    Dicha_Skroutz_Feed
- * @subpackage Dicha_Skroutz_Feed/admin
- * @author     Digital Challenge_ <info@dicha.gr>
+ * Template of the dc-dev-team patterns catalogue (DCP-016). Hooks are registered in
+ * Dicha_Skroutz_Feed::define_settings_hooks().
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Menu, settings page and settings of Skroutz/BestPrice XML.
+ */
 class Dicha_Skroutz_Feed_Settings {
 
 	/**
@@ -81,7 +83,13 @@ class Dicha_Skroutz_Feed_Settings {
 
 
 	/**
-	 * Register top-level menu page if not created already by other DC plugin.
+	 *****************************
+	 ***** MENU AND SETTINGS *****
+	 *****************************
+	 */
+
+	/**
+	 * Adds the Digital Challenge top-level menu if no other DC plugin created it, and the plugin's submenu page.
 	 */
 	public function create_dc_toplevel_menu_and_submenu(): void {
 
@@ -89,7 +97,7 @@ class Dicha_Skroutz_Feed_Settings {
 			add_menu_page(
 				'Digital Challenge',
 				'Digital Challenge',
-				self::CAPABILITY,
+				'manage_options',
 				self::DC_MENU_SLUG,
 				[ $this, 'digital_challenge_plugin_settings' ],
 				self::DC_MENU_ICON,
@@ -110,7 +118,7 @@ class Dicha_Skroutz_Feed_Settings {
 
 
 	/**
-	 * Creates main page and tab menu <ul>. Also provides a hook for other plugins to hook their own tab <li>.
+	 * Prints the shared Digital Challenge page: title, the tabs of every DC plugin and the content of the current one.
 	 */
 	public function digital_challenge_plugin_settings(): void {
 
@@ -129,7 +137,7 @@ class Dicha_Skroutz_Feed_Settings {
 					<?php if ( self::DC_MENU_SLUG === $page ) : ?>
 						<span class="active"><?php esc_html_e( 'Plugin\'s Homepage', 'xml-feed-for-skroutz-for-woocommerce' ); ?></span>
 					<?php else : ?>
-						<a href="<?php echo esc_url( admin_url( 'admin.php?page=digital_challenge_plugins' ) ); ?>"><?php esc_html_e( 'Plugin\'s Homepage', 'xml-feed-for-skroutz-for-woocommerce' ); ?></a>
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::DC_MENU_SLUG ) ); ?>"><?php esc_html_e( 'Plugin\'s Homepage', 'xml-feed-for-skroutz-for-woocommerce' ); ?></a>
 					<?php endif; ?>
 				</li>
 				<?php do_action( 'digital_challenge_plugin_settings_tabs' ); ?>
@@ -144,7 +152,7 @@ class Dicha_Skroutz_Feed_Settings {
 
 
 	/**
-	 * Creates the tab menu item which contains the plugin's settings.
+	 * Prints the plugin's tab in the tabs of the Digital Challenge page.
 	 */
 	public function create_plugin_settings_tab(): void {
 
@@ -158,8 +166,7 @@ class Dicha_Skroutz_Feed_Settings {
 			<?php if ( self::PAGE_SLUG === $page ) : ?>
 				| <span class="active">Skroutz/BestPrice XML</span>
 			<?php else : ?>
-				|
-				<a href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::PAGE_SLUG ) ); ?>">Skroutz/BestPrice XML</a>
+				| <a href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::PAGE_SLUG ) ); ?>">Skroutz/BestPrice XML</a>
 			<?php endif; ?>
 		</li>
 		<?php
@@ -177,7 +184,7 @@ class Dicha_Skroutz_Feed_Settings {
 
 
 	/**
-	 * Prints the XML Feed Tools box, the documentation links and the settings form.
+	 * Prints the settings form of the plugin.
 	 */
 	public function render_plugin_settings(): void {
 
@@ -186,9 +193,8 @@ class Dicha_Skroutz_Feed_Settings {
 		}
 
 		$last_run = Dicha_Skroutz_Feed_Monitor::get_last_run_display_time();
-
 		?>
-		<div class="wrap <?php echo esc_attr( self::PAGE_SLUG ); ?>-settings">
+		<div class="wrap xml-feed-for-skroutz-for-woocommerce-settings">
 			<?php $this->print_feed_result_notice(); ?>
 			<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post" class="dicha-skroutz-feed-tools-wrapper">
 				<h2><?php esc_html_e( 'XML Feed Tools', 'xml-feed-for-skroutz-for-woocommerce' ); ?></h2>
@@ -224,7 +230,11 @@ class Dicha_Skroutz_Feed_Settings {
 				</p>
 				<hr>
 			</div>
-			<?php settings_errors(); ?>
+			<?php
+			// Outside the Settings menu WordPress does not print the notices of options.php ("Settings saved.",
+			// errors of the sanitizers): the page prints them itself.
+			settings_errors();
+			?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>">
 				<?php
 				settings_fields( self::OPTION_GROUP );
@@ -290,8 +300,7 @@ class Dicha_Skroutz_Feed_Settings {
 
 
 	/**
-	 * Creates settings sections and fields.
-	 * Registers settings.
+	 * Registers the settings sections, fields and options of the plugin.
 	 */
 	public function register_plugin_settings(): void {
 
@@ -405,16 +414,33 @@ class Dicha_Skroutz_Feed_Settings {
 
 
 	/**
+	 * Lets the users with the page's capability save the form through options.php (which asks for manage_options by default).
+	 *
+	 * @return string The capability.
+	 */
+	public function get_option_page_capability(): string {
+		return self::CAPABILITY;
+	}
+
+
+	/**
+	 ******************************
+	 ***** SANITIZE AND LINKS *****
+	 ******************************
+	 */
+
+	/**
 	 * Sanitizes a list of values (attribute slugs, term ids): each item cleaned, nothing posted gives an empty list.
 	 *
-	 * @param mixed $input The posted value, null when the field was not posted.
+	 * @param mixed  $input  The posted value, null when the field was not posted.
+	 * @param string $option The option, when called directly; empty takes it from the sanitize_option_ filter.
 	 *
 	 * @return array
 	 */
-	public function sanitize_attribute_list( $input ): array {
+	public function sanitize_attribute_list( $input, string $option = '' ): array {
 
 		if ( $this->refuse_truncated_save() ) {
-			$stored = $this->stored_value( [] );
+			$stored = $this->stored_value( [], $option );
 
 			return is_array( $stored ) ? $stored : [];
 		}
@@ -426,14 +452,15 @@ class Dicha_Skroutz_Feed_Settings {
 	/**
 	 * Sanitizes a checkbox: 'yes' or an empty string.
 	 *
-	 * @param mixed $input The posted value, null when the checkbox was not ticked.
+	 * @param mixed  $input  The posted value, null when the checkbox was not ticked.
+	 * @param string $option The option, when called directly; empty takes it from the sanitize_option_ filter.
 	 *
 	 * @return string
 	 */
-	public function sanitize_yes_or_empty( $input ): string {
+	public function sanitize_yes_or_empty( $input, string $option = '' ): string {
 
 		if ( $this->refuse_truncated_save() ) {
-			return $this->stored_string();
+			return $this->stored_string( $option );
 		}
 
 		return 'yes' === $input ? 'yes' : '';
@@ -477,17 +504,18 @@ class Dicha_Skroutz_Feed_Settings {
 	/**
 	 * Sanitizes the include/exclude mode of the categories and tags filters: '0' or '1'.
 	 *
-	 * @param mixed $input The posted value.
+	 * @param mixed  $input  The posted value.
+	 * @param string $option The option, when called directly; empty takes it from the sanitize_option_ filter.
 	 *
 	 * @return string The choice, or the stored value.
 	 */
-	public function sanitize_incl_excl_mode( $input ): string {
+	public function sanitize_incl_excl_mode( $input, string $option = '' ): string {
 
 		if ( ! $this->refuse_truncated_save() && in_array( $input, [ '0', '1' ], true ) ) {
 			return $input;
 		}
 
-		return $this->stored_string();
+		return $this->stored_string( $option );
 	}
 
 
@@ -511,14 +539,15 @@ class Dicha_Skroutz_Feed_Settings {
 	/**
 	 * Sanitizes a free text setting (markup, shipping cost, free shipping limit).
 	 *
-	 * @param mixed $input The posted value, null when the field was not posted.
+	 * @param mixed  $input  The posted value, null when the field was not posted.
+	 * @param string $option The option, when called directly; empty takes it from the sanitize_option_ filter.
 	 *
 	 * @return string
 	 */
-	public function sanitize_text( $input ): string {
+	public function sanitize_text( $input, string $option = '' ): string {
 
 		if ( $this->refuse_truncated_save() ) {
-			return $this->stored_string();
+			return $this->stored_string( $option );
 		}
 
 		return is_scalar( $input ) ? wc_clean( (string) $input ) : '';
@@ -678,17 +707,7 @@ class Dicha_Skroutz_Feed_Settings {
 
 
 	/**
-	 * Lets the users with the page's capability save the form through options.php.
-	 *
-	 * @return string The capability.
-	 */
-	public function get_option_page_capability(): string {
-		return self::CAPABILITY;
-	}
-
-
-	/**
-	 * Add Settings link in plugin page.
+	 * Adds the "Settings" link to the plugin's row on the Plugins screen.
 	 *
 	 * @param array $actions The action links of the plugin's row.
 	 *

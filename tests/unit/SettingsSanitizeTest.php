@@ -137,6 +137,17 @@ class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * regression: a shared sanitizer called directly, outside any filter, keeps the stored value of the option it is given.
+	 */
+	public function test_direct_call_with_the_option_keeps_the_stored_value(): void {
+
+		Functions\when( 'current_filter' )->justReturn( '' );
+		$this->stored['dicha_skroutz_incl_excl_mode_tags'] = '1';
+
+		$this->assertSame( '1', $this->settings->sanitize_incl_excl_mode( 'x', 'dicha_skroutz_incl_excl_mode_tags' ) );
+	}
+
+	/**
 	 * data: on the options.php save of the group without the last field of the form, every sanitizer
 	 * returns the stored value and one settings error says why.
 	 */
