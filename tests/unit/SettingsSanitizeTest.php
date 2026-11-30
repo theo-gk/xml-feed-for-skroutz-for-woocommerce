@@ -1,0 +1,195 @@
+<?php
+/**
+ * Tests for the sanitizers of the settings form: the format every option is stored in.
+ */
+
+use Brain\Monkey\Functions;
+
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
+require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings.php';
+
+class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
+
+	/**
+	 * The options of the stored values the stubs return.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $stored = [];
+
+	private Dicha_Skroutz_Feed_Settings $settings;
+
+	protected function set_up(): void {
+		parent::set_up();
+
+		$this->stored   = [];
+		$this->settings = new Dicha_Skroutz_Feed_Settings();
+
+		Functions\stubs(
+			[
+				'__'            => null,
+				'sanitize_key'  => static function ( $key ) {
+					return strtolower( preg_replace( '/[^a-zA-Z0-9_\-]/', '', (string) $key ) );
+				},
+				'wp_unslash'    => null,
+				'wc_clean'      => static function ( $value ) {
+					return is_array( $value ) ? array_map( 'wc_clean', $value ) : trim( strip_tags( (string) $value ) );
+				},
+				'sanitize_email' => static function ( $email ) {
+					return filter_var( trim( (string) $email ), FILTER_VALIDATE_EMAIL ) ? trim( (string) $email ) : '';
+				},
+			]
+		);
+		Functions\when( 'get_option' )->alias(
+			function ( $option, $default = false ) {
+				return array_key_exists( $option, $this->stored ) ? $this->stored[ $option ] : $default;
+			}
+		);
+		Functions\when( 'current_filter' )->justReturn( '' );
+
+		unset( $_POST['option_page'], $_POST[ Dicha_Skroutz_Feed_Settings::FORM_COMPLETE_FIELD ], $_SERVER['REQUEST_METHOD'] );
+		unset( $GLOBALS['pagenow'], $GLOBALS['wp_settings_errors'] );
+	}
+
+	protected function tear_down(): void {
+		unset( $_POST['option_page'], $_POST[ Dicha_Skroutz_Feed_Settings::FORM_COMPLETE_FIELD ], $_SERVER['REQUEST_METHOD'] );
+		unset( $GLOBALS['pagenow'], $GLOBALS['wp_settings_errors'] );
+		parent::tear_down();
+	}
+
+	/**
+	 * Runs the sanitizer as register_setting() does: inside the sanitize_option_<option> filter.
+	 */
+	private function run_for( string $option, string $sanitizer, $input ) {
+		Functions\when( 'current_filter' )->justReturn( 'sanitize_option_' . $option );
+
+		return $this->settings->$sanitizer( $input );
+	}
+
+	/**
+	 * @return array<string, array{0: string, 1: string, 2: mixed, 3: mixed}>
+	 */
+	public function stored_formats(): array {
+		return [
+			'list posted'            => [ 'dicha_skroutz_feed_manufacturer', 'sanitize_attribute_list', [ 'pa_brand', ' pa_make<b>' ], [ 'pa_brand', 'pa_make' ] ],
+			'list not posted'        => [ 'dicha_skroutz_feed_color', 'sanitize_attribute_list', null, [] ],
+			'list empty'             => [ 'dicha_skroutz_feed_filter_tags', 'sanitize_attribute_list', [], [] ],
+			'list not an array'      => [ 'dicha_skroutz_feed_size', 'sanitize_attribute_list', 'pa_size', [] ],
+			'term ids'               => [ 'dicha_skroutz_feed_filter_categories', 'sanitize_attribute_list', [ '12', '40' ], [ '12', '40' ] ],
+			'checkbox ticked'        => [ 'dicha_skroutz_feed_monitor_enabled', 'sanitize_yes_or_empty', 'yes', 'yes' ],
+			'checkbox not posted'    => [ 'dicha_skroutz_feed_monitor_enabled', 'sanitize_yes_or_empty', null, '' ],
+			'checkbox other value'   => [ 'dicha_skroutz_feed_include_backorders', 'sanitize_yes_or_empty', 'on', '' ],
+			'availability key'       => [ 'dicha_skroutz_feed_availability', 'sanitize_availability', '2.5', '2.5' ],
+			'description long'       => [ 'dicha_skroutz_feed_description', 'sanitize_description', 'long', 'long' ],
+			'mode one'               => [ 'dicha_skroutz_incl_excl_mode_tags', 'sanitize_incl_excl_mode', '1', '1' ],
+			'mode zero'              => [ 'dicha_skroutz_incl_excl_mode_categories', 'sanitize_incl_excl_mode', '0', '0' ],
+			'log level'              => [ 'dicha_skroutz_feed_log_level', 'sanitize_log_level', 'minimal', 'minimal' ],
+			'text'                   => [ 'dicha_skroutz_feed_global_markup', 'sanitize_text', ' 12.5 ', '12.5' ],
+			'text not posted'        => [ 'dicha_skroutz_feed_shipping_cost', 'sanitize_text', null, '' ],
+			'email'                  => [ 'dicha_skroutz_feed_monitor_email', 'sanitize_monitor_email', 'shop@example.com', 'shop@example.com' ],
+			'email not posted'       => [ 'dicha_skroutz_feed_monitor_email', 'sanitize_monitor_email', null, '' ],
+			'cron every 6 hours'     => [ 'dicha_skroutz_feed_cron', 'sanitize_cron', [ 'h' => '6', 'm' => '45' ], [ 'h' => 6, 'm' => 45 ] ],
+			'cron hour 24'           => [ 'dicha_skroutz_feed_cron', 'sanitize_cron', [ 'h' => '24', 'm' => '0' ], [ 'h' => 24, 'm' => 0 ] ],
+			'cron no schedule'       => [ 'dicha_skroutz_feed_cron', 'sanitize_cron', [ 'h' => '', 'm' => '30' ], [ 'h' => '', 'm' => 30 ] ],
+			'cron hour out of range' => [ 'dicha_skroutz_feed_cron', 'sanitize_cron', [ 'h' => '25', 'm' => '75' ], [ 'h' => '', 'm' => 0 ] ],
+			'cron not an array'      => [ 'dicha_skroutz_feed_cron', 'sanitize_cron', null, [ 'h' => '', 'm' => 0 ] ],
+		];
+	}
+
+	/**
+	 * data: every option is stored in the format it has today, and a second run gives the same result
+	 * (WordPress runs the sanitizer twice when update_option() creates the option).
+	 *
+	 * @dataProvider stored_formats
+	 */
+	public function test_sanitizer_stores_todays_format_and_is_idempotent( string $option, string $sanitizer, $input, $expected ): void {
+
+		$once = $this->run_for( $option, $sanitizer, $input );
+
+		$this->assertSame( $expected, $once );
+		$this->assertSame( $once, $this->run_for( $option, $sanitizer, $once ) );
+	}
+
+	/**
+	 * @return array<string, array{0: string, 1: string, 2: mixed}>
+	 */
+	public function unknown_choices(): array {
+		return [
+			'availability' => [ 'dicha_skroutz_feed_availability', 'sanitize_availability', '9' ],
+			'description'  => [ 'dicha_skroutz_feed_description', 'sanitize_description', 'medium' ],
+			'mode'         => [ 'dicha_skroutz_incl_excl_mode_tags', 'sanitize_incl_excl_mode', '2' ],
+			'log level'    => [ 'dicha_skroutz_feed_log_level', 'sanitize_log_level', 'verbose' ],
+		];
+	}
+
+	/**
+	 * data: an unknown choice keeps the stored value, and '' when the option does not exist yet.
+	 *
+	 * @dataProvider unknown_choices
+	 */
+	public function test_unknown_choice_keeps_the_stored_value( string $option, string $sanitizer, $input ): void {
+
+		$this->assertSame( '', $this->run_for( $option, $sanitizer, $input ) );
+
+		$this->stored[ $option ] = '1';
+
+		$this->assertSame( '1', $this->run_for( $option, $sanitizer, $input ) );
+	}
+
+	/**
+	 * data: on the options.php save of the group without the last field of the form, every sanitizer
+	 * returns the stored value and one settings error says why.
+	 */
+	public function test_truncated_save_keeps_every_stored_value_and_reports_once(): void {
+
+		$GLOBALS['pagenow']       = 'options.php';
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST['option_page']     = Dicha_Skroutz_Feed_Settings::OPTION_GROUP;
+
+		Functions\expect( 'add_settings_error' )->once()->with( 'dicha_skroutz_feed', 'dicha_skroutz_feed_form_truncated', \Mockery::type( 'string' ), 'error' )->andReturnUsing(
+			static function ( $setting, $code ) {
+				$GLOBALS['wp_settings_errors'][] = [ 'code' => $code ];
+			}
+		);
+
+		$this->stored = [
+			'dicha_skroutz_feed_manufacturer'          => [ 'pa_brand' ],
+			'dicha_skroutz_feed_monitor_enabled'       => 'yes',
+			'dicha_skroutz_feed_availability'          => '2',
+			'dicha_skroutz_feed_description'           => 'long',
+			'dicha_skroutz_incl_excl_mode_tags'        => '1',
+			'dicha_skroutz_feed_log_level'             => 'full',
+			'dicha_skroutz_feed_global_markup'         => '10',
+			'dicha_skroutz_feed_monitor_email'         => 'shop@example.com',
+			'dicha_skroutz_feed_cron'                  => [ 'h' => 6, 'm' => 45 ],
+		];
+
+		$this->assertSame( [ 'pa_brand' ], $this->run_for( 'dicha_skroutz_feed_manufacturer', 'sanitize_attribute_list', null ) );
+		$this->assertSame( 'yes', $this->run_for( 'dicha_skroutz_feed_monitor_enabled', 'sanitize_yes_or_empty', null ) );
+		$this->assertSame( '2', $this->run_for( 'dicha_skroutz_feed_availability', 'sanitize_availability', '1' ) );
+		$this->assertSame( 'long', $this->run_for( 'dicha_skroutz_feed_description', 'sanitize_description', 'short' ) );
+		$this->assertSame( '1', $this->run_for( 'dicha_skroutz_incl_excl_mode_tags', 'sanitize_incl_excl_mode', '0' ) );
+		$this->assertSame( 'full', $this->run_for( 'dicha_skroutz_feed_log_level', 'sanitize_log_level', 'minimal' ) );
+		$this->assertSame( '10', $this->run_for( 'dicha_skroutz_feed_global_markup', 'sanitize_text', '' ) );
+		$this->assertSame( 'shop@example.com', $this->run_for( 'dicha_skroutz_feed_monitor_email', 'sanitize_monitor_email', '' ) );
+		$this->assertSame( [ 'h' => 6, 'm' => 45 ], $this->run_for( 'dicha_skroutz_feed_cron', 'sanitize_cron', null ) );
+	}
+
+	/**
+	 * data: a complete form, and any request that is not the options.php save of the group, is not truncated.
+	 */
+	public function test_complete_form_and_other_requests_are_not_truncated(): void {
+
+		$GLOBALS['pagenow']        = 'options.php';
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST['option_page']      = Dicha_Skroutz_Feed_Settings::OPTION_GROUP;
+		$_POST[ Dicha_Skroutz_Feed_Settings::FORM_COMPLETE_FIELD ] = '1';
+
+		$this->assertFalse( Dicha_Skroutz_Feed_Settings::is_truncated_save() );
+
+		unset( $_POST[ Dicha_Skroutz_Feed_Settings::FORM_COMPLETE_FIELD ] );
+		$GLOBALS['pagenow'] = 'admin-ajax.php';
+
+		$this->assertFalse( Dicha_Skroutz_Feed_Settings::is_truncated_save() );
+	}
+}
