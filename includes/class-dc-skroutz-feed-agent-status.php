@@ -280,7 +280,7 @@ class Dicha_Skroutz_Feed_Agent_Status {
 		}
 
 		if ( ! $this->generation_scheduled() ) {
-			return $this->check( 'schedule', $label, 'error', 'A schedule is saved but no generation is pending or running.' );
+			return $this->check( 'schedule', $label, 'error', 'A schedule is saved but no generation is pending or running.', $this->scheduler_url( Dicha_Skroutz_Feed_Monitor::GENERATION_HOOK ) );
 		}
 
 		$minute = isset( $cron['m'] ) && is_numeric( $cron['m'] ) ? (int) $cron['m'] : 50;
@@ -315,7 +315,7 @@ class Dicha_Skroutz_Feed_Agent_Status {
 			);
 
 			if ( ! empty( $late ) ) {
-				return $this->check( 'jobs_overdue', $label, 'attention', 'A job of the plugin is more than an hour late: WP-Cron or the Action Scheduler queue may not be running.' );
+				return $this->check( 'jobs_overdue', $label, 'attention', 'A job of the plugin is more than an hour late: WP-Cron or the Action Scheduler queue may not be running.', $this->scheduler_url( $hook ) );
 			}
 		}
 
@@ -379,23 +379,36 @@ class Dicha_Skroutz_Feed_Agent_Status {
 
 
 	/**
-	 * One check row, with the plugin's page as where.
+	 * One check row, with the plugin's page as where unless another is given.
 	 *
 	 * @param string $id      Id.
 	 * @param string $label   Label.
 	 * @param string $state   State.
 	 * @param string $message Message.
+	 * @param string $where   Admin URL, empty for the plugin's page.
 	 *
 	 * @return array<string, string>
 	 */
-	private function check( string $id, string $label, string $state, string $message ): array {
+	private function check( string $id, string $label, string $state, string $message, string $where = '' ): array {
 		return [
 			'id'      => $id,
 			'label'   => $label,
 			'state'   => $state,
 			'message' => $message,
-			'where'   => admin_url( 'admin.php?page=' . DICHA_SKROUTZ_FEED_SLUG ),
+			'where'   => '' !== $where ? $where : admin_url( 'admin.php?page=' . DICHA_SKROUTZ_FEED_SLUG ),
 		];
+	}
+
+
+	/**
+	 * The Scheduled Actions screen filtered by hook, showing the pending actions.
+	 *
+	 * @param string $hook The hook.
+	 *
+	 * @return string
+	 */
+	private function scheduler_url( string $hook ): string {
+		return admin_url( 'admin.php?page=wc-status&tab=action-scheduler&status=pending&s=' . rawurlencode( $hook ) );
 	}
 
 
