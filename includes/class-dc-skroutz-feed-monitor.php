@@ -96,9 +96,11 @@ class Dicha_Skroutz_Feed_Monitor {
 
 		$h = $value['h'];
 
-		if ( $h !== '' && ( ! is_numeric( $h ) || $h < 1 || $h > 24 ) ) return false;
+		if ( $h === '' ) return true;
 
-		return ! array_key_exists( 'm', $value ) || ( is_numeric( $value['m'] ) && $value['m'] >= 0 && $value['m'] <= 59 );
+		if ( false === filter_var( $h, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 1, 'max_range' => 24 ] ] ) ) return false;
+
+		return ! array_key_exists( 'm', $value ) || false !== filter_var( $value['m'], FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 0, 'max_range' => 59 ] ] );
 	}
 
 

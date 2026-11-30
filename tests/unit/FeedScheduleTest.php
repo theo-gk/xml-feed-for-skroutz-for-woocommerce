@@ -82,9 +82,22 @@ class FeedScheduleTest extends Dicha_Skroutz_Feed_Test_Case {
 		Functions\expect( 'as_unschedule_all_actions' )->never();
 		Functions\expect( 'as_schedule_cron_action' )->never();
 
-		foreach ( [ [ 'h' => 'x' ], [ 'h' => 25, 'm' => 0 ], [ 'h' => 0, 'm' => 0 ], [ 'h' => 2, 'm' => 60 ] ] as $value ) {
+		foreach ( [ [ 'h' => 'x' ], [ 'h' => 25, 'm' => 0 ], [ 'h' => 0, 'm' => 0 ], [ 'h' => 2, 'm' => 60 ], [ 'h' => '2.5', 'm' => 0 ] ] as $value ) {
 			$this->assertSame( $value, Dicha_Skroutz_Feed_Monitor::on_cron_option_update( $value ) );
 		}
+	}
+
+	/**
+	 * regression: an empty hour with an empty minute (WP-CLI) still unschedules and schedules nothing.
+	 */
+	public function test_cron_update_with_empty_hour_and_minute_unschedules(): void {
+
+		$value = [ 'h' => '', 'm' => '' ];
+
+		Functions\expect( 'as_unschedule_all_actions' )->once();
+		Functions\expect( 'as_schedule_cron_action' )->never();
+
+		$this->assertSame( $value, Dicha_Skroutz_Feed_Monitor::on_cron_option_update( $value ) );
 	}
 
 	/**

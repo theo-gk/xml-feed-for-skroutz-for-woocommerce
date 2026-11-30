@@ -239,10 +239,10 @@ class Dicha_Skroutz_Feed_Settings {
 				<?php
 				settings_fields( self::OPTION_GROUP );
 				// WordPress 6.4+: the page reads its options in one query.
-					if ( function_exists( 'wp_prime_option_caches' ) ) {
-						wp_prime_option_caches( self::option_names() );
-					}
-					do_settings_sections( self::SECTIONS_PAGE );
+				if ( function_exists( 'wp_prime_option_caches' ) ) {
+					wp_prime_option_caches( self::option_names() );
+				}
+				do_settings_sections( self::SECTIONS_PAGE );
 				?>
 				<input type="hidden" name="<?php echo esc_attr( self::FORM_COMPLETE_FIELD ); ?>" value="1">
 				<?php submit_button(); ?>
