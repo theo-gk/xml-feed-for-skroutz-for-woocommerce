@@ -1,6 +1,6 @@
 # Spec 005: AI assistant access and abilities (DCP-020)
 
-Status: draft · Size: M · Depends on: 004 (merged) and the lock heartbeat `b2be05a` (merged) · Branch: feature/005-ai-access-abilities
+Status: approved (Theo, 2026-11-30) · Size: M · Depends on: 004 (merged) and the lock heartbeat `b2be05a` (merged) · Branch: feature/005-ai-access-abilities
 
 Part 5 of 5 (series order in spec 001 → Series). Risk high (DCP-020): it decides what an AI
 assistant may read and change on a client's site.
