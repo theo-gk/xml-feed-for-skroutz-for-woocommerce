@@ -7,10 +7,13 @@ use Brain\Monkey\Functions;
 
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-admin.php';
+require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-product-fields.php';
 
 class AvailabilityValidationTest extends Dicha_Skroutz_Feed_Test_Case {
 
 	private Dicha_Skroutz_Feed_Admin $admin;
+
+	private Dicha_Skroutz_Feed_Product_Fields $fields;
 
 	protected function set_up(): void {
 		parent::set_up();
@@ -29,7 +32,8 @@ class AvailabilityValidationTest extends Dicha_Skroutz_Feed_Test_Case {
 		Functions\when( 'get_option' )->justReturn( 'no' );
 		Functions\when( 'delete_post_meta' )->justReturn( true );
 
-		$this->admin = new Dicha_Skroutz_Feed_Admin( 'x', '1' );
+		$this->admin  = new Dicha_Skroutz_Feed_Admin( 'x', '1' );
+		$this->fields = new Dicha_Skroutz_Feed_Product_Fields();
 	}
 
 	protected function tear_down(): void {
@@ -49,10 +53,10 @@ class AvailabilityValidationTest extends Dicha_Skroutz_Feed_Test_Case {
 			'dicha_skroutz_save_product_fields_nonce' => 'n',
 			'dicha_skroutz_feed_custom_availability'  => '2.5',
 		];
-		$this->admin->save_product_custom_fields( 5 );
+		$this->fields->save_product_custom_fields( 5 );
 
 		$_POST['dicha_skroutz_feed_custom_availability'] = '99';
-		$this->admin->save_product_custom_fields( 5 );
+		$this->fields->save_product_custom_fields( 5 );
 	}
 
 	/**
@@ -66,10 +70,10 @@ class AvailabilityValidationTest extends Dicha_Skroutz_Feed_Test_Case {
 			'dicha_skroutz_save_variation_fields_nonce'       => 'n',
 			'variable_dicha_skroutz_feed_custom_availability' => [ 0 => '1' ],
 		];
-		$this->admin->save_variation_skroutz_fields( 7, 0 );
+		$this->fields->save_variation_skroutz_fields( 7, 0 );
 
 		$_POST['variable_dicha_skroutz_feed_custom_availability'] = [ 0 => 'bogus' ];
-		$this->admin->save_variation_skroutz_fields( 7, 0 );
+		$this->fields->save_variation_skroutz_fields( 7, 0 );
 	}
 
 	/**
