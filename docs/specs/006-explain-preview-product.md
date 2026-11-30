@@ -86,7 +86,7 @@ Entry (`Dicha_Skroutz_Feed_Product_Entry`)
      entries, and the creator is not called.
    - A variable product with more than `MAX_VARIATIONS` (1000) children (`get_children()`): `WP_Error`
      `dicha_skroutz_feed_product_too_large`, status 422, and the creator is not called.
-   - Otherwise the children are primed with `_prime_post_caches( $chunk, false, true )`, in chunks of 200.
+   - Otherwise the children are primed with `_prime_post_caches( $chunk, true, true )`, in chunks of 200 (terms too: the variation data store reads `product_shipping_class` per variation; F-UP-006-3, Theo 2026-12-01).
      Then the images are primed the same way: the `_thumbnail_id` of each child (read from the primed
      meta, no query), plus the product's own `_thumbnail_id` and `_product_image_gallery` ids, unique
      and above 0. `wp_get_attachment_url()` then reads every image URL from the cache (no N+1). After
