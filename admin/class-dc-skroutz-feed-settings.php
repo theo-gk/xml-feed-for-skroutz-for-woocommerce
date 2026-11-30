@@ -445,7 +445,12 @@ class Dicha_Skroutz_Feed_Settings {
 			return is_array( $stored ) ? $stored : [];
 		}
 
-		return is_array( $input ) && ! empty( $input ) ? wc_clean( $input ) : [];
+		if ( ! is_array( $input ) || empty( $input ) ) {
+			return [];
+		}
+
+		// Scalar items only: a nested array would make the creator fail with a TypeError.
+		return array_values( array_map( 'strval', wc_clean( array_filter( $input, 'is_scalar' ) ) ) );
 	}
 
 

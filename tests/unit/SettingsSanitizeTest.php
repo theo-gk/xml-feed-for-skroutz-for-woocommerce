@@ -145,6 +145,15 @@ class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * regression: a list with nested arrays (sent through update-setting) keeps only its scalar items.
+	 */
+	public function test_attribute_list_drops_nested_arrays(): void {
+
+		$this->assertSame( [ 'pa_brand', '12' ], $this->run_for( 'dicha_skroutz_feed_manufacturer', 'sanitize_attribute_list', [ [ 'brand' ], 'pa_brand', 12 ] ) );
+		$this->assertSame( [], $this->run_for( 'dicha_skroutz_feed_color', 'sanitize_attribute_list', [ [ 'brand' ] ] ) );
+	}
+
+	/**
 	 * regression: a shared sanitizer called directly, outside any filter, keeps the stored value of the option it is given.
 	 */
 	public function test_direct_call_with_the_option_keeps_the_stored_value(): void {
