@@ -87,7 +87,7 @@ class Dicha_Skroutz_Feed_Agent_Status {
 					'hook'         => $hook,
 					'group'        => Dicha_Skroutz_Feed_Monitor::GROUP,
 					'status'       => ActionScheduler_Store::STATUS_FAILED,
-					'date'         => gmdate( 'Y-m-d H:i:s', $since ),
+					'date'         => as_get_datetime_object( $since ),
 					'date_compare' => '>=',
 				];
 				$count = (int) ActionScheduler::store()->query_actions( $args, 'count' );
@@ -119,11 +119,15 @@ class Dicha_Skroutz_Feed_Agent_Status {
 	/**
 	 * Area "feed": the feed file missing or older than the alert hours, each at most once.
 	 *
-	 * @param int $since Unix time: the feed counts as stale only when it went stale since then.
+	 * The current condition of the feed, independent of $since (kept for the shared interface).
+	 *
+	 * @param int $since Unix time, not used.
 	 *
 	 * @return array<int, array<string, mixed>>
 	 */
 	public function feed_errors( int $since ): array {
+		unset( $since );
+
 		$errors   = [];
 		$last_run = $this->last_run();
 		$where    = admin_url( 'admin.php?page=' . DICHA_SKROUTZ_FEED_SLUG );
@@ -149,7 +153,7 @@ class Dicha_Skroutz_Feed_Agent_Status {
 
 		$stale_from = $last_run + (int) floor( $this->max_hours() * HOUR_IN_SECONDS );
 
-		if ( time() > $stale_from && time() >= $since ) {
+		if ( time() > $stale_from ) {
 			$errors[] = [
 				'time'    => $this->iso( $last_run ),
 				'code'    => 'feed_stale',
