@@ -1,6 +1,6 @@
 # Spec 003: Settings page on the Settings API under the Digital Challenge menu (DCP-016), admin class split part 2
 
-Status: draft · Size: M · Depends on: 002 merged · Branch: feature/003-settings-page-settings-api
+Status: approved (Theo, 2026-11-30) · Size: M · Depends on: 002 merged · Branch: feature/003-settings-page-settings-api
 
 Part 3 of 5 (series order in spec 001 → Series). Applies DCP-016 and finishes the split of
 `Dicha_Skroutz_Feed_Admin` decided in `docs/decisions.md` → Adoption → Big classes.
@@ -301,6 +301,9 @@ On http://demo-wordpress.test/wp-admin/ as an administrator:
 - Plugins screen: "Settings" link first in the plugin's row.
 
 ## Open questions
+Answered by Theo, 2026-11-30: 1 the template's; 2 keep `dicha_skroutz_feed_settings`; 3 keep
+requirements 12 to 15; 4 not now, stays in Follow-ups.
+
 1. **Action links and the admin class.** `docs/decisions.md` proposed that the admin class keeps
    the action links; the DCP-016 template has `add_plugin_action_links()` in the settings class on
    `plugin_action_links_<base file>`. **Recommended: the template's**, so the class matches the

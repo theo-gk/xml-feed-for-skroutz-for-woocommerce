@@ -3,6 +3,15 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Spec 003, settings page on the Settings API (Theo, 2026-11-30)
+
+- **Kickoff.** One spec at a time (series); no browser QA for 003 (Theo): the screens are left to
+  Theo's own testing.
+- **Open questions of spec 003 (Theo):** 1) action links in the settings class, as the DCP-016
+  template; 2) keep the sections page id `dicha_skroutz_feed_settings` (`SECTIONS_PAGE`); 3) keep
+  requirements 12 to 15 (single-query taxonomy lists, cap, `array_flip`, `max_input_vars` guard);
+  4) AJAX search for the categories and tags selects not now: stays in the spec's Follow-ups.
+
 ## Spec 002, admin class split part 1 (Theo, 2026-11-30)
 
 - **Kickoff.** One spec at a time (the series 002 to 005 depends spec on spec); no browser QA for
