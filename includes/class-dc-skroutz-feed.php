@@ -47,6 +47,7 @@ class Dicha_Skroutz_Feed {
 		$this->define_core_hooks();
 		$this->define_admin_hooks();
 		$this->define_product_hooks();
+		$this->define_monitor_hooks();
 		$this->define_feed_generation_hooks();
 	}
 
@@ -85,6 +86,7 @@ class Dicha_Skroutz_Feed {
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-admin.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-product-fields.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-product-list.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-monitor.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-generation-lock.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-creator.php';
 
@@ -154,10 +156,6 @@ class Dicha_Skroutz_Feed {
 		$this->loader->add_filter( 'plugin_action_links', $plugin_admin, 'add_plugin_action_links', 10, 2 );
 
 
-		// Feed monitor
-		$this->loader->add_action( 'dicha_skroutz_feed_monitor', $plugin_admin, 'check_feed_generation_status' );
-
-
 		// enqueues
 		$this->loader->add_action( 'admin_enqueue_scripts', $plugin_admin, 'enqueue_styles' );
 		$this->loader->add_action( 'admin_enqueue_scripts', $plugin_admin, 'enqueue_scripts' );
@@ -187,6 +185,16 @@ class Dicha_Skroutz_Feed {
 		$this->loader->add_action( 'woocommerce_product_quick_edit_end', $product_list, 'add_availability_field_to_quick_edit_box', 20 );
 		$this->loader->add_action( 'woocommerce_product_bulk_edit_end', $product_list, 'add_availability_field_to_bulk_edit_box' );
 		$this->loader->add_action( 'save_post', $product_list, 'quick_and_bulk_edit_save_availability' );
+	}
+
+	/**
+	 * Register the hook of the feed generation monitor.
+	 */
+	private function define_monitor_hooks(): void {
+
+		$monitor = new Dicha_Skroutz_Feed_Monitor();
+
+		$this->loader->add_action( Dicha_Skroutz_Feed_Monitor::MONITOR_HOOK, $monitor, 'check_feed_generation_status', 10, 1 );
 	}
 
 	/**
