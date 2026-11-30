@@ -25,6 +25,10 @@ each section.
   stored value is kept; also for the form, "Fix:" changelog line); an old string-format cron
   value shows `attention` in `get-status`; follow-up for a read ability with the names of
   attributes, categories and tags.
+- **Abilities class vs template (review round 1, supervisor).** `Dicha_Skroutz_Feed_Abilities` has
+  no public `failed_jobs()` (the template's reads the `{{SLUG}}` group, which this plugin does not
+  use; the jobs area is `Dicha_Skroutz_Feed_Agent_Status::failed_jobs()`) and no license check in
+  `checks()` (no license). Both are intended: `/dc-dev-team:repo-update` must not report them as drift.
 
 ## Spec 004, settings change log (Theo, 2026-11-30)
 

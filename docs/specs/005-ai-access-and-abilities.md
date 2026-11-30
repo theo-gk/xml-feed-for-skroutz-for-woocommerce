@@ -339,3 +339,17 @@ None open. Decided (Theo, 2026-11-30):
 - A read ability listing the valid values of the list settings (attributes, categories, tags with
   their names), so an assistant maps names to ids and a preview can show names.
 - WooCommerce log entries of the creator in `get-last-errors`.
+
+Review round 1 (2026-11-30), findings that did not block, for Theo to decide:
+- (security, low) `update-setting` on a list setting (`manufacturer`, `color`, `size`,
+  `title_attributes`) accepts nested arrays (`[["brand"]]`): `fits_type()` checks only that it is a
+  list and `sanitize_attribute_list()` keeps nested arrays after `wc_clean()`. After a human's yes
+  every generation stops with a TypeError in `prefix_attributes()` (`strpos()` on an array, PHP 8).
+  Fix: keep only scalar items in `sanitize_attribute_list()`
+  (`array_values( array_map( 'strval', array_filter( wc_clean( $input ), 'is_scalar' ) ) )`).
+- (code, minor) The `where` of `jobs_overdue` and `schedule` could be the Scheduled Actions screen
+  filtered by hook and status (as the template does) instead of the plugin's page.
+- (performance, minor) `get-status` builds two `Dicha_Skroutz_Feed_Agent_Status` instances, so
+  `as_next_scheduled_action()` and the lock `SELECT` run twice (up to 6 + 2 queries, still under
+  50 ms); `get-last-errors` runs the lock `SELECT` once more (9 queries, not 8). Fix: one instance
+  per call, memoize `next_generation_raw()` / `lock_time()`, or correct the budget numbers.
