@@ -46,6 +46,8 @@ class Dicha_Skroutz_Feed {
 		$this->set_locale();
 		$this->define_core_hooks();
 		$this->define_admin_hooks();
+		$this->define_product_hooks();
+		$this->define_monitor_hooks();
 		$this->define_feed_generation_hooks();
 	}
 
@@ -75,10 +77,16 @@ class Dicha_Skroutz_Feed {
 		 */
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-i18n.php';
 
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-paths.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-availability.php';
+
 		/**
 		 * The class responsible for defining all actions that occur in the admin area.
 		 */
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-admin.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-product-fields.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-product-list.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-monitor.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-generation-lock.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-creator.php';
 
@@ -148,37 +156,45 @@ class Dicha_Skroutz_Feed {
 		$this->loader->add_filter( 'plugin_action_links', $plugin_admin, 'add_plugin_action_links', 10, 2 );
 
 
-		// Product tabs and custom product/variation fields
-		$this->loader->add_filter( 'woocommerce_product_data_tabs', $plugin_admin, 'register_export_feeds_tab' );
-		$this->loader->add_filter( 'woocommerce_product_data_panels', $plugin_admin, 'render_export_feeds_panel', 1 ); // note: Smaller priority than other DC Feeds plugins
-		$this->loader->add_action( 'woocommerce_product_options_sku', $plugin_admin, 'add_ean_field_under_sku', 50 );
-		$this->loader->add_action( 'woocommerce_product_options_pricing', $plugin_admin, 'add_skroutz_price_field', 50 );
-		$this->loader->add_action( 'woocommerce_process_product_meta', $plugin_admin, 'save_product_custom_fields' );
-		$this->loader->add_action( 'woocommerce_product_after_variable_attributes', $plugin_admin, 'print_variation_skroutz_fields', 10, 3 );
-		$this->loader->add_action( 'woocommerce_save_product_variation', $plugin_admin, 'save_variation_skroutz_fields', 10, 2 );
-
-
-
-		// Product list filters and new availability column
-		$this->loader->add_filter( 'manage_product_posts_columns', $plugin_admin, 'register_availability_column' );
-		$this->loader->add_filter( 'manage_product_posts_custom_column', $plugin_admin, 'fill_availability_column', 10, 2 );
-		$this->loader->add_action( 'restrict_manage_posts', $plugin_admin, 'print_custom_fields_filter_in_admin_list', 99 );
-		$this->loader->add_filter( 'parse_query', $plugin_admin, 'filter_by_custom_fields_query_mod' );
-
-
-		// Quick edit and bulk edit actions for Skroutz Availability field
-		$this->loader->add_action( 'woocommerce_product_quick_edit_end', $plugin_admin, 'add_availability_field_to_quick_edit_box', 20 );
-		$this->loader->add_action( 'woocommerce_product_bulk_edit_end', $plugin_admin, 'add_availability_field_to_bulk_edit_box' );
-		$this->loader->add_action( 'save_post', $plugin_admin, 'quick_and_bulk_edit_save_availability' );
-
-
-		// Feed monitor
-		$this->loader->add_action( 'dicha_skroutz_feed_monitor', $plugin_admin, 'check_feed_generation_status' );
-
-
 		// enqueues
 		$this->loader->add_action( 'admin_enqueue_scripts', $plugin_admin, 'enqueue_styles' );
 		$this->loader->add_action( 'admin_enqueue_scripts', $plugin_admin, 'enqueue_scripts' );
+	}
+
+	/**
+	 * Register the hooks of the product tab and of the product and variation fields.
+	 */
+	private function define_product_hooks(): void {
+
+		$product_fields = new Dicha_Skroutz_Feed_Product_Fields();
+
+		$this->loader->add_filter( 'woocommerce_product_data_tabs', $product_fields, 'register_export_feeds_tab' );
+		$this->loader->add_filter( 'woocommerce_product_data_panels', $product_fields, 'render_export_feeds_panel', 1 ); // note: Smaller priority than other DC Feeds plugins
+		$this->loader->add_action( 'woocommerce_product_options_sku', $product_fields, 'add_ean_field_under_sku', 50 );
+		$this->loader->add_action( 'woocommerce_product_options_pricing', $product_fields, 'add_skroutz_price_field', 50 );
+		$this->loader->add_action( 'woocommerce_process_product_meta', $product_fields, 'save_product_custom_fields' );
+		$this->loader->add_action( 'woocommerce_product_after_variable_attributes', $product_fields, 'print_variation_skroutz_fields', 10, 3 );
+		$this->loader->add_action( 'woocommerce_save_product_variation', $product_fields, 'save_variation_skroutz_fields', 10, 2 );
+
+		$product_list = new Dicha_Skroutz_Feed_Product_List();
+
+		$this->loader->add_filter( 'manage_product_posts_columns', $product_list, 'register_availability_column' );
+		$this->loader->add_filter( 'manage_product_posts_custom_column', $product_list, 'fill_availability_column', 10, 2 );
+		$this->loader->add_action( 'restrict_manage_posts', $product_list, 'print_custom_fields_filter_in_admin_list', 99 );
+		$this->loader->add_filter( 'parse_query', $product_list, 'filter_by_custom_fields_query_mod' );
+		$this->loader->add_action( 'woocommerce_product_quick_edit_end', $product_list, 'add_availability_field_to_quick_edit_box', 20 );
+		$this->loader->add_action( 'woocommerce_product_bulk_edit_end', $product_list, 'add_availability_field_to_bulk_edit_box' );
+		$this->loader->add_action( 'save_post', $product_list, 'quick_and_bulk_edit_save_availability' );
+	}
+
+	/**
+	 * Register the hook of the feed generation monitor.
+	 */
+	private function define_monitor_hooks(): void {
+
+		$monitor = new Dicha_Skroutz_Feed_Monitor();
+
+		$this->loader->add_action( Dicha_Skroutz_Feed_Monitor::MONITOR_HOOK, $monitor, 'check_feed_generation_status', 10, 1 );
 	}
 
 	/**

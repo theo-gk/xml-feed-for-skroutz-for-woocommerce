@@ -88,7 +88,19 @@ code). The admin class keeps only the assets and the wrappers of spec 002.
    `false` for the options of `option_names()` and the received value for any other option, so an
    option first created by the form is not autoloaded (as `save_settings()` did with `false`). On
    WordPress 6.0 to 6.5 the filter does not exist and such an option may be autoloaded (small values;
-   existing sites already have them with autoload off).
+   existing sites already have them with autoload off; Theo accepts this, 2026-11-30).
+   The filter is added on **every request** (front end, cron, WP-CLI, REST), in
+   `define_settings_hooks()` outside any `is_admin()` check, never only on `admin_init`: WordPress
+   re-evaluates an `auto`, `auto-on` or `auto-off` value on each later `update_option()` without an
+   autoload argument (`wp-includes/option.php`, `update_option()`), so one write from a request
+   without the filter turns `auto-off` into `auto`, which is autoloaded. Rows already stored as
+   `off` / `no` are never re-evaluated.
+7a. The sanitizers of requirement 5 run only where `register_setting()` ran, i.e. on `admin_init`
+   (the `options.php` POST). An `update_option()` from WP-CLI, a cron job or a REST / MCP request
+   stores the value unsanitized, as today. So the sanitizers are public, stateless apart from
+   `get_option()` of the stored value, and safe to call directly; every other writer of these
+   options in the plugin (spec 005's abilities) calls the option's sanitizer itself before
+   `update_option()`. `register_setting()` stays on `admin_init` as in the DCP-016 template.
 8. Scheduling moves from `save_settings()` to option hooks, registered on every request in
    `define_monitor_hooks()`:
    - `pre_update_option_dicha_skroutz_feed_cron` → `Monitor::on_cron_option_update( $value )`: when
@@ -203,6 +215,10 @@ API sync; the implementer writes the tests after the code).
       with "No WP Cron" saved, none. Cancel it on that screen, save the form unchanged: it is back.
 - [ ] `wp option update dicha_skroutz_feed_monitor_enabled yes` schedules `dicha_skroutz_feed_monitor`
       (hourly); `wp option update dicha_skroutz_feed_monitor_enabled ''` removes it.
+- [ ] Autoload (requirement 7): on a site where `dicha_skroutz_feed_log_level` does not exist,
+      save the form once, then run `wp option update dicha_skroutz_feed_log_level full` (a request
+      outside wp-admin); `SELECT autoload FROM wp_options WHERE option_name = 'dicha_skroutz_feed_log_level'`
+      prints `auto-off` both times. On a site that already has the option with `off`, it stays `off`.
 - [ ] Opening `admin.php?page=xml-feed-for-skroutz-for-woocommerce&feed_success=1` by hand shows no notice.
 - [ ] Measured at scale on the local site (seed, measure, then delete the seeded terms):
       `wp term generate product_cat --count=5000 --max_depth=4` and

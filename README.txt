@@ -127,6 +127,9 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 
 == Changelog ==
 
+= Unreleased =
+* Dev: Internal refactor, nothing changes for the shop owner or the feed. The static helpers Dicha_Skroutz_Feed_Admin::skroutz_get_availability_options(), get_default_feed_upload_folder_name(), get_feed_filename() and get_default_feed_filepath() moved to Dicha_Skroutz_Feed_Availability::get_options() and Dicha_Skroutz_Feed_Paths::* without wrappers. Filters and actions are unchanged.
+
 = 1.2.4 =
 *Release Date - 22 Apr 2026*
 * Compatibility: Add compatibility with the "Yith WooCommerce Brands Add-On" plugin for the manufacturer field.
