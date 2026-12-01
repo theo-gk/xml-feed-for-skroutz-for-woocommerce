@@ -17,14 +17,14 @@ Kickoff: parallel specs = not asked (one spec), browser QA = not asked (no scree
 Usage-limit messages: 0. Estimated at API list prices. Supervisor minutes are session length, not working time.
 
 ## Flow
-- Tasks in the spec: 4 · implementer runs: 4 (fixes among them: 0) · test-engineer runs: 0
+- Tasks in the spec: 4 · implementer runs: 5 (fixes among them: 1, F-UP-007-1 to -4 at Theo's request after PR ready) · test-engineer runs: 0
 - Questions from the test-engineer: 0 · acceptance tests the implementer changed: 1 (existing `test_children_and_images_are_primed_in_chunks` expects 4 priming calls, because `image_sizes()` primes its own caches per requirement 10)
 - Returns from the quality gate: 0
 - Review round 1: code PASS, security PASS, performance PASS (spec review PASS too, 1 major + 1 minor folded into the spec before approval)
-- Round 2: not needed · Blockers: 0 · Follow-ups: 5
+- Round 2: not needed · Blockers: 0 · Follow-ups: 5 (4 fixed in the PR by Theo's decision, delta code review PASS; 1 open for 009)
 - Browser QA: did not run (no screen changes)
 - Docs writer: ran, spec/code differences found: 0
-- Human interventions beyond the spec approval: 1 (answers to 4 open questions; quantity ≤ 10000000 and image threshold differed from the architect's recommendation)
+- Human interventions beyond the spec approval: 2 (asked to fix F-UP-007-1 to -4 in the same PR; answers to 4 open questions; quantity ≤ 10000000 and image threshold differed from the architect's recommendation)
 - Usage-limit messages: 0
 
 ## What slowed us down
