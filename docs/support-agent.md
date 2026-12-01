@@ -46,6 +46,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 
 Σειρά ελέγχου:
 
+0. Αν το επίπεδο AI είναι τουλάχιστον `read`, ξεκίνα με `explain-product` (βλ. "Custom abilities"): δίνει τους λόγους και πού διορθώνονται.
 1. Δεν είναι δημοσιευμένο, δεν είναι ορατό στον κατάλογο, είναι εικονικό ή ψηφιακό, ή δεν είναι simple/variable.
 2. **Έχει κωδικό πρόσβασης (password-protected).** Από αυτό το branch τέτοια προϊόντα εξαιρούνται πάντα (`has_password => false` στο query). Επαναφορά μόνο από developer με το φίλτρο `dicha_skroutz_feed_product_query_args`.
 3. Δεν είναι σε απόθεμα, ή είναι σε backorder και το "Include products on backorder" είναι κλειστό.
@@ -255,7 +256,7 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 | Επίπεδο | Στην οθόνη | Τι επιτρέπει |
 |---|---|---|
 | `off` | Off | Δεν καταχωρίζεται καμία ability του πρόσθετου. |
-| `read` | Read only | `get-status`, `get-last-errors`, `list-settings`, `list-setting-changes`. |
+| `read` | Read only | `get-status`, `get-last-errors`, `list-settings`, `list-setting-changes`, `explain-product`, `preview-product-entry`. |
 | `read_changes` | Read and change settings | Και το `update-setting`. Για 24 ώρες (For 24 hours) ή `permanent` (Permanently, με τσεκαρισμένη επιβεβαίωση). |
 
 - Ποιος το ορίζει: μόνο άνθρωπος με `manage_options`, στο wp-admin, **Digital Challenge → AI assistant** (ελληνικά "Βοηθός AI"), ενότητα **Skroutz/BestPrice XML**. Η σελίδα είναι κοινή (`includes/shared/class-dc-ai-assistant.php`, δεν αλλάζει εδώ).
@@ -352,11 +353,72 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 - `monitor_enabled` `""` αφαιρεί το pending `dicha_skroutz_feed_monitor`, `"yes"` το ξαναπρογραμματίζει.
 - Έλεγχος αριθμών: τα `global_markup`, `shipping_cost`, `free_shipping` δέχονται κενό ή αριθμό της μορφής `^\d+([.,]\d+)?$`. Αρνητικό, γράμματα, `10%`, `1e3` δίνουν `dc_value_rejected` και η τιμή μένει. Ισχύει πια και για τη φόρμα (πριν το έλεγχε μόνο το πεδίο του browser): αν πελάτης λέει ότι δεν αποθηκεύεται "10%" ή αρνητικό ποσό, είναι αναμενόμενο και μένει η προηγούμενη τιμή.
 
+### Custom abilities: εξήγηση και προεπισκόπηση προϊόντος (spec 006)
+
+Και οι δύο: επίπεδο `read`, μόνο ανάγνωση (`readonly`), δικαίωμα `manage_options`, χωρίς preview token. Είσοδος: `product_id` (ακέραιος, τουλάχιστον 1, τίποτα άλλο). Δέχονται απλό ή variable προϊόν ή παραλλαγή. Id άλλου τύπου post δίνει `dicha_skroutz_feed_product_not_found`. Δουλεύουν και για draft ή private προϊόντα.
+
+**Υπολογίζονται τώρα, το αρχείο αλλάζει μόνο στην επόμενη δημιουργία.** Οι τιμές βγαίνουν από τον ίδιο κώδικα του feed, με τις τρέχουσες ρυθμίσεις και τα τρέχοντα δεδομένα του προϊόντος, για ένα προϊόν. Το αρχείο XML στο `uploads/dc-export-feeds/`, το `dicha_skroutz_feed_last_run` και το lock δεν αλλάζουν. Αν ο πελάτης αλλάξει κάτι και ρωτήσει "γιατί το Skroutz δείχνει την παλιά τιμή;", το `changed_since_last_generation` (true) και το `last_generation` το δείχνουν: το προϊόν άλλαξε μετά την τελευταία δημιουργία και το feed δεν έχει ακόμα τη νέα τιμή. Λύση: νέα δημιουργία (από άνθρωπο).
+
+| Ability | Τι κάνει | Έξοδος (κύρια πεδία) |
+|---|---|---|
+| `explain-product` | Γιατί το προϊόν ή η παραλλαγή είναι ή δεν είναι στο feed, και γιατί έχει αυτή την τιμή και διαθεσιμότητα. | `product_id`, `parent_id`, `type`, `name`, `edit_url`, `in_feed`, `verdict` (`in_feed`, `not_in_feed`, `partly_in_feed`: μόνο για variable με entries και skipped μαζί), `reasons` (έως 30), `checks`, `price` (`source`, `skroutz_price`, `global_markup`, `shop_price`, `computed`, `feed_price`, `changed_by_filter`), `availability` (`source`, `value`, `text`, `hidden`, `valid`, `feed_availability`), `feed_quantity`, `changed_since_last_generation`, `last_generation`. |
+| `preview-product-entry` | Πώς θα γραφτεί το προϊόν στο XML στην επόμενη δημιουργία, χωρίς δημιουργία. | `product_id`, `parent_id`, `type`, `name`, `in_query`, `in_feed`, `entries` (τα πεδία όπως τα γράφει το feed), `product_entries_count`, `skipped` (`id`, `name`, `errors` με `feed_code`, `code`, `message`), `truncated`, `feed_type` (`skroutz`), `computed_at`, `last_generation` (ISO 8601 UTC ή `null`). |
+
+Για παραλλαγή, το `entries` έχει μόνο τον κόμβο της (ή τον κόμβο μεγέθους που την περιέχει στο `variations[]`). Η παραλλαγή λύνεται πάντα μαζί με τον γονέα της και το `edit_url` δείχνει τον γονέα.
+
+Όρια εξόδου: έως 50 entries, 200 variations ανά entry, 50 skipped, 30 reasons, περιγραφή έως 1000 χαρακτήρες (τότε `description_truncated` true). Αν κόπηκε κάτι, `truncated` true. Τα κενά πεδία παραλείπονται και οι χαρακτήρες ελέγχου γίνονται κενά, όπως στο XML.
+
+**Κωδικοί λόγων (`reasons[].code`)** με `feed_code`, `where` και `count` (πλήθος skipped items με αυτόν τον κωδικό, 1 όταν δεν προέρχεται από skipped). Το `where` είναι URL ή `null`:
+
+- Προϊόν: `<site>/wp-admin/post.php?post=<id>&action=edit` (για παραλλαγή το id του γονέα).
+- Ρυθμίσεις: `<site>/wp-admin/admin.php?page=xml-feed-for-skroutz-for-woocommerce`.
+- `null`: φίλτρο σε κώδικα (developer). Το μήνυμα λέει ποιο.
+
+| Κωδικός | `feed_code` | Πότε | `where` |
+|---|---|---|---|
+| `type_not_supported` | | Ούτε simple ούτε variable | Προϊόν |
+| `not_published` | | Δεν είναι δημοσιευμένο | Προϊόν |
+| `hidden_from_catalog` | | Ορατότητα καταλόγου όχι `visible` ή `catalog` | Προϊόν |
+| `password_protected` | | Έχει κωδικό πρόσβασης | Προϊόν |
+| `virtual`, `downloadable` | | Εικονικό, ψηφιακό | Προϊόν |
+| `out_of_stock` | | Κατάσταση `outofstock` (ή άλλη εκτός instock/backorder) | Προϊόν |
+| `backorder_excluded` | `10-2` | `onbackorder` ενώ το "Include products on backorder" είναι κλειστό | Ρυθμίσεις |
+| `category_filter`, `tag_filter` | | Το φίλτρο κατηγοριών ή ετικετών το αφήνει έξω | Ρυθμίσεις |
+| `excluded_by_query_filter` | | Το query το άφησε έξω ενώ περνούν όλοι οι έλεγχοι: φίλτρο `dicha_skroutz_feed_product_query_args` | `null` |
+| `excluded_by_product_filter` | | Στο query, αλλά χωρίς entry και χωρίς σφάλμα: φίλτρο `dicha_skroutz_feed_exclude_product_from_xml` | `null` |
+| `variation_out_of_stock` | `10-1` | Παραλλαγή εκτός αποθέματος | Προϊόν |
+| `variation_excluded_by_filter` | `10-4` | Φίλτρο `dicha_skroutz_feed_exclude_variation_from_xml` | `null` |
+| `invalid_availability` | `20` | Η διαθεσιμότητα δεν είναι από τη λίστα | Προϊόν, ή Ρυθμίσεις αν η τιμή είναι η προεπιλεγμένη |
+| `availability_hidden` | `60` | Διαθεσιμότητα "Hide from XML" (`5`) | Προϊόν, ή Ρυθμίσεις αν είναι η προεπιλεγμένη |
+| `price_not_positive` | `30` | Τιμή 0 ή κενή | Προϊόν |
+| `no_image` | `40` | Χωρίς εικόνα | Προϊόν |
+| `no_category` | `50` | Χωρίς κατηγορία | Προϊόν |
+| `no_exportable_variations` | `80-1` | Όλες οι παραλλαγές έχουν "Any" μέγεθος ή χρώμα | Προϊόν |
+| `all_size_variations_skipped` | `80-2` | Όλες οι παραλλαγές μεγέθους έχουν σφάλμα ή κρύβονται | Προϊόν |
+| `variation_data_error` | `80-3` | Κρίσιμο σφάλμα στα δεδομένα παραλλαγών | Προϊόν |
+| `variation_disabled` | | Η παραλλαγή δεν είναι δημοσιευμένη | Προϊόν |
+| `variation_no_price` | | Η παραλλαγή δεν έχει τιμή | Προϊόν |
+| `variation_any_size_or_color` | | Η παραλλαγή έχει "Any" σε μέγεθος ή χρώμα | Προϊόν |
+| `variation_not_located` | | Ο γονέας είναι στο feed, αλλά κανένας κόμβος δεν περιέχει την παραλλαγή και κανένας έλεγχος δεν αποτυγχάνει: developer | Προϊόν |
+| `node_error` | (του feed) | Άγνωστος κωδικός σφάλματος του feed (μόνο στο `skipped`): το μήνυμα είναι του feed | |
+
+Τα μηνύματα και τα `fix` των λόγων είναι αγγλικά, ελεύθερο κείμενο (δεν είναι σταθερά). Οι κωδικοί, το `feed_code`, το `where` και το `count` είναι σταθερά. Στην τιμή, το `changed_by_filter` true σημαίνει ότι φίλτρο ή πρόσθετο τιμολόγησης άλλαξε την τιμή που θα υπολογίζαμε (`computed` διαφορετικό από `feed_price`). Για variable προϊόν που ρωτήθηκε ως προϊόν, το `feed_price` είναι null και το `changed_by_filter` false (η τιμή είναι ανά παραλλαγή): δες την τιμή στην παραλλαγή.
+
+**Σφάλματα της κλήσης** (δεν είναι λόγοι):
+
+| Code | HTTP | Πότε | Τι λέει η υποστήριξη |
+|---|---|---|---|
+| `dicha_skroutz_feed_product_not_found` | 404 | `No product or variation has this id.` Το id δεν είναι προϊόν, ή είναι παραλλαγή χωρίς γονέα. | Έλεγξε το id (η παραλλαγή έχει δικό της id) και ότι είναι προϊόν WooCommerce. |
+| `dicha_skroutz_feed_product_too_large` | 422 | `The product has more than 1000 variations. Explain and preview are not available for it.` | Το explain/preview δεν είναι διαθέσιμο για προϊόν με πάνω από 1000 παραλλαγές (ούτε ρωτώντας για μία από τις παραλλαγές του, γιατί λύνεται στο γονικό). Το όριο είναι 1000 παραλλαγές (`MAX_VARIATIONS`) και προστατεύει από timeout. Αν χρειάζεται όλο το προϊόν, developer. |
+| `dicha_skroutz_feed_preview_unavailable` | 503 | Το site έχει εξωτερική (persistent) object cache που δεν μπορεί να αδειάσει μόνο την cache του αιτήματος: WordPress πριν το 6.1 ή παλιό drop-in Redis/Memcached. Η προεπισκόπηση δεν τρέχει (κανένα query), για να μην αδειάσει όλη η cache. | Ενημέρωση του WordPress (6.1+) ή του drop-in, από τον πελάτη ή το hosting. Μέχρι τότε ακολούθησε τη λίστα "Προϊόν λείπει από το feed". Δεν διορθώνεται από ρύθμιση. |
+
+Ισχύουν και τα κοινά σφάλματα (`dc_agent_access_denied`, `dc_rate_limited`). Κάθε κλήση εκτελεί τα φίλτρα `dicha_skroutz_feed_*` όπως η δημιουργία: αν ο πελάτης έχει δικό του κώδικα εκεί, τρέχει και στην κλήση.
+
 ### Τι δεν μπορεί να κάνει ο βοηθός
 
 - **Δεν μπορεί να ξεκινήσει δημιουργία του feed.** Δεν υπάρχει ability `generate-feed` (απόφαση: η δημιουργία είναι βαριά και δεν ξεκινά από MCP). Το κουμπί **Update XML feed**, το WP-CLI και το πρόγραμμα παραμένουν οι τρόποι.
 - Δεν αλλάζει το επίπεδο πρόσβασης ούτε το `..._until` (`dc_not_changeable`), πεδία προϊόντων (EAN, διαθεσιμότητα, Skroutz Price) ή δεδομένα.
-- Δεν υπάρχει custom ability. Η ερώτηση "γιατί το προϊόν Χ δεν είναι στο feed" δεν καλύπτεται ακόμα (επόμενο spec): ακολούθησε το "Προϊόν λείπει από το feed" παραπάνω.
+- Δεν αλλάζει ούτε διορθώνει προϊόντα: οι δύο custom abilities (`explain-product`, `preview-product-entry`) μόνο διαβάζουν και λένε πού διορθώνεται κάθε πρόβλημα. Δεν ξεκινούν δημιουργία και δεν αλλάζουν το αρχείο feed.
 
 ### Τι δεν κάνει ο agent χωρίς άνθρωπο
 
@@ -364,6 +426,7 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 - Δεν καλεί το `update-setting` με `preview_token` πριν ο άνθρωπος πει ρητά ναι στο preview, για κάθε αλλαγή χωριστά. Δεν ξαναχρησιμοποιεί token.
 - Δεν αλλάζει χωρίς άνθρωπο ό,τι επηρεάζει τιμές και περιεχόμενο στο Skroutz: `global_markup`, `shipping_cost`, `free_shipping`, φίλτρα και modes, `availability`, `include_backorders`, καθώς και το `cron_hours` και το `monitor_email`.
 - Δεν γράφει στο `reason` προσωπικά δεδομένα του πελάτη.
+- Με `explain-product` και `preview-product-entry` λέει μόνο τι βρήκε και πού διορθώνεται. Δεν υπόσχεται ότι το feed άλλαξε: το αρχείο αλλάζει μόνο στην επόμενη δημιουργία, που ξεκινά άνθρωπος.
 
 
 ## Τι χρειάζεται πάντα άνθρωπο
