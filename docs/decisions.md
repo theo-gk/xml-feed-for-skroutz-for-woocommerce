@@ -3,6 +3,40 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Spec 007, Skroutz feed rules for the assistant (Theo, 2026-12-01)
+
+After testing 006, Theo found that `explain-product` explains only the plugin's own checks
+(in or out of the feed), not whether Skroutz will accept the values (e.g. an EAN `fgdshgdfsd`
+passes silently). Decided, hybrid:
+- **No `summary` field** in any output (Theo: not wanted).
+- **Objective Skroutz rules in PHP**, returned as `warnings` (each with a rule id) by
+  `explain-product` and `preview-product-entry`: required fields (MPN, EAN, manufacturer,
+  description…), max lengths, EAN digits, price decimals, VAT and quantity ranges, allowed values,
+  https links, no HTML, image count, image size from the attachment metadata (no download). Warnings
+  never change whether a product is in the feed. They are computed on data the preview already
+  holds (no extra queries) and are reused later by `find-products-missing-data`.
+- **Judgement rules for the user's own agent**: a new read ability `get-skroutz-feed-rules` returns
+  the rules, optionally only for the fields asked (fewer tokens). The agent judges name
+  composition, category relevance, real manufacturer, colour vs image, description quality, etc.
+- **Our own clean rules file, not a copy of the Skroutz page.** Product data rules only: the field
+  table (required/optional, limits, allowed values incl. the exact Greek availability values),
+  product-level rules (name, images, category, manufacturer, MPN/EAN, sizes and size variations).
+  Left out: the XSD, code and XML examples, crawler IPs/user agents, HTTPS/server/file-level rules
+  that are not product data. Stable headings per field, so the ability can return a section and a
+  warning's rule id points to it.
+  - **The table is authoritative; the XSD is outdated and ignored** (Theo). The file says so in its
+    header, for whoever updates it later, with the sources:
+    `https://github.com/skroutz/developer.skroutz.gr/blob/master/source/localizable/products/xml_feed/index.en.html.md.erb`
+    and the Greek `.../index.el.html.md.erb` (more current than developer.skroutz.gr), and the date read.
+  - It must ship in the plugin zip (`docs/` is in `.distignore`), so it lives in a shipped path
+    (architect to choose, e.g. `includes/reference/`), and `docs/` links to it: one source.
+- **`explain-product` description** tells the agent to start with whether the product is in the
+  feed, list the warnings, and call `get-skroutz-feed-rules` to judge the rest. Beyond that the
+  agent does what it wants (Theo).
+- **Numbering shifts:** 007 = this spec (depends on 006 merged); `list-setting-values` → 008,
+  `find-products-missing-data` → 009 (reuses 007's checks), `get-generation-stats` → 010 (still
+  needs Theo's yes on the write path below). The plan below keeps its old numbers.
+
 ## Specs 006 to 009, the five read abilities (architect plan, 2026-11-30, waits for Theo)
 
 Theo's request was size L, so it is split into four M specs. They are built one at a time: each

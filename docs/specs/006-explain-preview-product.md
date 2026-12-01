@@ -494,4 +494,4 @@ Answers (Theo, 2026-11-30): 1 yes, 1000 is enough (the measured-cost fallback st
 
 Follow-ups Next: F-UP-006-12
 
-Next: spec 007 (`list-setting-values`), after this one is merged, in a new session from the updated `main`.
+Next: spec 007 (Skroutz feed rules: rules file, `get-skroutz-feed-rules`, objective warnings; `docs/decisions.md` → "Spec 007"), after this one is merged, in a new session from the updated `main`. Then 008 `list-setting-values`, 009 `find-products-missing-data`, 010 `get-generation-stats`.
