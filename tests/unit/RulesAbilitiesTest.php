@@ -56,7 +56,7 @@ class RulesAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * security: the permission is the manage_options check, and the ability is a read.
+	 * Kind: security. the permission is the manage_options check, and the ability is a read.
 	 */
 	public function test_definition_is_read_only_behind_the_capability_check(): void {
 		$definition = ( new Dicha_Skroutz_Feed_Rules_Abilities() )->definitions()['get-skroutz-feed-rules'];
@@ -70,7 +70,7 @@ class RulesAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * security: at level off the ability is not registered.
+	 * Kind: security. at level off the ability is not registered.
 	 */
 	public function test_not_registered_at_level_off(): void {
 		$this->level( 'off' );
@@ -81,7 +81,7 @@ class RulesAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * security: at level read it is registered, read only.
+	 * Kind: security. at level read it is registered, read only.
 	 */
 	public function test_registered_read_only_at_level_read(): void {
 		$this->level( 'read' );
@@ -95,7 +95,7 @@ class RulesAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * logic: rules() passes sections on to the file reader.
+	 * Kind: logic. rules() passes sections on to the file reader.
 	 */
 	public function test_rules_passes_the_sections_on(): void {
 		Functions\when( 'sanitize_key' )->alias( 'strtolower' );
@@ -112,5 +112,21 @@ class RulesAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 		}
 		$this->assertSame( [], $result['sections'] );
 		$this->assertSame( [ 'nope_section' ], $result['unknown_sections'] );
+	}
+
+	/**
+	 * Kind: logic. A missing rules file comes back from rules() as the reader's error, not as sections.
+	 */
+	public function test_rules_returns_the_reader_error_when_the_file_is_missing(): void {
+		$cache = new ReflectionProperty( Dicha_Skroutz_Feed_Rules_File::class, 'cache' );
+		$cache->setAccessible( true );
+		$cache->setValue( null, null );
+		Functions\when( 'sanitize_key' )->alias( 'strtolower' );
+		Functions\when( 'plugin_dir_path' )->justReturn( __DIR__ . '/no-such-folder/' );
+
+		$result = ( new Dicha_Skroutz_Feed_Rules_Abilities() )->rules( [] );
+
+		$this->assertTrue( is_wp_error( $result ) );
+		$this->assertSame( 'dicha_skroutz_feed_rules_unavailable', $result->get_error_code() );
 	}
 }

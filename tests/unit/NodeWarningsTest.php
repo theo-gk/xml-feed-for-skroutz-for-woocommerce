@@ -49,14 +49,14 @@ class NodeWarningsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * logic: a clean node has no hit.
+	 * Kind: logic. a clean node has no hit.
 	 */
 	public function test_clean_node_has_no_hits(): void {
 		$this->assertSame( [], $this->rules( $this->node() ) );
 	}
 
 	/**
-	 * logic: an invalid EAN, a long EAN, a long item EAN.
+	 * Kind: logic. an invalid EAN, a long EAN, a long item EAN.
 	 */
 	public function test_ean_rules(): void {
 		$hits = ( new Dicha_Skroutz_Feed_Node_Warnings() )->check_node( $this->node( [ 'ean' => 'fgdshgdfsd' ] ) );
@@ -75,7 +75,7 @@ class NodeWarningsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * logic: VAT and quantity ranges.
+	 * Kind: logic. VAT and quantity ranges.
 	 */
 	public function test_vat_and_quantity_ranges(): void {
 		foreach ( [ '0', '24', '13.5', '100' ] as $vat ) {
@@ -86,10 +86,25 @@ class NodeWarningsTest extends Dicha_Skroutz_Feed_Test_Case {
 		}
 		$this->assertSame( [], $this->rules( $this->node( [ 'quantity' => '10000000' ] ) ) );
 		$this->assertSame( [ 'quantity.range' ], $this->rules( $this->node( [ 'quantity' => '10000001' ] ) ) );
+
+		$item = [
+			'variationid'    => '11',
+			'availability'   => 'Άμεσα διαθέσιμο',
+			'size'           => 'M',
+			'quantity'       => '1',
+			'price_with_vat' => '12,50',
+		];
+		foreach ( [ '12,50', '12.505' ] as $price ) {
+			$this->assertSame( [ 'price.format' ], $this->rules( $this->node( [ 'price_with_vat' => $price ] ) ), $price );
+			$item['price_with_vat'] = $price;
+			$this->assertSame( [ 'variation_price.format' ], $this->rules( $this->node( [ 'variations' => [ $item ] ] ) ), $price );
+		}
+		$this->assertSame( [ 'shipping_costs.format' ], $this->rules( $this->node( [ 'shipping_costs' => '3,50' ] ) ) );
+		$this->assertSame( [], $this->rules( $this->node( [ 'shipping_costs' => '3.505' ] ) ) );
 	}
 
 	/**
-	 * logic: only the four current availability texts pass.
+	 * Kind: logic. only the four current availability texts pass.
 	 */
 	public function test_availability_allowed_values(): void {
 		$options = Dicha_Skroutz_Feed_Availability::get_options();
@@ -102,7 +117,7 @@ class NodeWarningsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * logic: https, avif, image size and HTML.
+	 * Kind: logic. https, avif, image size and HTML.
 	 */
 	public function test_link_image_and_html_rules(): void {
 		$this->assertSame( [ 'product_link.https' ], $this->rules( $this->node( [ 'link' => 'http://shop.test/' ] ) ) );
@@ -131,12 +146,24 @@ class NodeWarningsTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertSame( [], $this->rules( $this->node( [ 'image' => 'https://shop.test/c.jpg' ] ), $sizes ) );
 		$this->assertSame( [], $this->rules( $this->node( [ 'image' => 'https://shop.test/other.jpg' ] ), $sizes ) );
 
+		$this->assertSame( [ 'image_link.avif' ], $this->rules( $this->node( [ 'image' => 'https://shop.test/z.jpg' ] ), [ 'https://shop.test/z.jpg' => [ 'mime' => 'image/avif' ] ] ) );
+		$this->assertSame( [ 'additional_image_link.https' ], $this->rules( $this->node( [ 'additional_imageurl' => [ 'http://shop.test/x.jpg' ] ] ) ) );
+		$item = [
+			'variationid'  => '11',
+			'availability' => 'Άμεσα διαθέσιμο',
+			'size'         => 'M',
+			'quantity'     => '1',
+			'link'         => 'http://shop.test/shirt-m/',
+		];
+		$this->assertSame( [ 'variation_link.https' ], $this->rules( $this->node( [ 'variations' => [ $item ] ] ) ) );
+
+		$this->assertSame( [ 'general.html' ], $this->rules( $this->node( [ 'description' => 'a<p>b</p>' ] ) ) );
 		$this->assertSame( [ 'general.html' ], $this->rules( $this->node( [ 'description' => 'a<br/>b' ] ) ) );
 		$this->assertSame( [], $this->rules( $this->node( [ 'description' => 'size <5' ] ) ) );
 	}
 
 	/**
-	 * logic: lengths count characters, and more than 15 unique images warn.
+	 * Kind: logic. lengths count characters, and more than 15 unique images warn.
 	 */
 	public function test_length_in_characters_and_image_count(): void {
 		$this->assertSame( [], $this->rules( $this->node( [ 'name' => str_repeat( 'α', 300 ) ] ) ) );
@@ -152,7 +179,7 @@ class NodeWarningsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * logic: a missing field is required, and an item skipped by variation id.
+	 * Kind: logic. a missing field is required, and an item skipped by variation id.
 	 */
 	public function test_required_and_only_variation(): void {
 		$node = $this->node();
@@ -180,7 +207,7 @@ class NodeWarningsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * logic: hits group by rule and field with a count and at most ten ids.
+	 * Kind: logic. hits group by rule and field with a count and at most ten ids.
 	 */
 	public function test_for_nodes_groups_hits(): void {
 		$nodes = [];
@@ -202,7 +229,7 @@ class NodeWarningsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * logic: image_sizes() primes 450 ids in chunks of 200, 200 and 50 before reading.
+	 * Kind: logic. image_sizes() primes 450 ids in chunks of 200, 200 and 50 before reading.
 	 */
 	public function test_image_sizes_primes_in_chunks_first(): void {
 		$log = [];
@@ -236,7 +263,7 @@ class NodeWarningsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * logic: every rule id exists in the shipped file, and its section names it.
+	 * Kind: logic. every rule id exists in the shipped file, and its section names it.
 	 */
 	public function test_rule_ids_match_the_shipped_file(): void {
 		$file     = dirname( __DIR__, 2 ) . '/includes/reference/skroutz-feed-rules.md';

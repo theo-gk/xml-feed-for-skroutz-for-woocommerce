@@ -45,7 +45,7 @@ class RulesFileTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * logic: the parser returns the header, ids, titles and text without the heading, in file order.
+	 * Kind: logic. the parser returns the header, ids, titles and text without the heading, in file order.
 	 */
 	public function test_parse_splits_header_and_sections_in_file_order(): void {
 		$markdown = "Intro\n\n## Zeta {#z}\n\nFirst\n\n## Alpha {#a_1}  \nSecond line\n\n## Zeta again {#z}\n\nIgnored\n";
@@ -65,7 +65,7 @@ class RulesFileTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * logic: sections() with no ids returns every section; with ids only those, in file order, and
+	 * Kind: logic. sections() with no ids returns every section; with ids only those, in file order, and
 	 * unknown or non-string ids are reported or dropped.
 	 */
 	public function test_sections_filters_by_ids(): void {
@@ -97,7 +97,7 @@ class RulesFileTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * logic: a missing file gives the unavailable error.
+	 * Kind: logic. a missing file gives the unavailable error.
 	 */
 	public function test_sections_returns_error_for_missing_file(): void {
 		Functions\when( 'plugin_dir_path' )->justReturn( __DIR__ . '/no-such-dir/' );
@@ -109,7 +109,7 @@ class RulesFileTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * logic: the shipped file has the 29 section ids of the facts table, in order, and the header names
+	 * Kind: logic. the shipped file has the 29 section ids of the facts table, in order, and the header names
 	 * both sources and the reading date.
 	 */
 	public function test_shipped_file_has_every_section_and_a_complete_header(): void {
