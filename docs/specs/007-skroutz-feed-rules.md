@@ -1,6 +1,6 @@
 # Spec 007: Skroutz feed rules for the assistant (warnings and a rules ability)
 
-Status: draft · Size: M · Depends on: 006 (merged) · Branch: feature/007-skroutz-feed-rules
+Status: approved (Theo, 2026-12-01) · Size: M · Depends on: 006 (merged) · Branch: feature/007-skroutz-feed-rules
 
 Decisions: `docs/decisions.md` → "Spec 007, Skroutz feed rules for the assistant (Theo, 2026-12-01)".
 They are decided and are not reopened here.
