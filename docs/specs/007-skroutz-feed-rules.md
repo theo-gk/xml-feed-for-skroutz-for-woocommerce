@@ -366,3 +366,22 @@ None left. The draft's four questions are answered below.
 - collect counters and groups per rule (count and a few ids), not every hit of every product.
 
 ## Follow-ups
+Next: F-UP-007-6
+- [F-UP-007-1] (code review, major) `NodeWarningsTest` does not cover every check of requirement 7
+  both firing and not firing: missing `price.format` / `variation_price.format` and
+  `shipping_costs.format` firing (e.g. `12,50`, `12.505`), `avif` detected from the map's `mime`
+  (URL without `.avif`), `https` on `additional_imageurl` and `variations.link`, and `<p>` →
+  `general.html`. 4 to 6 assertions in the existing methods.
+- [F-UP-007-2] (code review, minor) The missing-file `WP_Error` is tested in
+  `RulesFileTest::test_sections_returns_error_for_missing_file`, not through
+  `RulesAbilitiesTest` as the Tests row 4 says; `rules()` passes it through unchanged.
+- [F-UP-007-3] (code review, minor) Docblocks of `NodeWarningsTest`, `RulesFileTest`,
+  `RulesAbilitiesTest` start with `logic:` / `security:` instead of `Kind: logic.`
+  (`docs/standards/testing.md:19-22`).
+- [F-UP-007-4] (performance review, minor) `tests/manual/measure-explain.php` prints only the whole
+  process peak; print `memory_get_usage(true)` before `explain()` and the peak − before delta, and
+  close F-UP-006-9 with the wording "≤ 64 MB above boot".
+- [F-UP-007-5] (performance review, minor) Worst case of the warnings not measured (fixture with
+  empty `_global_unique_id`/quantity on all 1000 variations, 3 runs per side, median time). Before
+  009 reuses `check_node()` in a scan, replace the `array_merge` in the loop
+  (`class-dc-skroutz-feed-node-warnings.php:192`) with `array_push( ...$x )` or one `$hits[]`.
