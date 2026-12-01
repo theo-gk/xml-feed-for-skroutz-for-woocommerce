@@ -92,14 +92,14 @@
 			"requires": "nothing",
 			"level": "read",
 			"readonly": true,
-			"description": "Use this to find out why something did not work: the problems the plugin knows about, newest first, by area. checked lists the areas that were looked at: no error in an area that was not checked proves nothing. It returns no secrets and no customer data.",
+      "description": "Use this to find out why something did not work: the problems the plugin knows about, newest first, by area. checked lists the areas that were looked at: no error in an area that was not checked proves nothing. Without since it looks at the last 30 days. It returns no secrets and no customer data.",
 			"input_schema": {
 				"type": "object",
 				"additionalProperties": false,
 				"default": {},
 				"properties": {
-					"area": { "type": "string", "description": "Only this area (one of checked)." },
-					"since": { "type": "string", "format": "date-time", "description": "Only errors at or after this ISO 8601 time." },
+          "area": { "type": "string", "description": "Optional: only this area (one of checked). Empty or left out: every area." },
+          "since": { "type": "string", "description": "Optional: only errors at or after this time, ISO 8601 (e.g. 2026-11-01T00:00:00Z). Empty or left out: the last 30 days." },
 					"limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 }
 				}
 			},
@@ -145,7 +145,7 @@
 				"additionalProperties": false,
 				"default": {},
 				"properties": {
-					"setting": { "type": "string", "description": "Only this setting id." }
+          "setting": { "type": "string", "description": "Optional: only this setting id. Empty or left out: every setting." }
 				}
 			},
 			"output_schema": {
@@ -196,7 +196,7 @@
 					"setting": { "type": "string", "description": "The setting id from list-settings." },
 					"value": { "description": "The new value, of the type list-settings gives." },
 					"reason": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Why, in the person's words; kept in the change log." },
-					"preview_token": { "type": "string", "description": "Leave out to get a preview. To apply, send exactly the same input again with the preview_token of that preview, only after the person explicitly said yes to it." }
+          "preview_token": { "type": "string", "description": "Leave out (or empty) to get a preview. To apply, send exactly the same input again with the preview_token of that preview, only after the person explicitly said yes to it." }
 				}
 			},
 			"output_schema": {
@@ -236,8 +236,8 @@
 				"additionalProperties": false,
 				"default": {},
 				"properties": {
-					"setting": { "type": "string", "description": "Only changes of this setting id." },
-					"via": { "type": "string", "enum": [ "admin", "ability", "cli", "rest", "ajax", "cron", "code" ] },
+          "setting": { "type": "string", "description": "Optional: only changes of this setting id. Empty or left out: every setting." },
+          "via": { "type": "string", "enum": [ "", "admin", "ability", "cli", "rest", "ajax", "cron", "code" ], "description": "Optional: only changes from this source. Empty or left out: every source." },
 					"limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 }
 				}
 			},

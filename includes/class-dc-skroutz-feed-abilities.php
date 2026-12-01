@@ -600,9 +600,10 @@ class Dicha_Skroutz_Feed_Abilities {
 		$this->agent_status = null;
 		$limit = isset( $input['limit'] ) && is_int( $input['limit'] ) ? max( 1, min( 50, $input['limit'] ) ) : 20;
 		$area  = isset( $input['area'] ) && is_string( $input['area'] ) ? $input['area'] : '';
-		$since = time() - 7 * DAY_IN_SECONDS;
+		$since = time() - 30 * DAY_IN_SECONDS;
 
-		if ( isset( $input['since'] ) ) {
+		// An empty since is the same as none: the WordPress Abilities explorer and some clients send "".
+		if ( isset( $input['since'] ) && '' !== $input['since'] ) {
 			$since = is_string( $input['since'] ) ? strtotime( $input['since'] ) : false;
 			if ( false === $since ) {
 				return self::error( 'dc_invalid_input', 'since is not an ISO 8601 time.', 400 );
