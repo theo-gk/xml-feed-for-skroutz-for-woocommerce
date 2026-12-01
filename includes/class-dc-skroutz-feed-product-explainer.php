@@ -126,6 +126,7 @@ class Dicha_Skroutz_Feed_Product_Explainer {
 			'edit_url'                      => $this->product_url( $edit_id ),
 			'verdict'                       => $this->verdict( $entry ),
 			'reasons'                       => array_slice( $this->reasons( $entry, $checks, $root, $available, $edit_id ), 0, self::MAX_REASONS ),
+			'warnings'                      => (array) ( $entry['warnings'] ?? [] ),
 			'checks'                        => $checks,
 			'price'                         => $price,
 			'availability'                  => $available,
