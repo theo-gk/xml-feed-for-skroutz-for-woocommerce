@@ -23,10 +23,10 @@ is in the feed, and the feed itself does not change.
 - Judgement rules in PHP (name composition, manufacturer in the name, category relevance, colour vs
   image, watermarks, borders, "No image" placeholders, session ids in links). They are in the file.
 - The EAN check digit (GS1): the Skroutz table does not ask for it.
-- Changing plugin values that the current rules reject. The deprecated availability options `3`
-  (`Διαθέσιμο από 4 έως 10 ημέρες`) and `4` (`Διαθέσιμο από 10 έως 30 ημέρες`) and the quantity cap
-  `min( $quantity, 10000000 )` of `skroutz_get_quantity()` stay as they are; they now show as warnings
-  (open question 3).
+- Changing the legacy availability options `3` (`Διαθέσιμο από 4 έως 10 ημέρες`) and `4`
+  (`Διαθέσιμο από 10 έως 30 ημέρες`): they stay in the plugin and show as warnings (decision 2). The
+  quantity cap `min( $quantity, 10000000 )` of `skroutz_get_quantity()` is valid (decision 2).
+- A warning for percent-encoded links (Greek slugs): decision 1.
 - Duplicate ids across the feed: needs the whole feed, not one product.
 
 ## External API facts
@@ -35,9 +35,10 @@ Skroutz XML specification, checked 2026-12-01; last commit of both files 2026-11
 - EN: https://github.com/skroutz/developer.skroutz.gr/blob/master/source/localizable/products/xml_feed/index.en.html.md.erb
 - EL: https://github.com/skroutz/developer.skroutz.gr/blob/master/source/localizable/products/xml_feed/index.el.html.md.erb
 
-The field table is authoritative and the XSD is ignored (Theo). Where EN and EL differ, EL is followed.
-"Max" is the table's length column; its unit is not stated, so characters are counted (`mb_strlen`):
-UNVERIFIED whether Skroutz counts bytes (open question 2).
+The field table is authoritative and the XSD is ignored (Theo). Where EN and EL differ, EL is followed,
+except for the quantity limit, where EN is followed (decision 2). "Max" is the table's length column;
+its unit is not stated, and it is counted in characters (`mb_strlen`), not bytes (decision 3). Whether
+Skroutz itself counts bytes is UNVERIFIED.
 
 | Section id | Skroutz field → node here | Req. | Max | Rules (EL unless marked) |
 |---|---|---|---|---|
@@ -59,7 +60,7 @@ UNVERIFIED whether Skroutz counts bytes (open question 2).
 | `shipping_costs` | Shipping Costs → `shipping_costs` | no | Decimal | Independent of weight and location, else empty. `0` free. Wrong for one product: removed for all. Redirection billing only. |
 | `color` | Color → `color` | no³ | 100 | The colour in the image. One colour per entry; other colours are other entries. |
 | `description` | Description → `description` | yes | 10000 | Required for all categories. |
-| `quantity` | Quantity → `quantity` | yes | 8 | Integer `>= 0` and `< 10000000` (EN: `<= 10000000`). `0` when out of stock. With sizes: the sum of the sizes. |
+| `quantity` | Quantity → `quantity` | yes | 8 | Integer `>= 0` and `<= 10000000` (EN "less or equal"; EL says "μικρότερες", Theo decided EN is right: `10000000` is valid). `0` when out of stock. With sizes: the sum of the sizes. |
 | `size_variations` | Size Variations → `variations` | no⁴ | | Only for sizes, never dimensions or colours. The parent keeps every field. No HTML. |
 | `variation_unique_id` | Variation Unique ID → `variationid` | yes | 200 | Same rules as Unique ID. |
 | `variation_availability` | → `variations.availability` | yes | 100 | The same four values. |
@@ -91,7 +92,8 @@ Rules file
    the zip: no `.distignore` line matches it.
 2. Header (text before the first section): what the file is; "The field table of the Skroutz XML
    specification is authoritative; the XSD on the same page is outdated and ignored. Where the English
-   and Greek pages differ, the Greek one is followed"; both source URLs; "Read on 2026-12-01 (last
+   and Greek pages differ, the Greek one is followed, except the quantity limit"; that lengths are
+   counted in characters; both source URLs; "Read on 2026-12-01 (last
    commit of the sources 2026-11-13)"; how to update it (keep the section ids, update the date, update
    `Dicha_Skroutz_Feed_Node_Warnings` when a checked limit changes).
 3. One section per row of the facts table, in that order, each starting with the line
@@ -99,7 +101,12 @@ Rules file
    (with its footnote), the max length, every rule of its row, and a last line
    `Plugin checks: <rule ids>` (or `Plugin checks: none`). Product-data rules only: no XSD, no code or
    XML examples, no crawler IPs or user agents, no server or file-level rules. Every statement comes
-   from the two sources; nothing from memory.
+   from the two sources; nothing from memory. The `quantity` and `variation_quantity` sections say
+   that `10000000` is valid (`<= 10000000`, from the English page, decided by Theo over the Greek
+   "μικρότερες"), so an agent does not flag it. The `product_link`, `image_link` and `variation_link`
+   sections keep "not URL-encoded" as a rule for the agent, with the note that WordPress
+   percent-encodes Greek slugs and the plugin does not warn about it. The `image_link` and
+   `additional_image_link` sections say the plugin warns below 1000 px on the longer side.
 4. `Dicha_Skroutz_Feed_Rules_File::parse( string $markdown )` splits on lines matching
    `/^## (.+?) \{#([a-z0-9_]+)\}[ \t]*$/m` and returns `header` (trimmed text before the first heading)
    and `sections` (id → `{ id, title, text }`, `text` trimmed, without the heading line), in file
@@ -129,14 +136,15 @@ Warnings (`Dicha_Skroutz_Feed_Node_Warnings`)
    - `format`: `price_with_vat` (node or item) not matching `/^\d+(\.\d{1,2})?$/`; `shipping_costs`
      not matching `/^\d+(\.\d+)?$/`.
    - `range`: `vat` not matching `/^\d+(\.\d{1,2})?$/`, or above 0 and below 1, or above 100;
-     `quantity` (node or item) not matching `/^\d+$/` or `>= 10000000`.
+     `quantity` (node or item) not matching `/^\d+$/` or `> 10000000` (`10000000` is valid, decision 2).
    - `allowed_value`: `availability` (node or item) not one of the texts of
      `Dicha_Skroutz_Feed_Availability::get_options()` for the keys of `CURRENT_AVAILABILITY_KEYS`
      (`1`, `2`, `2.5`, `3.5`).
    - `avif` (image fields): the map's `mime` is `image/avif`, or the URL path ends in `.avif`
      (case-insensitive).
    - `min_size` (image fields): the URL is in `$image_sizes` with width and height above 0, and
-     `max( width, height ) <= 1000`. A URL not in the map, or without both sizes, is not checked.
+     `max( width, height ) < 1000` (1000×1000 passes, decision 3). A URL not in the map, or without
+     both sizes, is not checked.
    - `additional_image_link.max_count`: more than 15 unique values of `image` plus `additional_imageurl`.
    - `general.html`: any scalar value (node or item) matching `/<\/?[a-z][a-z0-9]*\b[^>]*>/i`.
 
@@ -150,9 +158,14 @@ Warnings (`Dicha_Skroutz_Feed_Node_Warnings`)
    English text (not tested). The groups are bounded by the rule table.
 9. `rule_ids()` lists every rule id that `check_node()` can return. Each one's section exists in the
    shipped file, and that section's `Plugin checks:` line names it.
-10. `image_sizes( array $attachment_ids )` (static) returns `url => { width, height, mime }` for each id
-    whose `wp_get_attachment_url()` is a string, with `wp_get_attachment_metadata()` width and height
-    (0 when missing) and `get_post_mime_type()`. It reads caches only: it is called after 006's priming.
+10. `image_sizes( array $attachment_ids )` (static) first primes its own caches: the unique ids above 0,
+    in chunks of `PRIME_CHUNK` (200), each with `_prime_post_caches( $chunk, false, true )`. Then it
+    returns `url => { width, height, mime }` for each id whose `wp_get_attachment_url()` is a string,
+    with `wp_get_attachment_metadata()` width and height (0 when missing) and `get_post_mime_type()`.
+    `_prime_post_caches()` queries only ids not yet in the cache (local core `wp-includes/post.php`
+    line 8736 and `_get_non_cached_ids()`; `update_meta_cache()` in `wp-includes/meta.php` line 1234,
+    read 2026-12-01), so after 006's priming it adds no query, and 009 can call it on ids nobody primed
+    at `ceil( I / 200 ) × 2` queries for I images (performance review, Theo 2026-12-01).
 
 Entry, explainer and abilities
 11. `Dicha_Skroutz_Feed_Product_Entry::for_product()`: `prime_caches()` returns the image ids it primed;
@@ -188,7 +201,8 @@ Entry, explainer and abilities
     (EAN, MPN, lengths, links, images and more) and can read the Skroutz XML rules from the plugin."
 17. Docs (docs-writer, same PR), each linking to `includes/reference/skroutz-feed-rules.md`:
     `docs/support-agent.md` (the new ability, `warnings`, rule ids, the order explain → warnings →
-    rules); `docs/developer.md` (the classes, `check_node()` for 009, how to update the rules file);
+    rules); `docs/developer.md` (the classes, `check_node()` for 009, that `image_sizes()` primes its
+    own caches in chunks of 200 so a caller need not prime first, how to update the rules file);
     `docs/user-guide.md` (one short Greek paragraph).
 
 ## Interfaces
@@ -198,8 +212,8 @@ Entry, explainer and abilities
   `WP_Error`).
 - `includes/class-dc-skroutz-feed-node-warnings.php` → `Dicha_Skroutz_Feed_Node_Warnings`:
   `const CURRENT_AVAILABILITY_KEYS = [ '1', '2', '2.5', '3.5' ]`, `const MAX_IDS = 10`,
-  `const MAX_VALUE = 100`, `const MAX_IMAGES = 15`,
-  `public static image_sizes( array $attachment_ids ): array`,
+  `const MAX_VALUE = 100`, `const MAX_IMAGES = 15`, `const PRIME_CHUNK = 200`,
+  `public static image_sizes( array $attachment_ids ): array` (primes its own caches, requirement 10),
   `public check_node( array $node, array $image_sizes = [], int $only_variation_id = 0 ): array`,
   `public for_nodes( array $nodes, array $image_sizes = [], int $only_variation_id = 0 ): array`,
   `public static rule_ids(): array`. Pure apart from `image_sizes()`; 009 calls `check_node()` on
@@ -212,6 +226,11 @@ Entry, explainer and abilities
   `Dicha_Skroutz_Feed_Abilities::custom_definitions()` body, `Dicha_Skroutz_Feed::load_dependencies()`.
 - Ability `xml-feed-for-skroutz-for-woocommerce/get-skroutz-feed-rules`; error
   `dicha_skroutz_feed_rules_unavailable` (500). Rule ids of requirement 7 (a contract).
+- Changed manual fixture `tests/manual/large-variable-product.php` (spec 006): each attachment gets its
+  own URL (its own `_wp_attached_file`, e.g. `dc-perf-fixture/<n>.jpg`, a copy of the one image, removed
+  by `delete`) and real metadata through `wp_update_attachment_metadata()` with `width`, `height` and a
+  `sizes` array (e.g. `thumbnail`, `medium`, `large` entries), so `image_sizes()` handles 1000 distinct
+  URLs and metadata of a realistic size.
 - No new option, table, hook, filter or Action Scheduler action. No new translatable string.
 
 ## Tests
@@ -219,7 +238,7 @@ Entry, explainer and abilities
 | Task | Kinds | Test class |
 |---|---|---|
 | 1 | logic: `parse()` (header, ids, titles, text without the heading, file order, a repeated id keeps the first); `sections()` with no ids, with ids, with unknown and non-string ids; the shipped file has exactly the 29 section ids of the facts table, in order, and its header both source URLs and "Read on" | `RulesFileTest` |
-| 2 | logic: each check of requirement 7 firing and not firing; EAN `fgdshgdfsd` → `ean.digits` with that value; `9780471117094` passes; 14 digits → `ean.max_length`; item EAN of 80 digits passes; VAT `0`, `24`, `13.5` pass, `0.5`, `101`, `24.000` fail; quantity `9999999` passes, `10000000` fails; availability texts of keys `3` and `4` fail, the four current pass; `http://` link; image `600x600` → `min_size`, `1200x800` passes, URL not in map not checked; `.AVIF`; 16 unique images → `max_count`, 15 pass; `<p>` and `<br/>` → `general.html`, `size <5` passes; missing `mpn` → `mpn.required`; `$only_variation_id` skips other items; grouping (count, ids cap 10, first value); `image_sizes()` from stubbed WordPress functions; requirement 9 against the shipped file | `NodeWarningsTest` |
+| 2 | logic: each check of requirement 7 firing and not firing; EAN `fgdshgdfsd` → `ean.digits` with that value; `9780471117094` passes; 14 digits → `ean.max_length`; item EAN of 80 digits passes; VAT `0`, `24`, `13.5` pass, `0.5`, `101`, `24.000` fail; quantity `10000000` passes, `10000001` fails; availability texts of keys `3` and `4` fail, the four current pass; `http://` link; image `999x800` → `min_size`, `1000x1000` and `1200x800` pass, URL not in map not checked; an `https` link with percent-encoded Greek gives no warning; a 300-character Greek name passes (characters, not bytes); `.AVIF`; 16 unique images → `max_count`, 15 pass; `<p>` and `<br/>` → `general.html`, `size <5` passes; missing `mpn` → `mpn.required`; `$only_variation_id` skips other items; grouping (count, ids cap 10, first value); `image_sizes()` from stubbed WordPress functions, priming 450 unique ids in chunks of 200, 200 and 50 before reading them; requirement 9 against the shipped file | `NodeWarningsTest` |
 | 3 | logic: `for_product()` returns `warnings` from its nodes; `image_sizes()` runs before the creator (a fake creator records that the metadata was read first); a variation asked gets only its item's warnings; `[]` for a grouped product; `explain()` returns the entry's warnings unchanged and `[]` when not in the feed, with the same `verdict` and `reasons` | `ProductEntryTest`, `ProductExplainerTest` (existing classes, new methods) |
 | 4 | security: `can_read()` false without `manage_options`; at level `off` `get-skroutz-feed-rules` is not registered, at `read` it is, `readonly` true. logic: `rules()` passes `sections` on and returns the `WP_Error` of a missing file | `RulesAbilitiesTest` |
 
@@ -250,9 +269,14 @@ back to Off at the end.
       its warnings is the node's `id` or `786`, never another variation's id.
 - [ ] `get-skroutz-feed-rules` with no input returns 29 sections; with
       `{ "sections": [ "ean", "nope" ] }` one section `ean` and `unknown_sections` `[ "nope" ]`.
-- [ ] No extra queries: `tests/manual/measure-explain.php 370` and the 1000-variation fixture (spec 006
-      commands) print the same query count on `main` and on this branch (switch with a clean tree);
-      the fixture stays within 006's limits (2,500 queries, 5 s).
+- [ ] Cost against `main` (performance review, Theo 2026-12-01). Create the 1000-variation fixture once
+      with this branch's `tests/manual/large-variable-product.php create` (distinct URLs, real
+      metadata), then run `tests/manual/measure-explain.php` on 370 and on the fixture's parent, each in
+      a fresh process, on `main` and on this branch (switch with a clean tree), then `delete` it:
+      - the query count is the same on both, for 370 and for the fixture;
+      - at V = 1000 the branch uses at most 5 MB more peak memory and 100 ms more time than `main`;
+      - the fixture stays within 006's limits: 2,500 queries, 5 s, 64 MB peak.
+      Record the numbers in the PR.
 
 ## Tasks
 1. Rules file and reader (requirements 1 to 5). Files: `includes/reference/skroutz-feed-rules.md`,
@@ -264,8 +288,9 @@ back to Off at the end.
    Fill the `Plugin checks:` lines of the rules file here.
 3. Entry and explainer (requirements 11 and 12). Files: `includes/class-dc-skroutz-feed-product-entry.php`,
    `includes/class-dc-skroutz-feed-product-explainer.php`, `tests/unit/ProductEntryTest.php`,
-   `tests/unit/ProductExplainerTest.php`. Tests: `ProductEntryTest`, `ProductExplainerTest`. Then the
-   query-count criterion.
+   `tests/unit/ProductExplainerTest.php`, `tests/manual/large-variable-product.php` (distinct URLs and
+   real metadata, Interfaces). Tests: `ProductEntryTest`, `ProductExplainerTest`. Then the cost
+   criterion against `main`.
 4. Abilities (requirements 13 to 16), custom abilities after DCP-020 in the shape of
    `Dicha_Skroutz_Feed_Product_Abilities` (spec 006). Files:
    `includes/class-dc-skroutz-feed-rules-abilities.php`, `includes/class-dc-skroutz-feed-product-abilities.php`,
@@ -278,11 +303,14 @@ back to Off at the end.
 ## Performance budget
 Target as 006: 50,000 products, 250,000 variations, shared hosting without object cache, 128 MB and
 30 s per web request. Each call works on one product (at most 1000 variations, 006's cap).
-- Queries: zero added. `image_sizes()` reads posts and meta that 006's `prime_caches()` already loaded,
-  in `ceil( I / 200 ) × 2` queries for I images, before the build flushes the runtime cache. The checks
-  read only the node arrays. The criterion compares the counts with `main`.
+- Queries: zero added. 006's `prime_caches()` loads the posts and meta of the I images in
+  `ceil( I / 200 ) × 2` queries; `image_sizes()` primes the same ids again in chunks of 200, which finds
+  them all cached and runs no query, and reads them before the build flushes the runtime cache. Called
+  alone (009), it costs `ceil( I / 200 ) × 2` queries instead of 2 per image. The checks read only the
+  node arrays. The criterion compares the counts with `main`.
 - CPU and memory: at most 1000 nodes or items × about 20 fields × a few string checks: well under 50 ms.
-  The size map is at most 1001 entries (about 200 KB).
+  The size map is at most 1001 entries (about 200 KB). Measured against `main` on the fixture with
+  distinct URLs and real metadata: at most +5 MB peak and +100 ms (acceptance criteria).
 - Output: groups bounded by the rule table (about 45 rule × field pairs), 10 ids each, values cut to
   100 characters: under 20 KB. `get-skroutz-feed-rules`: one local file of about 20 KB read once per
   request, no query; output at most the whole file.
@@ -311,17 +339,30 @@ Target as 006: 50,000 products, 250,000 variations, shared hosting without objec
 Not needed: nothing on a screen changes.
 
 ## Open questions
-1. Links are percent-encoded by WordPress for Greek slugs, and Skroutz says links "should not be
-   URL-encoded". Recommended: no PHP warning; the rule stays in the file for the agent. A warning would
-   flag every product with a Greek slug, and whether Skroutz rejects such links is UNVERIFIED.
-2. Max lengths in characters (`mb_strlen`), not bytes. Recommended: characters; the table does not say,
-   and bytes would halve every limit for Greek text.
-3. The plugin still writes values the current rules reject: the deprecated availabilities `4 έως 10`
-   and `10 έως 30`, and quantity `10000000` (the EL page wants less). Recommended: warn now, as this
-   spec does, and fix the options and the cap in a later spec, since that changes the feed of live
-   shops.
-4. `min_size` warns when the image file is at most 1000 px on both sides (so 1000×1000 warns, as
-   "larger than 1000" says). The rule is about the object in the image, so a larger file can still
-   fail it; that part is left to the agent. Recommended: as written.
+None left. The draft's four questions are answered below.
+
+## Decisions
+1. URL-encoded links (Greek slugs): no warning; the "not URL-encoded" rule stays in the rules file for
+   the agent (Theo, 2026-12-01).
+2. The legacy availability values `Διαθέσιμο από 4 έως 10 ημέρες` and `Διαθέσιμο από 10 έως 30 ημέρες`
+   stay in the plugin and produce the warning `availability.allowed_value`. The quantity limit is
+   `10000000` inclusive: `<= 10000000` is valid and only `> 10000000` warns. The English page says
+   "less or equal" and the Greek "μικρότερες"; the English is right here, and the rules file says so in
+   both quantity sections (Theo, 2026-12-01).
+3. Image size: warn only when the longer side is below 1000 px; 1000×1000 passes. Field lengths are
+   counted in characters (`mb_strlen`), not bytes (Theo, 2026-12-01).
+4. Performance review (PASS), both findings taken into the spec (Theo, 2026-12-01): (a) `image_sizes()`
+   primes its own caches in chunks of `PRIME_CHUNK` (200) with `_prime_post_caches( $chunk, false, true )`
+   before its loop (requirement 10, Interfaces, `docs/developer.md`); (b) the manual fixture writes real
+   attachment metadata and a separate URL per attachment, and the cost criterion compares peak memory
+   and time with `main` (at most +5 MB and +100 ms at V = 1000) and keeps 006's 64 MB peak limit.
+
+## Notes for spec 009
+`find-products-missing-data` reuses `check_node()` and `image_sizes()` (performance review, Theo
+2026-12-01). Its scan must:
+- run in chunks: a bounded number of products per call (keyset cursor on the product id), or Action
+  Scheduler with the cursor in the args; never the whole catalogue in one request;
+- flush the runtime cache after each product (or each small chunk), as the creator does;
+- collect counters and groups per rule (count and a few ids), not every hit of every product.
 
 ## Follow-ups
