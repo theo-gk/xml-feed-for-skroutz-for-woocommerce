@@ -482,9 +482,6 @@ Answers (Theo, 2026-11-30): 1 yes, 1000 is enough (the measured-cost fallback st
 - [F-UP-006-1] (performance review of the spec) The 1000-variation measurement covers only the
   size-grouping path. Add `create 1000 nosize` to `tests/manual/large-variable-product.php` to measure
   1000 one-variation groups (second attribute not a size) with the same limits.
-- [F-UP-006-9] (performance review) Acceptance criterion "≤ 64 MB peak" cannot pass on any site whose
-  boot alone is larger (local: 266 MB boot, 296 MB with the 1000-variation fixture). Measured delta ~30 MB.
-  Proposed wording: "≤ 64 MB over the WP-CLI boot". Theo to decide.
 - [F-UP-006-11] (security delta review, low; the rest of F-UP-006-5 after its fix) A client filter
   outside `dicha_skroutz_feed_product_query_args` (e.g. `pre_get_posts`) that ignores `include` makes a
   preview build the whole catalogue in one admin request; worst case a timeout (no fatal since

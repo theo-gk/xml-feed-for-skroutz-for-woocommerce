@@ -275,7 +275,7 @@ back to Off at the end.
       a fresh process, on `main` and on this branch (switch with a clean tree), then `delete` it:
       - the query count is the same on both, for 370 and for the fixture;
       - at V = 1000 the branch uses at most 5 MB more peak memory and 100 ms more time than `main`;
-      - the fixture stays within 006's limits: 2,500 queries, 5 s, 64 MB peak.
+      - the fixture stays within 006's limits: 2,500 queries, 5 s, 64 MB above the boot (Theo, 2026-12-01, closes F-UP-006-9).
       Record the numbers in the PR.
 
 ## Tasks
@@ -355,7 +355,7 @@ None left. The draft's four questions are answered below.
    primes its own caches in chunks of `PRIME_CHUNK` (200) with `_prime_post_caches( $chunk, false, true )`
    before its loop (requirement 10, Interfaces, `docs/developer.md`); (b) the manual fixture writes real
    attachment metadata and a separate URL per attachment, and the cost criterion compares peak memory
-   and time with `main` (at most +5 MB and +100 ms at V = 1000) and keeps 006's 64 MB peak limit.
+   and time with `main` (at most +5 MB and +100 ms at V = 1000) and keeps 006's limit as at most 64 MB above the boot (Theo, 2026-12-01).
 
 ## Notes for spec 009
 `find-products-missing-data` reuses `check_node()` and `image_sizes()` (performance review, Theo
@@ -367,20 +367,6 @@ None left. The draft's four questions are answered below.
 
 ## Follow-ups
 Next: F-UP-007-6
-- [F-UP-007-1] (code review, major) `NodeWarningsTest` does not cover every check of requirement 7
-  both firing and not firing: missing `price.format` / `variation_price.format` and
-  `shipping_costs.format` firing (e.g. `12,50`, `12.505`), `avif` detected from the map's `mime`
-  (URL without `.avif`), `https` on `additional_imageurl` and `variations.link`, and `<p>` →
-  `general.html`. 4 to 6 assertions in the existing methods.
-- [F-UP-007-2] (code review, minor) The missing-file `WP_Error` is tested in
-  `RulesFileTest::test_sections_returns_error_for_missing_file`, not through
-  `RulesAbilitiesTest` as the Tests row 4 says; `rules()` passes it through unchanged.
-- [F-UP-007-3] (code review, minor) Docblocks of `NodeWarningsTest`, `RulesFileTest`,
-  `RulesAbilitiesTest` start with `logic:` / `security:` instead of `Kind: logic.`
-  (`docs/standards/testing.md:19-22`).
-- [F-UP-007-4] (performance review, minor) `tests/manual/measure-explain.php` prints only the whole
-  process peak; print `memory_get_usage(true)` before `explain()` and the peak − before delta, and
-  close F-UP-006-9 with the wording "≤ 64 MB above boot".
 - [F-UP-007-5] (performance review, minor) Worst case of the warnings not measured (fixture with
   empty `_global_unique_id`/quantity on all 1000 variations, 3 runs per side, median time). Before
   009 reuses `check_node()` in a scan, replace the `array_merge` in the loop
