@@ -732,7 +732,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 					}
 				}
 
-				$size = implode( '/', $variation_sizes );
+				$size = implode( '/', array_unique( $variation_sizes ) );
 			}
 		}
 
