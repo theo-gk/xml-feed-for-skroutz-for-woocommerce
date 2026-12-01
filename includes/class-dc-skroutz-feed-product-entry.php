@@ -79,6 +79,7 @@ class Dicha_Skroutz_Feed_Product_Entry {
 			'entries'               => [],
 			'product_entries_count' => 0,
 			'skipped'               => [],
+			'warnings'              => [],
 			'truncated'             => false,
 			'feed_type'             => 'skroutz',
 			'computed_at'           => gmdate( 'c' ),
@@ -105,7 +106,8 @@ class Dicha_Skroutz_Feed_Product_Entry {
 			return $unavailable;
 		}
 
-		$this->prime_caches( $root, $children );
+		$image_ids   = $this->prime_caches( $root, $children );
+		$image_sizes = Dicha_Skroutz_Feed_Node_Warnings::image_sizes( $image_ids );
 
 		$creator = $this->creator ? $this->creator : new Dicha_Skroutz_Feed_Creator( 'skroutz' );
 		$preview = $creator->preview_product( (int) $root->get_id() );
@@ -123,7 +125,8 @@ class Dicha_Skroutz_Feed_Product_Entry {
 			$nodes = array_values( array_filter( $nodes, fn( $node ) => $this->node_holds( $node, $product_id ) ) );
 		}
 
-		$result['in_feed'] = count( $nodes ) > 0;
+		$result['in_feed']  = count( $nodes ) > 0;
+		$result['warnings'] = ( new Dicha_Skroutz_Feed_Node_Warnings() )->for_nodes( $nodes, $image_sizes, $is_variation ? $product_id : 0 );
 
 		if ( count( $nodes ) > self::MAX_ENTRIES ) {
 			$nodes               = array_slice( $nodes, 0, self::MAX_ENTRIES );
@@ -337,9 +340,9 @@ class Dicha_Skroutz_Feed_Product_Entry {
 	 * @param WC_Product $root     The simple product or the parent.
 	 * @param int[]      $children The ids of the variations.
 	 *
-	 * @return void
+	 * @return int[] The ids of the images primed.
 	 */
-	private function prime_caches( WC_Product $root, array $children ): void {
+	private function prime_caches( WC_Product $root, array $children ): array {
 
 		foreach ( array_chunk( $children, self::PRIME_CHUNK ) as $chunk ) {
 			_prime_post_caches( $chunk, true, true );
@@ -356,6 +359,8 @@ class Dicha_Skroutz_Feed_Product_Entry {
 		foreach ( array_chunk( $image_ids, self::PRIME_CHUNK ) as $chunk ) {
 			_prime_post_caches( $chunk, false, true );
 		}
+
+		return $image_ids;
 	}
 
 

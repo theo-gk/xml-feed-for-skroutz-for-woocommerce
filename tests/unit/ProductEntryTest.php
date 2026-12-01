@@ -8,6 +8,7 @@ use Brain\Monkey\Functions;
 require_once dirname( __DIR__ ) . '/support/class-fake-wc-products.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-creator.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-node-warnings.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-product-entry.php';
 
 class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
@@ -39,6 +40,20 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 	private bool $ext_cache = false;
 
 	/**
+	 * Attachment id => [ url, width, height ] that the stubs of the attachment functions know.
+	 *
+	 * @var array<int, array>
+	 */
+	private array $attachments = [];
+
+	/**
+	 * What happened, in order: "prime", "metadata" or "creator".
+	 *
+	 * @var string[]
+	 */
+	private array $log = [];
+
+	/**
 	 * @var \Mockery\MockInterface
 	 */
 	private $creator;
@@ -50,6 +65,8 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->primed       = [];
 		$this->primed_terms = [];
 		$this->ext_cache    = false;
+		$this->attachments  = [];
+		$this->log          = [];
 		$this->creator      = Mockery::mock( Dicha_Skroutz_Feed_Creator::class );
 
 		Functions\when( 'is_wp_error' )->alias(
@@ -65,10 +82,27 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 		);
 		Functions\when( '_prime_post_caches' )->alias(
 			function ( $ids, $update_term_cache = true ) {
+				$this->log[]          = 'prime';
 				$this->primed[]       = $ids;
 				$this->primed_terms[] = $update_term_cache;
 			}
 		);
+		Functions\when( 'wp_get_attachment_url' )->alias(
+			function ( $id ) {
+				return $this->attachments[ (int) $id ][0] ?? false;
+			}
+		);
+		Functions\when( 'wp_get_attachment_metadata' )->alias(
+			function ( $id ) {
+				$this->log[] = 'metadata';
+				return [
+					'width'  => $this->attachments[ (int) $id ][1] ?? 0,
+					'height' => $this->attachments[ (int) $id ][2] ?? 0,
+				];
+			}
+		);
+		Functions\when( 'wp_parse_url' )->alias( 'parse_url' );
+		Functions\when( 'get_post_mime_type' )->justReturn( 'image/jpeg' );
 		Functions\when( 'wp_using_ext_object_cache' )->alias(
 			function () {
 				return $this->ext_cache;
@@ -379,9 +413,11 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertCount( 200, $this->primed[0] );
 		$this->assertCount( 50, $this->primed[1] );
 		$this->assertSame( [ 5, 6, 7 ], $this->primed[2] );
-		$this->assertCount( 3, $this->primed );
+		// The image sizes are read after the priming and prime the same images again (a no-op against a warm cache).
+		$this->assertSame( [ 5, 6, 7 ], $this->primed[3] );
+		$this->assertCount( 4, $this->primed );
 		// The variation data store reads the shipping class term of each variation: the children are primed with their terms, the images are not.
-		$this->assertSame( [ true, true, false ], $this->primed_terms );
+		$this->assertSame( [ true, true, false, false ], $this->primed_terms );
 	}
 
 	/**
@@ -410,5 +446,67 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->creator->shouldReceive( 'preview_product' )->once()->andReturn( $error );
 
 		$this->assertSame( $error, $this->entry()->for_product( 7 ) );
+	}
+
+	/**
+	 * Kind: logic. The image sizes are read before the creator runs (its preview empties the caches), and the warnings come from the nodes.
+	 */
+	public function test_image_sizes_are_read_before_the_creator_and_give_warnings(): void {
+
+		$this->add( new WC_Product_Simple( [ 'id' => 7, 'image_id' => 5 ] ) );
+		$this->attachments[5] = [ 'https://example.com/a.jpg', 999, 800 ];
+		$this->creator->shouldReceive( 'preview_product' )->once()->andReturnUsing(
+			function () {
+				$this->log[] = 'creator';
+				return [
+					'in_query' => true,
+					'nodes'    => [ [ 'id' => 7, 'image' => 'https://example.com/a.jpg', 'ean' => 'fgdshgdfsd' ] ],
+					'errors'   => [],
+				];
+			}
+		);
+
+		$warnings = $this->entry()->for_product( 7 )['warnings'];
+
+		$this->assertGreaterThan( array_search( 'metadata', $this->log, true ), array_search( 'creator', $this->log, true ) );
+		$rules = array_column( $warnings, 'rule' );
+		$this->assertContains( 'image_link.min_size', $rules );
+		$this->assertSame( 'fgdshgdfsd', $warnings[ array_search( 'ean.digits', $rules, true ) ]['value'] );
+	}
+
+	/**
+	 * Kind: logic. A variation asked gets only the warnings of its own item, whatever the size group holds.
+	 */
+	public function test_variation_asked_gets_only_its_own_warnings(): void {
+
+		$this->variable_with_group();
+		$group                         = $this->group_node();
+		$group['variations'][0]['ean'] = 'bad-one';
+		$group['variations'][1]['ean'] = 'bad-two';
+		$this->creator_returns( [ $group ] );
+
+		$warnings = $this->entry()->for_product( 22 )['warnings'];
+
+		$hits = array_values( array_filter( $warnings, fn( $warning ) => 'variation_ean.digits' === $warning['rule'] ) );
+		$this->assertCount( 1, $hits );
+		$this->assertSame( [ '22' ], $hits[0]['ids'] );
+		$this->assertSame( 'bad-two', $hits[0]['value'] );
+	}
+
+	/**
+	 * Kind: logic. A product that builds no node has no warnings.
+	 */
+	public function test_product_without_nodes_has_no_warnings(): void {
+
+		$this->add( new WC_Product_Simple( [ 'id' => 7 ] ) );
+		$this->add(
+			new class( [ 'id' => 8 ] ) extends WC_Product {
+				protected $type = 'grouped';
+			}
+		);
+		$this->creator_returns( [] );
+
+		$this->assertSame( [], $this->entry()->for_product( 7 )['warnings'] );
+		$this->assertSame( [], $this->entry()->for_product( 8 )['warnings'] );
 	}
 }

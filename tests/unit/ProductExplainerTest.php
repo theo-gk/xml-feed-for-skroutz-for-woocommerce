@@ -180,6 +180,7 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 			'in_feed'         => true,
 			'entries'         => [ $this->simple_node() ],
 			'skipped'         => [],
+			'warnings'        => [],
 			'truncated'       => false,
 			'feed_type'       => 'skroutz',
 			'computed_at'     => '2026-11-30T10:00:00+00:00',
@@ -851,5 +852,37 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->assertNull( $result['price']['feed_price'] );
 		$this->assertFalse( $result['price']['changed_by_filter'] );
+	}
+
+	/**
+	 * Kind: logic. The warnings of the entry are returned unchanged and never change the verdict or the reasons.
+	 */
+	public function test_warnings_are_returned_unchanged_and_change_nothing_else(): void {
+
+		$this->simple_product();
+		$warnings = [ [ 'rule' => 'ean.digits', 'section' => 'ean', 'field' => 'ean', 'message' => 'm', 'value' => 'x', 'count' => 1, 'ids' => [ '7' ] ] ];
+
+		$plain = $this->explain( 7, $this->entry_result() );
+		$other = Mockery::mock( Dicha_Skroutz_Feed_Product_Entry::class );
+		$other->shouldReceive( 'for_product' )->andReturn( $this->entry_result( [ 'warnings' => $warnings ] ) );
+		$with = ( new Dicha_Skroutz_Feed_Product_Explainer( $other, $this->checks ) )->explain( 7 );
+
+		$this->assertSame( $warnings, $with['warnings'] );
+		$this->assertSame( [], $plain['warnings'] );
+		$this->assertSame( $plain['verdict'], $with['verdict'] );
+		$this->assertSame( $plain['reasons'], $with['reasons'] );
+	}
+
+	/**
+	 * Kind: logic. A product that is not in the feed has no warnings.
+	 */
+	public function test_product_not_in_feed_has_no_warnings(): void {
+
+		$this->simple_product();
+
+		$result = $this->explain( 7, $this->entry_result( [ 'in_feed' => false, 'in_query' => false, 'entries' => [], 'product_entries_count' => 0 ] ) );
+
+		$this->assertSame( [], $result['warnings'] );
+		$this->assertSame( 'not_in_feed', $result['verdict'] );
 	}
 }

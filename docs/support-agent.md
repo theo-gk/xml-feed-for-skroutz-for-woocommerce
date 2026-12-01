@@ -256,7 +256,7 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 | Επίπεδο | Στην οθόνη | Τι επιτρέπει |
 |---|---|---|
 | `off` | Off | Δεν καταχωρίζεται καμία ability του πρόσθετου. |
-| `read` | Read only | `get-status`, `get-last-errors`, `list-settings`, `list-setting-changes`, `explain-product`, `preview-product-entry`. |
+| `read` | Read only | `get-status`, `get-last-errors`, `list-settings`, `list-setting-changes`, `explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`. |
 | `read_changes` | Read and change settings | Και το `update-setting`. Για 24 ώρες (For 24 hours) ή `permanent` (Permanently, με τσεκαρισμένη επιβεβαίωση). |
 
 - Ποιος το ορίζει: μόνο άνθρωπος με `manage_options`, στο wp-admin, **Digital Challenge → AI assistant** (ελληνικά "Βοηθός AI"), ενότητα **Skroutz/BestPrice XML**. Η σελίδα είναι κοινή (`includes/shared/class-dc-ai-assistant.php`, δεν αλλάζει εδώ).
@@ -361,8 +361,8 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 
 | Ability | Τι κάνει | Έξοδος (κύρια πεδία) |
 |---|---|---|
-| `explain-product` | Γιατί το προϊόν ή η παραλλαγή είναι ή δεν είναι στο feed, και γιατί έχει αυτή την τιμή και διαθεσιμότητα. | `product_id`, `parent_id`, `type`, `name`, `edit_url`, `in_feed`, `verdict` (`in_feed`, `not_in_feed`, `partly_in_feed`: μόνο για variable με entries και skipped μαζί), `reasons` (έως 30), `checks`, `price` (`source`, `skroutz_price`, `global_markup`, `shop_price`, `computed`, `feed_price`, `changed_by_filter`), `availability` (`source`, `value`, `text`, `hidden`, `valid`, `feed_availability`), `feed_quantity`, `changed_since_last_generation`, `last_generation`. |
-| `preview-product-entry` | Πώς θα γραφτεί το προϊόν στο XML στην επόμενη δημιουργία, χωρίς δημιουργία. | `product_id`, `parent_id`, `type`, `name`, `in_query`, `in_feed`, `entries` (τα πεδία όπως τα γράφει το feed), `product_entries_count`, `skipped` (`id`, `name`, `errors` με `feed_code`, `code`, `message`), `truncated`, `feed_type` (`skroutz`), `computed_at`, `last_generation` (ISO 8601 UTC ή `null`). |
+| `explain-product` | Γιατί το προϊόν ή η παραλλαγή είναι ή δεν είναι στο feed, και γιατί έχει αυτή την τιμή και διαθεσιμότητα. | `product_id`, `parent_id`, `type`, `name`, `edit_url`, `in_feed`, `verdict` (`in_feed`, `not_in_feed`, `partly_in_feed`: μόνο για variable με entries και skipped μαζί), `reasons` (έως 30), `checks`, `price` (`source`, `skroutz_price`, `global_markup`, `shop_price`, `computed`, `feed_price`, `changed_by_filter`), `availability` (`source`, `value`, `text`, `hidden`, `valid`, `feed_availability`), `feed_quantity`, `changed_since_last_generation`, `last_generation`, `warnings`. |
+| `preview-product-entry` | Πώς θα γραφτεί το προϊόν στο XML στην επόμενη δημιουργία, χωρίς δημιουργία. | `product_id`, `parent_id`, `type`, `name`, `in_query`, `in_feed`, `entries` (τα πεδία όπως τα γράφει το feed), `product_entries_count`, `skipped` (`id`, `name`, `errors` με `feed_code`, `code`, `message`), `truncated`, `feed_type` (`skroutz`), `computed_at`, `last_generation` (ISO 8601 UTC ή `null`), `warnings`. |
 
 Για παραλλαγή, το `entries` έχει μόνο τον κόμβο της (ή τον κόμβο μεγέθους που την περιέχει στο `variations[]`). Η παραλλαγή λύνεται πάντα μαζί με τον γονέα της και το `edit_url` δείχνει τον γονέα.
 
@@ -414,11 +414,37 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 
 Ισχύουν και τα κοινά σφάλματα (`dc_agent_access_denied`, `dc_rate_limited`). Κάθε κλήση εκτελεί τα φίλτρα `dicha_skroutz_feed_*` όπως η δημιουργία: αν ο πελάτης έχει δικό του κώδικα εκεί, τρέχει και στην κλήση.
 
+### Προειδοποιήσεις κανόνων Skroutz και `get-skroutz-feed-rules` (spec 007)
+
+Spec: `docs/specs/007-skroutz-feed-rules.md`. Το αρχείο κανόνων που στέλνει το πρόσθετο (ένα μόνο αντίγραφο, δεν αντιγράφεται εδώ): [`includes/reference/skroutz-feed-rules.md`](../includes/reference/skroutz-feed-rules.md). Ο πίνακας πεδίων του Skroutz είναι η πηγή· το XSD αγνοείται. Η επικεφαλίδα του αρχείου γράφει την ημερομηνία ανάγνωσης και τις δύο πηγές.
+
+**Σειρά για τον agent:** `explain-product` (verdict και `reasons`: αν είναι στο feed) → `warnings` (τιμές που σπάνε αντικειμενικό κανόνα, με rule id και section) → `get-skroutz-feed-rules` με `sections` για όσα δεν ελέγχει η PHP (σύνθεση ονόματος, κατηγορία, πραγματικός κατασκευαστής, χρώμα σε σχέση με την εικόνα, ποιότητα περιγραφής). Αυτά ο agent τα κρίνει μόνος του και τα λέει ως γνώμη.
+
+**`warnings`** (στα `explain-product` και `preview-product-entry`, πίνακας, `[]` όταν δεν χτίζεται entry). Κάθε στοιχείο είναι ομάδα: `rule`, `section`, `field`, `message` (ελεύθερο αγγλικό κείμενο), `value` (η πρώτη τιμή έως 100 χαρακτήρες, ή το μήκος, ή `<w>x<h>`, ή ο αριθμός, ή null στο `required`), `count`, `ids` (έως 10). Σημαντικά:
+
+- Οι προειδοποιήσεις **δεν** αλλάζουν το `verdict`, το `in_feed` ούτε τα `reasons`. Προϊόν εκτός feed δεν έχει προειδοποιήσεις: διόρθωσε πρώτα τα `reasons`, μετά εμφανίζονται.
+- Για παραλλαγή, μόνο οι προειδοποιήσεις του δικού της item (`variations.*`) και του κόμβου.
+- Δεν υπάρχει προειδοποίηση για percent-encoded σύνδεσμο (ελληνικά slugs), για τον έλεγχο GS1 του EAN, ούτε για διπλά id σε όλο το feed.
+- Το μήκος μετριέται σε χαρακτήρες, όχι bytes. Εικόνα 1000×1000 περνά. Quantity `10000000` είναι έγκυρο.
+- Οι παλιές διαθεσιμότητες `Διαθέσιμο από 4 έως 10 ημέρες` και `Διαθέσιμο από 10 έως 30 ημέρες` μένουν στο πρόσθετο, αλλά δίνουν `availability.allowed_value`.
+
+**Rule ids** (`<section>.<έλεγχος>`, σταθερά, το section υπάρχει στο αρχείο κανόνων). Έλεγχοι: `required` (κενό υποχρεωτικό πεδίο), `max_length`, `https` (σύνδεσμος ή εικόνα χωρίς `https://`), `digits` (EAN όχι μόνο ψηφία), `format` (`price_with_vat`, `shipping_costs`), `range` (`vat` εκτός 0 ή 1 έως 100, `quantity` όχι ακέραιος ή πάνω από 10000000), `allowed_value` (διαθεσιμότητα εκτός των τεσσάρων τρεχουσών), `avif`, `min_size` (μεγάλη πλευρά κάτω από 1000 px, μόνο όταν το μέγεθος είναι γνωστό), `max_count` (πάνω από 15 μοναδικές εικόνες), `general.html`. Παραδείγματα: `ean.digits`, `mpn.required`, `name.max_length`, `product_link.https`, `image_link.min_size`, `variation_size.required`. Η πλήρης λίστα είναι οι γραμμές `Plugin checks:` του αρχείου κανόνων.
+
+**`get-skroutz-feed-rules`:** επίπεδο `read`, `readonly`, δικαίωμα `manage_options`, χωρίς preview. Διαβάζει το αρχείο: δεν γράφει τίποτα, δεν κάνει HTTP.
+
+| | |
+|---|---|
+| Είσοδος | `sections` (προαιρετικό, πίνακας από strings `^[a-z0-9_]+$`, έως 40 χαρακτήρες το καθένα, έως 50, μοναδικά). Χωρίς είσοδο: όλα τα sections (29). |
+| Έξοδος | `header`, `sections` (`id`, `title`, `text`, με τη σειρά του αρχείου), `available_sections` (`id`, `title`), `unknown_sections` (ids που δεν βρέθηκαν). |
+| Σφάλμα | `dicha_skroutz_feed_rules_unavailable` (500), μήνυμα `The Skroutz rules file is missing or empty.`: το αρχείο λείπει ή είναι κενό (π.χ. ελλιπής εγκατάσταση). Λύση: επανεγκατάσταση του πρόσθετου από wordpress.org· αν επιμένει, developer. |
+
+Παράδειγμα: το `explain-product` δίνει `ean.digits` με section `ean`. Ο agent καλεί `get-skroutz-feed-rules` με `{ "sections": [ "ean" ] }` και λέει στον πελάτη τον κανόνα και πού διορθώνεται (το πεδίο EAN του προϊόντος). Ισχύουν και τα κοινά σφάλματα (`dc_agent_access_denied`, `dc_rate_limited`).
+
 ### Τι δεν μπορεί να κάνει ο βοηθός
 
 - **Δεν μπορεί να ξεκινήσει δημιουργία του feed.** Δεν υπάρχει ability `generate-feed` (απόφαση: η δημιουργία είναι βαριά και δεν ξεκινά από MCP). Το κουμπί **Update XML feed**, το WP-CLI και το πρόγραμμα παραμένουν οι τρόποι.
 - Δεν αλλάζει το επίπεδο πρόσβασης ούτε το `..._until` (`dc_not_changeable`), πεδία προϊόντων (EAN, διαθεσιμότητα, Skroutz Price) ή δεδομένα.
-- Δεν αλλάζει ούτε διορθώνει προϊόντα: οι δύο custom abilities (`explain-product`, `preview-product-entry`) μόνο διαβάζουν και λένε πού διορθώνεται κάθε πρόβλημα. Δεν ξεκινούν δημιουργία και δεν αλλάζουν το αρχείο feed.
+- Δεν αλλάζει ούτε διορθώνει προϊόντα: οι custom abilities (`explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`) μόνο διαβάζουν και λένε πού διορθώνεται κάθε πρόβλημα. Δεν ξεκινούν δημιουργία και δεν αλλάζουν το αρχείο feed.
 
 ### Τι δεν κάνει ο agent χωρίς άνθρωπο
 
@@ -427,6 +453,7 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 - Δεν αλλάζει χωρίς άνθρωπο ό,τι επηρεάζει τιμές και περιεχόμενο στο Skroutz: `global_markup`, `shipping_cost`, `free_shipping`, φίλτρα και modes, `availability`, `include_backorders`, καθώς και το `cron_hours` και το `monitor_email`.
 - Δεν γράφει στο `reason` προσωπικά δεδομένα του πελάτη.
 - Με `explain-product` και `preview-product-entry` λέει μόνο τι βρήκε και πού διορθώνεται. Δεν υπόσχεται ότι το feed άλλαξε: το αρχείο αλλάζει μόνο στην επόμενη δημιουργία, που ξεκινά άνθρωπος.
+- Δεν παρουσιάζει μια προειδοποίηση ως λόγο που το προϊόν λείπει από το feed, ούτε τη γνώμη του για όνομα, κατηγορία, κατασκευαστή, χρώμα ή περιγραφή ως κανόνα του Skroutz. Δεν διορθώνει μόνος του τα πεδία του προϊόντος: το κάνει άνθρωπος.
 
 
 ## Τι χρειάζεται πάντα άνθρωπο

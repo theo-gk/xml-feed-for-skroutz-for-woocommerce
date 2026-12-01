@@ -6,7 +6,8 @@
  * php wp-cli eval-file wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/tests/manual/large-variable-product.php delete
  *
  * `create` makes "DC perf fixture" with n variations (1000 by default, n/25 colours times 25 sizes), each with price 10,
- * in stock, and its own image attachment (all pointing to one copy of an existing image). Every post and term carries the
+ * in stock, and its own image attachment: its own file `uploads/dc-perf-fixture/<n>.jpg` (a copy of one existing image, so
+ * its own URL) with real metadata (width, height and a `sizes` array). Every post and term carries the
  * meta `_dc_perf_fixture`; the attributes the script created are remembered in the option `dc_perf_fixture_attributes`.
  * `delete` removes only what carries the marker.
  */
@@ -81,9 +82,12 @@ if ( 'delete' === $dc_action ) {
 		}
 	}
 
-	$dc_copy = wp_get_upload_dir()['basedir'] . '/dc-perf-fixture.jpg';
-	if ( is_file( $dc_copy ) ) {
-		unlink( $dc_copy );
+	$dc_folder = wp_get_upload_dir()['basedir'] . '/dc-perf-fixture';
+	foreach ( (array) glob( $dc_folder . '/*.jpg' ) as $dc_file ) {
+		unlink( $dc_file );
+	}
+	if ( is_dir( $dc_folder ) ) {
+		rmdir( $dc_folder );
 	}
 
 	foreach ( (array) ( $dc_state['all'] ?? [] ) as $dc_slug ) {
@@ -161,7 +165,7 @@ foreach ( [ $dc_color => $dc_colours, $dc_size => 25 ] as $dc_tax => $dc_count )
 	}
 }
 
-// One copy of an existing image: the attachments of the fixture share it, nothing else does.
+// One existing image, copied once per attachment into its own file, so that every attachment has its own URL.
 $dc_source = get_posts(
 	[
 		'post_type'      => 'attachment',
@@ -171,20 +175,46 @@ $dc_source = get_posts(
 	]
 );
 
-if ( ! $dc_source || ! copy( get_attached_file( $dc_source[0] ), wp_get_upload_dir()['basedir'] . '/dc-perf-fixture.jpg' ) ) {
-	WP_CLI::error( 'No JPEG attachment to copy.' );
+$dc_folder = wp_get_upload_dir()['basedir'] . '/dc-perf-fixture';
+
+if ( ! $dc_source || ( ! is_dir( $dc_folder ) && ! mkdir( $dc_folder, 0755, true ) ) ) {
+	WP_CLI::error( 'No JPEG attachment to copy, or no folder to copy it to.' );
 }
 
-$dc_make_image = function () {
+$dc_image_no = 0;
+
+$dc_make_image = function () use ( $dc_source, $dc_folder, &$dc_image_no ) {
+	++$dc_image_no;
+	$name = 'dc-perf-fixture/' . $dc_image_no . '.jpg';
+
+	if ( ! copy( get_attached_file( $dc_source[0] ), $dc_folder . '/' . $dc_image_no . '.jpg' ) ) {
+		WP_CLI::error( 'Could not copy the image ' . $dc_image_no . '.' );
+	}
+
 	$id = wp_insert_attachment(
 		[
-			'post_title'     => 'dc-perf-fixture',
+			'post_title'     => 'dc-perf-fixture ' . $dc_image_no,
 			'post_mime_type' => 'image/jpeg',
 			'post_status'    => 'inherit',
 		],
-		'dc-perf-fixture.jpg'
+		$name
 	);
 	update_post_meta( $id, DC_PERF_MARKER, 1 );
+	wp_update_attachment_metadata(
+		$id,
+		[
+			'width'      => 1200,
+			'height'     => 1200,
+			'file'       => $name,
+			'filesize'   => 150000,
+			'sizes'      => [
+				'thumbnail' => [ 'file' => $dc_image_no . '-150x150.jpg', 'width' => 150, 'height' => 150, 'mime-type' => 'image/jpeg' ],
+				'medium'    => [ 'file' => $dc_image_no . '-300x300.jpg', 'width' => 300, 'height' => 300, 'mime-type' => 'image/jpeg' ],
+				'large'     => [ 'file' => $dc_image_no . '-1024x1024.jpg', 'width' => 1024, 'height' => 1024, 'mime-type' => 'image/jpeg' ],
+			],
+			'image_meta' => [ 'aperture' => '0', 'credit' => '', 'camera' => '', 'caption' => '', 'created_timestamp' => '0', 'copyright' => '', 'focal_length' => '0', 'iso' => '0', 'shutter_speed' => '0', 'title' => '', 'orientation' => '0', 'keywords' => [] ],
+		]
+	);
 
 	return $id;
 };
