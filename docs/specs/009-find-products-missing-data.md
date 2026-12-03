@@ -173,7 +173,8 @@ Ability
     feed_code 30, 40 or 50, or a variation without a price); with include_invalid also invalid (the
     value breaks an objective Skroutz rule; rule and section point to get-skroutz-feed-rules); with
     include_image_size also image_too_small (the main image is under 1000 px on its longer side).
-    Products the feed leaves out for other reasons are not listed: explain-product tells why. The
+    Products the feed leaves out for other reasons are not listed: explain-product tells why. If
+    scanned.unmatched is above 0, the list of products left out of the feed is incomplete. The
     values are computed now; the feed file changes only at the next generation."
 14. `custom_definitions()` returns the union of the product, rules and missing-data definitions; its
     only change. `load_dependencies()` requires the three new files after
@@ -368,9 +369,9 @@ request.
   the default `limit` 50 (200 KB at 100, 475 KB at 100 with both switches). Typically a few KB,
   because a product rarely has more than two gaps.
 - Full scan at target scale: best case max( 50,000 / 100, 300,000 / 500 ) = 600 calls; worst case
-  about 1,490 calls, because a window closes before a product that does not fit, so products of 250
-  to 500 variations are built one per call. At 5 to 12.5 s a call that is 2 to 5 hours of sequential
-  calls; the template's 60 reads a minute never binds (at most 12 calls a minute at 5 s). A shop of 2,000 products and 5,000 variations: max( 20, 14 ) = 20 calls.
+  about 1,700 calls, because a window closes before a product that does not fit, so products of 250
+  to 500 variations are built one per call (300,000 / 250 = 1,200 calls, plus 48,800 / 100 = 488 for
+  the simple products). At 5 to 12.5 s a call that is about 1 to 6 hours of sequential calls; the template's 60 reads a minute never binds (at most 12 calls a minute at 5 s). A shop of 2,000 products and 5,000 variations: max( 20, 14 ) = 20 calls.
 - Storefront and other admin requests: three more class files, no hooks, no queries. Nothing written.
 
 ## Security notes
