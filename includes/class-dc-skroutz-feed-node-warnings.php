@@ -189,7 +189,7 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 			if ( $only_variation_id > 0 && (int) $item_id !== $only_variation_id ) {
 				continue;
 			}
-			$hits = array_merge( $hits, $this->check_fields( $item, self::item_fields(), 'variations.', $item_id, $image_sizes ) );
+			array_push( $hits, ...$this->check_fields( $item, self::item_fields(), 'variations.', $item_id, $image_sizes ) );
 		}
 
 		return $hits;
@@ -256,7 +256,7 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 			foreach ( $values as $raw ) {
 				$value = $this->read( $raw );
 				if ( $config ) {
-					$hits = array_merge( $hits, $this->check_value( $config, $field, $id, $value, $image_sizes ) );
+					array_push( $hits, ...$this->check_value( $config, $field, $id, $value, $image_sizes ) );
 				}
 				if ( is_scalar( $raw ) && 1 === preg_match( '/<\/?[a-z][a-z0-9]*\b[^>]*>/i', $value ) ) {
 					$hits[] = $this->hit( 'general.html', 'general', $field, $id, $value );
