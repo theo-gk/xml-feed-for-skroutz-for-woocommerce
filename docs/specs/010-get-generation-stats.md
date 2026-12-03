@@ -1,6 +1,6 @@
 # Spec 010: Statistics of the last feed generations (AI read ability)
 
-Status: draft · Size: M · Depends on: 009 (merged) · Branch: feature/010-get-generation-stats
+Status: approved (Theo, 2026-12-03) · Size: M · Depends on: 009 (merged) · Branch: feature/010-get-generation-stats
 
 Plan: `docs/decisions.md` → "Spec 010" (Theo's yes on the write path, 2026-12-03) and "Specs 006 to 009"
 (the reasoning; the numbers there are old). The byte-for-byte rule for the creator applies, against `dev`.
