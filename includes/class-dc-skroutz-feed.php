@@ -84,26 +84,26 @@ class Dicha_Skroutz_Feed {
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-availability.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-rules-file.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-node-warnings.php';
-		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-rules-abilities.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/ai/class-dc-skroutz-feed-rules-abilities.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-scan-window.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-missing-data.php';
-		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-missing-data-abilities.php';
-		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-generation-stats-abilities.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/ai/class-dc-skroutz-feed-missing-data-abilities.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/ai/class-dc-skroutz-feed-generation-stats-abilities.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-setting-values.php';
-		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-setting-values-abilities.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/ai/class-dc-skroutz-feed-setting-values-abilities.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-change-log.php';
 
 		/**
 		 * The shared page Digital Challenge > AI assistant, the access level and the AI abilities (Abilities API).
 		 */
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/shared/class-dc-ai-assistant.php';
-		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-agent-access.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/ai/class-dc-skroutz-feed-agent-access.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-agent-status.php';
-		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-abilities.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/ai/class-dc-skroutz-feed-abilities.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-product-entry.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-product-checks.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-product-explainer.php';
-		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-product-abilities.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/ai/class-dc-skroutz-feed-product-abilities.php';
 
 		/**
 		 * The class responsible for defining all actions that occur in the admin area.

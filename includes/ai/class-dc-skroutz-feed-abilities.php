@@ -90,13 +90,13 @@ class Dicha_Skroutz_Feed_Abilities {
 
 
 	/**
-	 * The contract of the five common abilities (includes/dc-common-abilities.json).
+	 * The contract of the five common abilities (includes/ai/dc-common-abilities.json).
 	 *
 	 * @return array<string, mixed>
 	 */
 	public static function contract(): array {
 		if ( null === self::$contract ) {
-			$decoded        = wp_json_file_decode( DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/dc-common-abilities.json', [ 'associative' => true ] );
+			$decoded        = wp_json_file_decode( DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/ai/dc-common-abilities.json', [ 'associative' => true ] );
 			self::$contract = is_array( $decoded ) ? $decoded : [];
 		}
 
