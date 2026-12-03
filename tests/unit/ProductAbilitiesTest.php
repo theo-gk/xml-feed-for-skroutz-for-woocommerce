@@ -11,6 +11,7 @@ require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-change-log
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-abilities.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-scan-window.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-missing-data-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-generation-stats-abilities.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-product-abilities.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings-registry.php';
