@@ -32,6 +32,11 @@ each section.
   inside the generation (lock held, time limit) and must be fast, slow or external work goes to its own
   Action Scheduler action (`as_enqueue_async_action()`); c) the Performance budget has "Orders: not
   read." and "External calls: 0."
+- **Kickoff.** One spec, so the parallel question was skipped. No browser QA: the ability has no screen.
+- **Review round 1 (2026-12-03):** code, security and performance (code) PASS on `ac6fdee`; follow-ups
+  F-UP-010-01 to -03 wait for Theo in the spec.
+- **Next (for the next session):** after PR #12 is merged, in a new session from the updated `dev`:
+  spec 011 `list-setting-values`.
 
 ## Spec 009, find products missing data (Theo, 2026-12-03)
 
@@ -42,7 +47,7 @@ each section.
   | Spec | Abilities | Status |
   |---|---|---|
   | 009 | `find-products-missing-data` | built in PR #11 (`feature/009-find-products-missing-data`) |
-  | 010 | `get-generation-stats` | spec drafted (`docs/specs/010-get-generation-stats.md`, branch `feature/010-get-generation-stats`); Theo said yes to the write path on 2026-12-03 ("Spec 010" above) |
+  | 010 | `get-generation-stats` | built in PR #12 (`feature/010-get-generation-stats`); Theo said yes to the write path on 2026-12-03 ("Spec 010" above) |
   | 011 | `list-setting-values` | not written; moved to the end by Theo |
 
   This replaces the "Numbering shifts" line of spec 007 and the numbers in the table of
@@ -365,5 +370,5 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 | DCP-017 | applied | 2026-11-30 | #1 | Greek link text now English; no `-el.po` in the repo (translations from wordpress.org), so the Greek is not moved; `.pot` updated by hand. |
 | DCP-018 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `CLAUDE.md` or `.junie/` in the repo before. |
 | DCP-019 | applied | 2026-11-30 | #5 | Change log option `dicha_skroutz_feed_change_log`, 20 watched options from the settings registry (spec 004). |
-| DCP-020 | applied | 2026-12-03 | feature/008-dcp-020-refresh (PR #10) | Refreshed from 0.10.0 (spec 005) to 1.2.0 (spec 008): contract JSON byte for byte, access class warn() with error_log(), abilities class sorted()/capability()/capabilities/required_capabilities, capabilities on the 3 custom definitions. Intended differences from the template: Agent_Status ($agent_status and its resets), no failed_jobs(), no license check. |
+| DCP-020 | applied | 2026-12-03 | #12 | Refreshed from 0.10.0 (spec 005) to 1.2.0 (spec 008): contract JSON byte for byte, access class warn() with error_log(), abilities class sorted()/capability()/capabilities/required_capabilities, capabilities on the custom definitions. Spec 010 (#12) added the custom ability `get-generation-stats` after "Rules for every ability". Intended differences from the template: Agent_Status ($agent_status and its resets), no failed_jobs(), no license check. |
 | DCP-023 | applied | 2026-12-03 | chore/dc-repo-update-1.2.0 | `dev` created from `main` and made the default branch by Theo before this run (no open PRs to move). AGENTS.md has the Work/Release branch lines; the release-branch job is added to the repo's own `.github/workflows/release.yml` (DCP-006 stays skipped). |
