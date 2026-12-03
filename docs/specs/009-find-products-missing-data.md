@@ -1,6 +1,6 @@
 # Spec 009: Find the feed's products with missing data (AI read ability)
 
-Status: draft · Size: M · Depends on: 007 and 008 (both merged) · Branch: feature/009-find-products-missing-data
+Status: approved (Theo, 2026-12-03) · Size: M · Depends on: 007 and 008 (both merged) · Branch: feature/009-find-products-missing-data
 
 Plan: `docs/decisions.md` → "Specs 006 to 009" (the 008 row there is this ability) and "Spec 007"
 (it reuses `check_node()` and `image_sizes()`). Numbering (Theo, 2026-12-03): 009 is this spec, 010
