@@ -128,6 +128,7 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 == Changelog ==
 
 = Unreleased =
+* Feature: AI assistants can read the names of the categories, tags and attributes used by the feed filters, find the id of one by name, and check a proposed list before it is saved.
 * Feature: The plugin keeps the duration, peak memory and product counts of the last 10 feed generations, and AI assistants can read them with averages and maximums.
 * Dev: New action `dicha_skroutz_feed/generation/finished` with the numbers of each finished generation.
 * Feature: AI assistants can list, page by page, the products of the feed that lack an EAN, image, category or price.

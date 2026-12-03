@@ -270,7 +270,7 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 | Επίπεδο | Στην οθόνη | Τι επιτρέπει |
 |---|---|---|
 | `off` | Off | Δεν καταχωρίζεται καμία ability του πρόσθετου. |
-| `read` | Read only | `get-status`, `get-last-errors`, `list-settings`, `list-setting-changes`, `explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`, `find-products-missing-data`, `get-generation-stats`. |
+| `read` | Read only | `get-status`, `get-last-errors`, `list-settings`, `list-setting-changes`, `explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`, `find-products-missing-data`, `get-generation-stats`, `list-setting-values`. |
 | `read_changes` | Read and change settings | Και το `update-setting`. Για 24 ώρες (For 24 hours) ή `permanent` (Permanently, με τσεκαρισμένη επιβεβαίωση). |
 
 - Ποιος το ορίζει: μόνο άνθρωπος με `manage_options`, στο wp-admin, **Digital Challenge → AI assistant** (ελληνικά "Βοηθός AI"), ενότητα **Skroutz/BestPrice XML**. Η σελίδα είναι κοινή (`includes/shared/class-dc-ai-assistant.php`, δεν αλλάζει εδώ).
@@ -340,6 +340,7 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 | `dc_rate_limited` | 429 | `Too many calls this minute. Wait a minute and try again.` | Όριο κλήσεων. |
 | `ability_invalid_input` | 400 | Μήνυμα του WordPress (π.χ. `... is not of type integer.`) | Το WordPress αρνήθηκε είσοδο που δεν ταιριάζει με το schema της ability, πριν τρέξει ο κώδικας του πρόσθετου. Δεν είναι κωδικός του πρόσθετου. Διόρθωση του τύπου ή των πεδίων της εισόδου. |
 | `dc_invalid_input` | 400 | `Unknown setting id. See list-settings.` / `Unknown setting id: <id>. list-settings without input lists them all.` / `value is not a valid <type> for this setting. See list-settings.` / `since is not an ISO 8601 time.` / `area is not one of: jobs, feed.` | Λάθος είσοδος (άγνωστη ρύθμιση ή περιοχή, ώρα που δεν διαβάζεται, ή τιμή εκτός `choices`). |
+| `dicha_skroutz_feed_unknown_setting` | 400 | `Unknown setting.` | Το `list-setting-values` ρωτήθηκε για ρύθμιση εκτός των έξι λιστών (`filter_categories`, `filter_tags`, `manufacturer`, `color`, `size`, `title_attributes`). Το schema δέχεται μόνο αυτές, οπότε εμφανίζεται κυρίως σε κλήση από κώδικα. Ο agent ζητά τα ids από `list-settings`. |
 | `dc_not_changeable` | 403 | `An assistant can not change this setting: a person changes it in wp-admin.` | Μόνο για τις `agent_access` και `agent_access_until`. |
 | `dc_preview_invalid` | 409 | `The preview_token is not valid (used, expired, of another input or user, or the value changed since the preview). Ask for a new preview.` | Νέο preview. Το token δένεται με χρήστη, ability, είσοδο (η σειρά των κλειδιών δεν μετράει) και την αποθηκευμένη τιμή. Preview που ήταν ανοιχτό την ώρα της ενημέρωσης του πρόσθετου στην έκδοση του spec 008 μπορεί να απορριφθεί μία φορά: ο βοηθός ζητά νέο preview (ισχύει έως 10 λεπτά). |
 | `dc_value_rejected` | 422 | `The plugin has no sanitizer for this setting.` / `Nothing would change: it is the current value, or the plugin's checks did not accept it.` | Η τιμή είναι ίδια με την τρέχουσα ή απορρίφθηκε από τον έλεγχο της φόρμας (π.χ. `-5` ή `abc` στο `global_markup`, μη έγκυρο email). Η ρύθμιση δεν αλλάζει. |
@@ -535,11 +536,30 @@ Spec: `docs/specs/010-get-generation-stats.md`. Ability `get-generation-stats`: 
 
 **Σειρά για τον agent:** `get-generation-stats` (πόση ώρα, αν πέτυχε) → `get-status` και `get-last-errors` (αν λείπουν δημιουργίες) → `find-products-missing-data` ή `explain-product` (ποια προϊόντα μένουν έξω και γιατί). Ο agent δεν υπόσχεται ότι αύξηση μνήμης λύνει το πρόβλημα και δεν ξεκινά δημιουργία.
 
+### Ονόματα τιμών των λιστών: `list-setting-values` (spec 011)
+
+Spec: `docs/specs/011-list-setting-values.md`. Ability `list-setting-values`: επίπεδο `read`, `readonly`, δικαίωμα `manage_options`, χωρίς preview token. Δεν γράφει τίποτα (ούτε option, transient ή cache). Έξι ρυθμίσεις αποθηκεύουν ids ή slugs: `filter_categories` (ids όρων `product_cat`), `filter_tags` (ids όρων `product_tag`), και `manufacturer`, `color`, `size`, `title_attributes` (slugs χαρακτηριστικών χωρίς `pa_`· τα `manufacturer` και `title_attributes` δέχονται και κλειδιά ταξινομιών μαρκών: `pwb-brand`, `yith_product_brand`, `woo__product_brand` για το WooCommerce Brands). Το `list-settings` δείχνει μόνο `["15","27"]`: η περιγραφή κάθε μίας από τις έξι τελειώνει με "Names, and the ids of values not stored yet: list-setting-values." και στέλνει τον agent εδώ.
+
+| Είσοδος | Τιμές |
+|---|---|
+| `setting` (υποχρεωτικό) | μία από τις έξι ρυθμίσεις |
+| `search` | έως 100 χαρακτήρες, ταιριάζει όνομα ή slug (χωρίς διάκριση πεζών/κεφαλαίων), `""` = όλα |
+| `values` | έως 100 strings (ids ή slugs): μια προτεινόμενη λίστα που επιστρέφεται ως `resolved` με ονόματα |
+| `offset` | 0 έως 100000, προεπιλογή 0 |
+| `limit` | 0 έως 100, προεπιλογή 50 (το 0 δεν επιστρέφει `matches`) |
+
+Έξοδος: `setting`, `value_kind` (`term_id` ή `attribute_slug`), `taxonomy` (`product_cat`, `product_tag` ή `null`), `stored` (η τρέχουσα τιμή με ονόματα, έως 200), `stored_count` (όλες οι αποθηκευμένες τιμές, μπορεί να ξεπερνά το 200), `resolved`, `matches` (μία σελίδα τιμών που δέχεται η ρύθμιση: όροι με αύξοντα id, χαρακτηριστικά με τη σειρά της φόρμας), `offset`, `next_offset` (`null` στην τελευταία σελίδα). Κάθε στοιχείο: `value` (ό,τι δέχεται το `update-setting`), `name` (χωρίς HTML entities), `path` (μόνο για κατηγορίες, π.χ. `Men > Shoes`, αλλιώς `null`), `exists`.
+
+- `exists` = `false` σημαίνει σβησμένο ή λάθος γραμμένο id/slug (`name` και `path` είναι `null`). Αρνητικά, δεκαδικά ή μη αριθμητικά ids δεν είναι ids. Για το `color` ένα κλειδί μάρκας δεν είναι έγκυρη τιμή.
+- Βρίσκει ids νέων τιμών (`search`, σελίδες με `next_offset`) και δείχνει τα ονόματα μιας προτεινόμενης λίστας (`values`) πριν ζητηθεί preview του `update-setting`: ο agent δείχνει τα ονόματα στον άνθρωπο. Πλήρης περιήγηση 5.000 κατηγοριών: 50 κλήσεις στο όριο των 60 αναγνώσεων το λεπτό.
+- Το `update-setting` δεν αλλάζει: δέχεται ακόμη ids που δεν υπάρχουν. Όποιος πρέπει να το ξέρει βλέπει `exists` false.
+- Σφάλματα: `dicha_skroutz_feed_unknown_setting` (πίνακας κωδικών παραπάνω), `ability_invalid_input`, `dc_agent_access_denied`, `dc_rate_limited`.
+
 ### Τι δεν μπορεί να κάνει ο βοηθός
 
 - **Δεν μπορεί να ξεκινήσει δημιουργία του feed.** Δεν υπάρχει ability `generate-feed` (απόφαση: η δημιουργία είναι βαριά και δεν ξεκινά από MCP). Το κουμπί **Update XML feed**, το WP-CLI και το πρόγραμμα παραμένουν οι τρόποι.
 - Δεν αλλάζει το επίπεδο πρόσβασης ούτε το `..._until` (`dc_not_changeable`), πεδία προϊόντων (EAN, διαθεσιμότητα, Skroutz Price) ή δεδομένα.
-- Δεν αλλάζει ούτε διορθώνει προϊόντα: οι custom abilities (`explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`, `find-products-missing-data`, `get-generation-stats`) μόνο διαβάζουν και λένε πού διορθώνεται κάθε πρόβλημα. Δεν ξεκινούν δημιουργία και δεν αλλάζουν το αρχείο feed.
+- Δεν αλλάζει ούτε διορθώνει προϊόντα: οι custom abilities (`explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`, `find-products-missing-data`, `get-generation-stats`, `list-setting-values`) μόνο διαβάζουν και λένε πού διορθώνεται κάθε πρόβλημα. Δεν ξεκινούν δημιουργία και δεν αλλάζουν το αρχείο feed.
 
 ### Τι δεν κάνει ο agent χωρίς άνθρωπο
 
