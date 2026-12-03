@@ -266,14 +266,14 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 - Το φίλτρο `dicha_skroutz_feed/agent_access/level` (developer) μπορεί μόνο να χαμηλώσει το επίπεδο.
 - Κάθε αλλαγή ρύθμισης, και των δύο options πρόσβασης, καταγράφεται στο change log και διαβάζεται με `list-setting-changes` (`via` = `ability` όταν την έκανε βοηθός, με το `reason`).
 - Όρια: 60 κλήσεις ανάγνωσης και 20 κλήσεις εγγραφής το λεπτό ανά χρήστη (σφάλμα `dc_rate_limited`). Τα preview tokens ισχύουν 10 λεπτά και χρησιμοποιούνται μία φορά.
-- Δικαίωμα κάθε ability: `manage_options` (το `Dicha_Skroutz_Feed_Settings::CAPABILITY`). Το επίπεδο ελέγχεται ξανά κατά την εκτέλεση.
+- Δικαίωμα κάθε ability: `manage_options` (το `Dicha_Skroutz_Feed_Settings::CAPABILITY`). Το επίπεδο ελέγχεται ξανά κατά την εκτέλεση. Σε WordPress 7.2+ κάθε ability δηλώνει και `required_capabilities` = `[ "manage_options" ]`: το WordPress το ελέγχει πριν από τον δικό μας έλεγχο και ένας χρήστης χωρίς `manage_options` (π.χ. shop manager) δεν βλέπει τις abilities στις λίστες (`wp_get_abilities( [ 'has_required_capabilities' => true ] )`, REST `GET wp-abilities/v1/abilities`, MCP discover). Σε 6.9 έως 7.1 δεν υπάρχει το πεδίο και ισχύει μόνο ο έλεγχος κατά την εκτέλεση (ίδιο αποτέλεσμα: άρνηση).
 
 ### Οι πέντε κοινές abilities
 
 | Ability | Επίπεδο | Τι κάνει | Preview |
 |---|---|---|---|
 | `get-status` | read | Πρώτη κλήση για κάθε ερώτηση: έκδοση, περιβάλλον, `health` (`ok`, `attention`, `error`), τα `checks`, το `agent_access` (επίπεδο και λήξη) και τα `details` του πρόσθετου. | Όχι |
-| `get-last-errors` | read | Τα γνωστά προβλήματα, νεότερα πρώτα, ανά area. Είσοδος: `area`, `since` (ISO 8601, προεπιλογή 7 ημέρες), `limit` (1 έως 50, προεπιλογή 20). Το `checked` λέει ποια areas διαβάστηκαν: σφάλμα που λείπει από area που δεν ελέγχθηκε δεν αποδεικνύει τίποτα. Emails και μακριά tokens κρύβονται. | Όχι |
+| `get-last-errors` | read | Τα γνωστά προβλήματα, νεότερα πρώτα, ανά area. Είσοδος: `area`, `since` (ISO 8601, προεπιλογή 30 ημέρες· κενό `""` μετράει σαν να μην δόθηκε), `limit` (1 έως 50, προεπιλογή 20). Το `checked` λέει ποια areas διαβάστηκαν: σφάλμα που λείπει από area που δεν ελέγχθηκε δεν αποδεικνύει τίποτα. Emails και μακριά tokens κρύβονται. | Όχι |
 | `list-settings` | read | Οι 23 ρυθμίσεις (21 του πρόσθετου και 2 της πρόσβασης AI): `id`, `label`, `description`, `type`, `value`, `secret`, `is_set`, `can_change`, και `choices` για τα enum. Είσοδος: `setting` (προαιρετικό). Στο επίπεδο `read` το `can_change` είναι παντού `false`. Δείχνει το email του monitor (δεν είναι μυστικό). | Όχι |
 | `update-setting` | read_changes | Αλλάζει μία ρύθμιση, μόνο από τις 21 του πρόσθετου. Είσοδος: `setting`, `value`, `reason` (1 έως 200 χαρακτήρες, γράφεται στο change log), `preview_token`. | Ναι |
 | `list-setting-changes` | read | Το change log (νεότερες πρώτα, έως 50): ποιος, πότε, από πού (`via`), πριν και μετά, `reason`. Είσοδος: `setting`, `via`, `limit`. Το `kept` είναι το πλήθος που κρατιέται (έως 100). | Όχι |
@@ -324,9 +324,10 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 |---|---|---|---|
 | `dc_agent_access_denied` | 403 | `The AI assistant access of Skroutz/BestPrice XML does not allow this. A person changes it in wp-admin, Digital Challenge > AI assistant.` | Χαμηλό επίπεδο πρόσβασης (π.χ. έληξαν οι 24 ώρες). Το αλλάζει άνθρωπος. |
 | `dc_rate_limited` | 429 | `Too many calls this minute. Wait a minute and try again.` | Όριο κλήσεων. |
+| `ability_invalid_input` | 400 | Μήνυμα του WordPress (π.χ. `... is not of type integer.`) | Το WordPress αρνήθηκε είσοδο που δεν ταιριάζει με το schema της ability, πριν τρέξει ο κώδικας του πρόσθετου. Δεν είναι κωδικός του πρόσθετου. Διόρθωση του τύπου ή των πεδίων της εισόδου. |
 | `dc_invalid_input` | 400 | `Unknown setting id. See list-settings.` / `Unknown setting id: <id>. list-settings without input lists them all.` / `value is not a valid <type> for this setting. See list-settings.` / `since is not an ISO 8601 time.` / `area is not one of: jobs, feed.` | Λάθος είσοδος (π.χ. string αντί για integer, ή τιμή εκτός `choices`). |
 | `dc_not_changeable` | 403 | `An assistant can not change this setting: a person changes it in wp-admin.` | Μόνο για τις `agent_access` και `agent_access_until`. |
-| `dc_preview_invalid` | 409 | `The preview_token is not valid (used, expired, of another input or user, or the value changed since the preview). Ask for a new preview.` | Νέο preview. Το token δένεται με χρήστη, ability, είσοδο και την αποθηκευμένη τιμή. |
+| `dc_preview_invalid` | 409 | `The preview_token is not valid (used, expired, of another input or user, or the value changed since the preview). Ask for a new preview.` | Νέο preview. Το token δένεται με χρήστη, ability, είσοδο (η σειρά των κλειδιών δεν μετράει) και την αποθηκευμένη τιμή. Preview που ήταν ανοιχτό την ώρα της ενημέρωσης του πρόσθετου στην έκδοση του spec 008 μπορεί να απορριφθεί μία φορά: ο βοηθός ζητά νέο preview (ισχύει έως 10 λεπτά). |
 | `dc_value_rejected` | 422 | `The plugin has no sanitizer for this setting.` / `Nothing would change: it is the current value, or the plugin's checks did not accept it.` | Η τιμή είναι ίδια με την τρέχουσα ή απορρίφθηκε από τον έλεγχο της φόρμας (π.χ. `-5` ή `abc` στο `global_markup`, μη έγκυρο email). Η ρύθμιση δεν αλλάζει. |
 
 ### Πώς δίνεται η τιμή στο `update-setting`
