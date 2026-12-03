@@ -3,6 +3,63 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Cycle closed: specs 001 to 011 (Theo, 2026-12-03)
+
+The work planned at adoption (2026-11-30) is built: the adoption and the DC patterns (PR #1),
+specs 001 to 005 (constants, admin split, Settings API, change log, AI access and abilities),
+specs 006 to 011 (the read abilities `explain-product`, `preview-product-entry`,
+`get-skroutz-feed-rules`, `find-products-missing-data`, `get-generation-stats`,
+`list-setting-values`) and the DCP-020 refresh (spec 008). Every spec is merged into `dev` except
+011 (PR #13, waiting for Theo's merge). No spec is planned after it.
+
+- **Next (for the next session):** none planned. After PR #13 is merged, Theo merges `dev` into
+  `main` and releases (git-workflow.md → Releases). Before the release:
+  - run `php wp-cli i18n make-pot` (from the WordPress root, AGENTS.md → WP-CLI) for the `.pot`,
+    which was edited by hand ("Overnight run" below);
+  - turn `= Unreleased =` in README.txt into the new version, with `Version:`, the version constant
+    and `Stable tag` (`release.yml` checks they agree);
+  - the README.txt changelog must say that `DICHA_SKROUTZ_FEED_FILE` and
+    `DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL` are gone (DCP-012 row) and that password-protected products
+    leave the feed (see the open decision below).
+- **Still open, for Theo to decide (none blocks the release):**
+  - password-protected products leave the feed (built in `eafab3e`, "Overnight run" below): never
+    confirmed in a recorded answer;
+  - WooCommerce log entries of the creator in `get-last-errors` (follow-up of 005, listed in spec 006);
+  - follow-ups kept for later, not now (Theo, 2026-12-03): F-UP-006-1 (measure 1000 one-variation
+    groups), F-UP-007-5 (measure the worst case of the warnings; its `array_merge` part is done,
+    `array_push` in `class-dc-skroutz-feed-node-warnings.php`), F-UP-011-01 to -03 (see "Spec 011").
+- **Records tidied with this entry:** F-UP-011-04/-05 rejected (see "Spec 011"); F-UP-006-11 removed from
+  spec 006 (closed by spec 009, answer 6); the decided "Spec 009 needs Theo's yes" line removed from
+  spec 006; the uninstall "Pending fix" under "Adoption" marked done.
+
+## Spec 011, list-setting-values (Theo, 2026-12-03)
+
+- **Theo's question.** Could an extra key in `list-settings` show the names of stored ids, instead of a
+  separate ability?
+- **Options weighed (spec 011, "Design: options weighed").**
+
+  | Option | Result |
+  |---|---|
+  | A. Extra key in `list-settings` | Names of stored ids only; no ids of new values, no names of a proposed list; edits `list_settings()` outside the four fill-in places, so the next DCP-020 refresh drops it. |
+  | B. Custom ability `list-setting-values` | Stored names, search and paging for new ids, names of a proposed list; no drift, queries only when asked. |
+  | C. A in the kit (DCP-020 change) | No drift in the repo, but a new pattern version for every DC plugin, and A's limits remain. |
+
+- **Chosen design: B**, plus a pointer in place: the six registry descriptions end with "Names, and the
+  ids of values not stored yet: list-setting-values."
+- **Theo's answers to the open questions (2026-12-03), all four as recommended:** 1) B, not a key in
+  `list-settings`; 2) no DCP-020 change proposed to the kit now (only when a second DC plugin stores ids
+  in settings); 3) no `get-status` check for deleted terms; 4) `update-setting` and the form do not
+  refuse unknown ids or slugs.
+- **Kickoff.** One spec, so the parallel question was skipped. No browser QA: the ability has no screen.
+- **Reviews.** Spec-mode performance review: BLOCK, fixed by one architect round, then PASS. Code:
+  code, security and performance (code) PASS in round 1, no round 2. The merge gate sends PR #13 to a
+  human merge (a `feat:`).
+- **Follow-ups (Theo, 2026-12-03).** F-UP-011-04 (`""` for `offset`/`limit` refused by the schema
+  over MCP) and F-UP-011-05 (`next_offset` past `OFFSET_MAX` on a taxonomy of over 100,000 terms):
+  **rejected**, removed from the spec, IDs never reused. F-UP-011-01 to -03 (measurement script, worst-case
+  ancestor memory, measuring the ancestor path): **kept for later, not now**. None was urgent: no
+  wrong data, no visible error for a shop.
+
 ## Spec 010, get-generation-stats (Theo, 2026-12-03)
 
 - **Write path: yes (Theo, 2026-12-03).** This is the open decision of "Specs 006 to 009" below
@@ -66,9 +123,9 @@ each section.
 
   | Spec | Abilities | Status |
   |---|---|---|
-  | 009 | `find-products-missing-data` | built in PR #11 (`feature/009-find-products-missing-data`) |
-  | 010 | `get-generation-stats` | built in PR #12 (`feature/010-get-generation-stats`); Theo said yes to the write path on 2026-12-03 ("Spec 010" above) |
-  | 011 | `list-setting-values` | not written; moved to the end by Theo |
+  | 009 | `find-products-missing-data` | merged, PR #11 |
+  | 010 | `get-generation-stats` | merged, PR #12; Theo said yes to the write path on 2026-12-03 ("Spec 010" above) |
+  | 011 | `list-setting-values` | built in PR #13, design in 'Spec 011' |
 
   This replaces the "Numbering shifts" line of spec 007 and the numbers in the table of
   "Specs 006 to 009" below.
@@ -148,7 +205,7 @@ level Read only, with permission `manage_options`, and none starts a generation.
 | Spec | Abilities | Depends on | Touches the creator |
 |---|---|---|---|
 | 006 | `explain-product`, `preview-product-entry` | 005 (merged) | one public read-only method, `preview_product()` |
-| 007 | `list-setting-values` | 006 | no |
+| 007 | `list-setting-values` (design superseded by 'Spec 011': also search, paging and resolving a proposed list) | 006 | no |
 | 008 | `find-products-missing-data` | 007 | no |
 | 009 | `get-generation-stats` | 008, plus Theo's yes below | yes, a write path (see below) |
 
@@ -221,7 +278,7 @@ level Read only, with permission `manage_options`, and none starts a generation.
   `explain-product` (why a product or variation is not in the feed, or has another price or
   availability), `preview-product-entry` (the product's XML entry without a generation),
   `find-products-missing-data` (products without EAN, image, category, price or manufacturer,
-  paginated), `list-setting-values` (names and ids of attributes, categories, tags) and
+  paginated), `list-setting-values` (design superseded by 'Spec 011': also search, paging and resolving a proposed list) (names and ids of attributes, categories, tags) and
   `get-generation-stats` (duration, peak memory and counts of the last generations). Not chosen:
   `feed-summary`, `update-product-feed-fields`. Split and order are decided by the architect
   in the next session; specs are written one at a time against the merged `main`.
@@ -342,8 +399,8 @@ decision below is Claude's, marked "(Claude)", and waits for Theo's review in th
 - **Uninstall (Theo, 2026-11-30).** `uninstall.php` deletes every option of the plugin and the
   scheduled actions, and keeps the product and variation meta (EAN, custom availability, Skroutz
   price) and the `wp-content/uploads/dc-export-feeds/` folder. No "Delete all data" setting.
-  **Pending fix** (own spec, size S): today it misses `dicha_skroutz_incl_excl_mode_categories` and
-  `dicha_skroutz_incl_excl_mode_tags`, and its `LIKE` query is not built with `$wpdb->prepare()` /
+  **Pending fix, done in `2adc5cc` (2026-11-30):** it missed `dicha_skroutz_incl_excl_mode_categories` and
+  `dicha_skroutz_incl_excl_mode_tags`, and its `LIKE` query was not built with `$wpdb->prepare()` /
   `$wpdb->esc_like()` (wordpress-plugin.md → Uninstall and deactivation).
 - **File names (Theo, 2026-11-30).** New class files follow the repo's scheme
   `class-dc-skroutz-feed-<thing>.php`, not `class-<slug>-<thing>.php` (AGENTS.md → Repo-specific
@@ -390,5 +447,5 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 | DCP-017 | applied | 2026-11-30 | #1 | Greek link text now English; no `-el.po` in the repo (translations from wordpress.org), so the Greek is not moved; `.pot` updated by hand. |
 | DCP-018 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `CLAUDE.md` or `.junie/` in the repo before. |
 | DCP-019 | applied | 2026-11-30 | #5 | Change log option `dicha_skroutz_feed_change_log`, 20 watched options from the settings registry (spec 004). |
-| DCP-020 | applied | 2026-12-03 | #12 | Refreshed from 0.10.0 (spec 005) to 1.2.0 (spec 008): contract JSON byte for byte, access class warn() with error_log(), abilities class sorted()/capability()/capabilities/required_capabilities, capabilities on the custom definitions. Spec 010 (#12) added the custom ability `get-generation-stats` after "Rules for every ability". Intended differences from the template: Agent_Status ($agent_status and its resets), no failed_jobs(), no license check. |
+| DCP-020 | applied | 2026-12-03 | #13 | Refreshed from 0.10.0 (spec 005) to 1.2.0 (spec 008): contract JSON byte for byte, access class warn() with error_log(), abilities class sorted()/capability()/capabilities/required_capabilities, capabilities on the custom definitions. Spec 010 (#12) added the custom ability `get-generation-stats` after "Rules for every ability". Spec 011 (#13) added `list-setting-values`; `list_settings()` stays as the template. Intended differences from the template: Agent_Status ($agent_status and its resets), no failed_jobs(), no license check. |
 | DCP-023 | applied | 2026-12-03 | chore/dc-repo-update-1.2.0 | `dev` created from `main` and made the default branch by Theo before this run (no open PRs to move). AGENTS.md has the Work/Release branch lines; the release-branch job is added to the repo's own `.github/workflows/release.yml` (DCP-006 stays skipped). |

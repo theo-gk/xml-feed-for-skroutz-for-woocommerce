@@ -194,6 +194,15 @@ Spec: `docs/specs/010-get-generation-stats.md`. Decisions: `docs/decisions.md` �
 - Two feed types finishing in the same few milliseconds can lose one row (accepted, no lock). The option is removed by `uninstall.php` (`dicha_skroutz_feed_%`).
 - Tests (`composer test`): `GenerationStatsTest`, `GenerationFinishedTest`, `GenerationStatsAbilitiesTest`; `CreatorPreviewTest`, `FeedGenerationLockTest`, `CreateFeedManualModeTest` unchanged.
 
+## Names of the list settings (spec 011)
+
+Spec: `docs/specs/011-list-setting-values.md`. Decisions: `docs/decisions.md` -> "Spec 011". For support: `docs/support-agent.md` -> "Ονόματα τιμών των λιστών". One read ability, `list-setting-values` (level `read`, `manage_options` through `Product_Abilities::can_read`). No option, table, hook, filter or Action Scheduler action; nothing is written.
+
+- **Reader** `Dicha_Skroutz_Feed_Setting_Values` (`includes/class-dc-skroutz-feed-setting-values.php`): `report( $setting, $search, $values, $offset, $limit )` returns the output array or `WP_Error` `dicha_skroutz_feed_unknown_setting` (400). `SETTINGS` maps the six setting ids to a taxonomy (`product_cat`, `product_tag`) or `''` (attribute slugs); `BRAND_TAXONOMIES` maps brand taxonomies to the slug the form uses. Caps: `STORED_MAX` 200, `VALUES_MAX` 100, `LIMIT_MAX` 100, `LIMIT_DEFAULT` 50, `OFFSET_MAX` 100000, `MAX_DEPTH` 10 (ancestor levels of a category path).
+- **Term queries:** every `get_terms()` passes `hierarchical` false (keeps the SQL `LIMIT`), `suppress_filter` true (keeps WooCommerce's `wc_change_term_counts()` out), `hide_empty` false, `update_term_meta_cache` false; the `include` and ancestor queries also `orderby` `none`. An empty id list never runs a query. Ids are resolved with one `include` query, ancestors level by level. The search is `htmlspecialchars()`-escaped to match stored names.
+- **Ability** `Dicha_Skroutz_Feed_Setting_Values_Abilities` (`includes/class-dc-skroutz-feed-setting-values-abilities.php`): `definitions()` is merged by `Dicha_Skroutz_Feed_Abilities::custom_definitions()` (the only changed line there); `values( $input )` reads the input (`""` means not given) and calls `report()`. The six registry descriptions in `admin/class-dc-skroutz-feed-settings-registry.php` end with a pointer to the ability.
+- Tests (`composer test`): `SettingValuesTest`, `SettingValuesAbilitiesTest`; the five other ability tests only `require_once` the new classes. Measurement on the local QA site: `tests/manual/measure-setting-values.php` (at most 26 queries, no `wp_options` write, 4 MB, 1 s per call).
+
 ## Action Scheduler
 
 Group `dicha_feeds_generation` (shared with the other DC feed plugins, never rename).
