@@ -1,6 +1,6 @@
 # Spec 012: Move the DCP-020 files to includes/ai/ (dc-dev-team 1.3.0)
 
-Status: draft · Size: M · Depends on: 011 (merged, `dev` 90cd408) · Branch: chore/012-dcp-020-ai-folder
+Status: approved (Theo, 2026-12-04) · Size: M · Depends on: 011 (merged, `dev` 90cd408) · Branch: chore/012-dcp-020-ai-folder
 
 ## Goal
 Pattern DCP-020 1.3.0 keeps the AI access class, the abilities class and the contract of the five
