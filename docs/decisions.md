@@ -35,7 +35,7 @@ each section.
 - **Kickoff.** One spec, so the parallel question was skipped. No browser QA: the ability has no screen.
 - **Review round 1 (2026-12-03):** code, security and performance (code) PASS on `ac6fdee`. Task 4
   (averages, max, F-UP-010-01/-02) added at Theo's request; delta review on `54188d7`: code and security
-  PASS. F-UP-010-04 waits for Theo in the spec.
+  PASS. F-UP-010-04 (Theo, 2026-12-03): the schema-keys test was dropped (wiring, testing.md), `8d449dc`.
 - **Addendum after review (Theo, 2026-12-03), same PR #12, task 4:** the ability returns `averages` and
   `max`, numbers computed only from the `success` runs among the runs returned (after `feed_type` and
   `limit`): averages of duration, peak MB, peak percent, growth MB (non-null values only), products

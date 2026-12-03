@@ -21,7 +21,7 @@ Usage-limit messages: 0. Estimated at API list prices. Supervisor minutes are se
 - Questions from the test-engineer: 0 · acceptance tests the implementer changed: 0
 - Returns from the quality gate: 0
 - Review round 1: code PASS, security PASS, performance PASS (spec mode PASS with 3 minor findings folded into the spec before approval)
-- Round 2: not needed; delta review of task 4: code PASS, security PASS · Blockers: 0 · Follow-ups: 4 (01-02 fixed in task 4, 03 kept by Theo, 04 open)
+- Round 2: not needed; delta review of task 4: code PASS, security PASS · Blockers: 0 · Follow-ups: 4 (01-02 fixed in task 4, 03 kept by Theo, 04 dropped the test)
 - Browser QA: did not run (no screen)
 - Docs writer: ran, spec/code differences found: 0
 - Human interventions beyond the spec approval: 2 (the write-path decision before the spec; after review Theo asked for averages and max and the follow-up fixes)
