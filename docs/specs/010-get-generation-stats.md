@@ -368,6 +368,7 @@ PASS) are accepted and written into the spec: a) `memory_peak_before` and a null
 (requirement 13); c) "Orders: not read." and "External calls: 0." in the Performance budget.
 
 ## Follow-ups
-Next: [F-UP-010-04]
+Next: [F-UP-010-05]
+- [F-UP-010-04] (code-reviewer delta, minor) `tests/unit/GenerationStatsAbilitiesTest.php:123`: `test_schemas_use_max_runs_and_have_averages_and_max` only checks schema keys (wiring, testing.md says no tests for wiring) but is labelled `logic`; the spec's Task 4 asked for it. Keep or drop.
 
 Next spec: 011 `list-setting-values`, after this one is merged.
