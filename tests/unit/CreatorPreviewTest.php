@@ -154,7 +154,8 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 		Functions\when( 'wc_get_products' )->alias(
 			function ( $args ) {
 				$this->query_calls[] = $args;
-				return $this->query_result ?? ( $args['include'] ?? [] );
+				// WooCommerce returns nothing for the include [ 0 ].
+					return $this->query_result ?? array_values( array_diff( $args['include'] ?? [], [ 0 ] ) );
 			}
 		);
 		Functions\when( 'wc_get_product' )->alias(
@@ -280,7 +281,7 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 	public function test_id_the_query_does_not_return_gives_in_query_false_and_no_nodes(): void {
 
 		$this->stub_cache( false, true );
-		$this->query_result = [ 8 ];
+		$this->query_result = [];
 		Functions\expect( 'wc_get_product' )->never();
 
 		$result = $this->creator()->preview_product( 7 );
@@ -503,15 +504,174 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 	public function test_widened_query_builds_with_the_memory_limit_set(): void {
 
 		$this->stub_cache( false, true );
-		Functions\when( 'wc_get_products' )->justReturn( range( 1, 25 ) );
 		for ( $id = 1; $id <= 25; $id++ ) {
 			$this->simple_product( $id );
 		}
 		Functions\when( 'wp_cache_flush_runtime' )->justReturn( true );
 
+		$result = $this->creator()->preview_products( range( 1, 25 ) );
+
+		$this->assertSame( range( 1, 25 ), $result['in_query'] );
+		$this->assertCount( 25, $result['nodes'] );
+	}
+
+	/**
+	 * Kind: logic. preview_products() narrows the query to the ids, as ints, unique.
+	 */
+	public function test_products_query_args_carry_include_of_the_ids(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		$this->simple_product( 9 );
+
+		$this->creator()->preview_products( [ '9', 7, 9, 0, -3 ] );
+
+		$this->assertNotEmpty( $this->query_calls );
+		foreach ( $this->query_calls as $call ) {
+			$this->assertSame( [ 9, 7 ], $call['include'] );
+		}
+	}
+
+	/**
+	 * Kind: logic. A third-party include keeps the common ids, or gives zero when there are none.
+	 */
+	public function test_products_third_party_include_keeps_common_ids_or_zero(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		$include = [ '3', '7' ];
+		add_filter(
+			self::QUERY_TAG,
+			function ( $args ) use ( &$include ) {
+				$args['include'] = $include;
+				return $args;
+			}
+		);
+
+		$this->creator()->preview_products( [ 7, 8 ] );
+		$include = [ 3, 4 ];
+		$result  = $this->creator()->preview_products( [ 7, 8 ] );
+
+		$this->assertSame( [ 7 ], $this->query_calls[0]['include'] );
+		$this->assertSame( [ 0 ], end( $this->query_calls )['include'] );
+		$this->assertSame( [], $result['in_query'] );
+	}
+
+	/**
+	 * Kind: logic. in_query holds only the asked ids the query returns, ints, ascending; ids not found build nothing.
+	 */
+	public function test_products_in_query_is_ascending_ints_of_asked_ids(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		$this->simple_product( 9 );
+		$this->query_result = [ '9', '7' ];
+
+		$result = $this->creator()->preview_products( [ 9, 7, 11 ] );
+
+		$this->assertSame( [ 7, 9 ], $result['in_query'] );
+		$this->assertEqualsCanonicalizing( [ 7, 9 ], array_keys( $result['nodes'] ) );
+	}
+
+	/**
+	 * Kind: logic. No id left, no query and no build; the error of an unavailable preview comes first.
+	 */
+	public function test_products_without_ids_runs_no_query_and_none_found_builds_nothing(): void {
+
+		$this->stub_cache( false, true );
+		Functions\expect( 'wc_get_product' )->never();
+
+		$empty = $this->creator()->preview_products( [ 0, -1, 'x' ] );
+		$this->assertSame( [], $this->query_calls );
+		$this->assertSame(
+			[
+				'in_query' => [],
+				'nodes'    => [],
+				'errors'   => [],
+			],
+			$empty
+		);
+
+		$this->query_result = [];
+		$none               = $this->creator()->preview_products( [ 7 ] );
+		$this->assertSame( [], $none['in_query'] );
+		$this->assertSame( [], $none['nodes'] );
+	}
+
+	/**
+	 * Kind: logic. A persistent cache that cannot flush only the runtime cache refuses preview_products() before any query.
+	 */
+	public function test_products_external_cache_without_flush_runtime_is_refused(): void {
+
+		$this->stub_cache( true, false );
+		Functions\expect( 'wc_get_products' )->never();
+
+		$result = $this->creator()->preview_products( [ 7 ] );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'dicha_skroutz_feed_preview_unavailable', $result->get_error_code() );
+	}
+
+	/**
+	 * Kind: logic. preview_products() leaves no filter, also after an exception, and writes nothing.
+	 */
+	public function test_products_filters_removed_and_no_side_effects(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		Functions\expect( 'update_option' )->never();
+		Functions\expect( 'wc_get_logger' )->never();
+		$this->expectOutputString( '' );
+
+		$this->creator()->preview_products( [ 7 ] );
+		$this->assertSame( [], $this->filters_left() );
+
+		Functions\when( 'wc_get_product' )->alias(
+			function () {
+				throw new RuntimeException( 'build crashed' );
+			}
+		);
+		try {
+			$this->creator()->preview_products( [ 7 ] );
+			$this->fail( 'The exception of the build must not be swallowed.' );
+		} catch ( RuntimeException $e ) {
+			$this->assertSame( [], $this->filters_left() );
+		}
+	}
+
+	/**
+	 * Kind: logic. A query that returns a product that was not asked gives the widened error, no build, no filter left.
+	 */
+	public function test_products_widened_query_gives_error_and_no_build(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		$this->query_result = [ 7, 8 ];
+		Functions\expect( 'wc_get_product' )->never();
+
+		$result = $this->creator()->preview_products( [ 7 ] );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'dicha_skroutz_feed_preview_query_widened', $result->get_error_code() );
+		$this->assertSame( [], $this->filters_left() );
+		$this->assertNotContains( self::RP_TAG, $this->ever_added );
+	}
+
+	/**
+	 * Kind: logic. The same guard in preview_product(): another id from the query, no build, no filter left.
+	 */
+	public function test_product_widened_query_gives_error_and_no_build(): void {
+
+		$this->stub_cache( false, true );
+		$this->simple_product( 7 );
+		$this->query_result = [ 7, 8 ];
+		Functions\expect( 'wc_get_product' )->never();
+
 		$result = $this->creator()->preview_product( 7 );
 
-		$this->assertTrue( $result['in_query'] );
-		$this->assertCount( 25, $result['nodes'] );
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'dicha_skroutz_feed_preview_query_widened', $result->get_error_code() );
+		$this->assertSame( [], $this->filters_left() );
+		$this->assertNotContains( self::RP_TAG, $this->ever_added );
 	}
 }

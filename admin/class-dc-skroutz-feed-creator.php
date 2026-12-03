@@ -563,6 +563,7 @@ class Dicha_Skroutz_Feed_Creator {
 	 *
 	 * @return array|WP_Error [ 'in_query' => bool, 'nodes' => array, 'errors' => array ], or the error
 	 *                        dicha_skroutz_feed_preview_unavailable when the build would empty a persistent object cache.
+	 *                        It can also be dicha_skroutz_feed_preview_query_widened (500) when a filter makes the query return another product.
 	 */
 	public function preview_product( int $product_id ) {
 
@@ -596,6 +597,11 @@ class Dicha_Skroutz_Feed_Creator {
 		try {
 			$in_query = in_array( $product_id, array_map( 'intval', $this->collect_products_for_export() ), true );
 
+			// A filter that ignores "include" would make the build run on the whole catalogue.
+			if ( [] !== array_diff( array_map( 'intval', $this->collect_products_for_export() ), [ $product_id ] ) ) {
+				return $this->preview_query_widened_error();
+			}
+
 			if ( $in_query ) {
 				add_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
 				$this->build_product_export_data();
@@ -611,6 +617,100 @@ class Dicha_Skroutz_Feed_Creator {
 			'nodes'    => $this->products_for_export,
 			'errors'   => $this->products_with_errors,
 		];
+	}
+
+
+	/**
+	 * Builds the feed data of a few products with the generation's own code, without a generation.
+	 * Works as preview_product(): no lock, no file, option or log; the filters of a generation run too.
+	 *
+	 * @param array $product_ids The ids of simple products or of the parents of variations.
+	 *
+	 * @return array|WP_Error [ 'in_query' => int[], 'nodes' => array, 'errors' => array ] (in_query: the asked ids the
+	 *                        feed query returns, ascending), the error dicha_skroutz_feed_preview_unavailable when the
+	 *                        build would empty a persistent object cache, or dicha_skroutz_feed_preview_query_widened
+	 *                        when a filter makes the query return a product that was not asked (no build runs).
+	 */
+	public function preview_products( array $product_ids ) {
+
+		$unavailable = self::preview_unavailable();
+
+		if ( $unavailable ) {
+			return $unavailable;
+		}
+
+		$asked = array_values( array_unique( array_filter( array_map( 'intval', $product_ids ), fn( $id ) => $id > 0 ) ) );
+
+		if ( [] === $asked ) {
+			return [
+				'in_query' => [],
+				'nodes'    => [],
+				'errors'   => [],
+			];
+		}
+
+		// A client filter on the query may widen it: without the limit a long build would read an unset one.
+		$this->find_max_memory_limit();
+
+		$this->products_for_export  = [];
+		$this->products_with_errors = [];
+
+		$this->init_options();
+		$this->init_data_helper();
+		$this->setup_wc_attributes_list();
+
+		$narrow_query = function ( $query_args ) use ( $asked ) {
+
+			$include = ( is_array( $query_args ) && ! empty( $query_args['include'] ) ) ? array_map( 'intval', (array) $query_args['include'] ) : [];
+			$common  = [] === $include ? $asked : array_values( array_intersect( $asked, $include ) );
+
+			$query_args['include'] = [] === $common ? [ 0 ] : $common;
+
+			return $query_args;
+		};
+
+		add_filter( 'dicha_skroutz_feed_product_query_args', $narrow_query, PHP_INT_MAX );
+
+		try {
+			$found = array_values( array_unique( array_map( 'intval', $this->collect_products_for_export() ) ) );
+
+			// A filter that ignores "include" would make the build run on the whole catalogue.
+			if ( [] !== array_diff( $found, $asked ) ) {
+				return $this->preview_query_widened_error();
+			}
+
+			sort( $found );
+
+			if ( [] !== $found ) {
+				add_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
+				$this->build_product_export_data();
+			}
+		}
+		finally {
+			remove_filter( 'dicha_skroutz_feed_product_query_args', $narrow_query, PHP_INT_MAX );
+			remove_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
+		}
+
+		return [
+			'in_query' => $found,
+			'nodes'    => $this->products_for_export,
+			'errors'   => $this->products_with_errors,
+		];
+	}
+
+
+	/**
+	 * The error of a preview whose query returned a product that was not asked for.
+	 *
+	 * @return WP_Error
+	 */
+	private function preview_query_widened_error(): WP_Error {
+
+		return new WP_Error(
+			'dicha_skroutz_feed_preview_query_widened',
+			'A plugin or theme filter makes the feed query return products that were not asked for, so the preview was not built.',
+			[ 'status' => 500 ]
+		);
 	}
 
 
