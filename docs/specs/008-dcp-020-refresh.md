@@ -276,4 +276,8 @@ Each one starts with its ID, `[F-UP-<spec number>-<n>]`, so that it can be named
 one is fixed or rejected, its line is removed and its ID is never used again: the `Next:` line
 only goes up.
 
-Next: [F-UP-008-01]
+Next: [F-UP-008-05]
+- [F-UP-008-01] MAJOR, code-reviewer, `README.txt:136`: the changelog line is not the one of requirement 8; it leaves out that an assistant's settings-change preview now applies whatever key order it sends (the one visible side effect: a preview open during the update is refused once with `dc_preview_invalid`). Fix: put requirement 8's line in as written.
+- [F-UP-008-02] MINOR, code-reviewer, `includes/class-dc-skroutz-feed-abilities.php:298`: one blank line fewer than the template after `args()`, so a template diff shows a line outside requirement 3 (drift on the next repo-update). Fix: add the blank line.
+- [F-UP-008-03] MINOR, code-reviewer, `docs/support-agent.md:328`: the `dc_invalid_input` row still gives "string instead of integer" as an example; since 1.2.0 WordPress refuses that with `ability_invalid_input`. Fix: drop the type example, keep unknown setting/area, unreadable time, value outside `choices`.
+- [F-UP-008-04] MINOR, code-reviewer, `tests/unit/ProductAbilitiesTest.php:83-84`: two assertions check the same value (`Settings::CAPABILITY` and `'manage_options'`); the second, the contract, is enough.
