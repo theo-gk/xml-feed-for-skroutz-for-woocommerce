@@ -209,4 +209,6 @@ Each one starts with its ID, `[F-UP-<spec number>-<n>]`, so that it can be named
 one is fixed or rejected, its line is removed and its ID is never used again: the `Next:` line
 only goes up.
 
-Next: [F-UP-012-01]
+- [F-UP-012-01] (low, security-reviewer) `docs/standards/wordpress-plugin.md:294` still names `includes/dc-common-abilities.json`: refresh `docs/standards/` to dc-dev-team 1.3.0 with `/dc-dev-team:repo-update` after this PR is merged (open question 2).
+
+Next: [F-UP-012-02]
