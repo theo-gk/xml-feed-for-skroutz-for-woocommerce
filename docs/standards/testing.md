@@ -115,6 +115,16 @@ separate chore only when a human asks for it.
 - Shared setup lives in `tests/support/` (fake `$wpdb`, option store, HTTP spy). A new test file
   does not copy 100 lines of stubs from another one.
 
+## Comparing generated output
+
+A before/after comparison of what the plugin generates (an XML feed, an export, a document)
+builds the "before" at the time of the check from the commit the branch started from,
+`git merge-base HEAD origin/<base>` (not the tip of `<base>`, which may have moved since): the same
+command on the same local data, with the plugin folder checked out at that commit (clean working
+tree, then back to the branch), or in a temporary `git worktree` the local site can load. Never compare against a copy
+kept from an earlier run, in `.git/` or anywhere else: a commit on `<base>` makes it stale, and
+the comparison then shows changes the branch did not make.
+
 ## When the tests run
 
 - After each file edit: only the security sniffs on that file (fast, no tests).

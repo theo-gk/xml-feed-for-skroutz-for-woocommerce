@@ -29,6 +29,9 @@
 	<rule ref="WordPress-Extra">
 		<!-- House style: short array syntax [] (see every DC plugin) -->
 		<exclude name="Universal.Arrays.DisallowShortArraySyntax"/>
+		<!-- Line endings are git's job: .gitattributes stores PHP with LF, so a CRLF working copy on
+		     Windows (a clone older than .gitattributes, or an editor) is not a finding -->
+		<exclude name="Generic.Files.LineEndings"/>
 		<!-- House style: else / catch / finally on a new line (.editorconfig ij_php_else_on_new_line) -->
 		<exclude name="Squiz.ControlStructures.ControlSignature"/>
 		<exclude name="Universal.ControlStructures.DisallowLonelyIf"/>
