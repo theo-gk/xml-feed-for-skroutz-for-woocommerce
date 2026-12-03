@@ -68,6 +68,7 @@ class Dicha_Skroutz_Feed_Product_Abilities {
 					],
 				],
 				'permission'    => [ __CLASS__, 'can_read' ],
+				'capabilities'  => [ Dicha_Skroutz_Feed_Settings::CAPABILITY ],
 				'execute'       => [ $this, 'explain' ],
 			],
 			'preview-product-entry' => [
@@ -90,6 +91,7 @@ class Dicha_Skroutz_Feed_Product_Abilities {
 					],
 				],
 				'permission'    => [ __CLASS__, 'can_read' ],
+				'capabilities'  => [ Dicha_Skroutz_Feed_Settings::CAPABILITY ],
 				'execute'       => [ $this, 'preview' ],
 			],
 		];

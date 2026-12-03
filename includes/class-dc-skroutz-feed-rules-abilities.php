@@ -75,6 +75,7 @@ class Dicha_Skroutz_Feed_Rules_Abilities {
 					],
 				],
 				'permission'    => [ 'Dicha_Skroutz_Feed_Product_Abilities', 'can_read' ],
+				'capabilities'  => [ Dicha_Skroutz_Feed_Settings::CAPABILITY ],
 				'execute'       => [ $this, 'rules' ],
 			],
 		];
