@@ -5,8 +5,8 @@
  * Each test case extends Dicha_Skroutz_Feed_Test_Case, which sets up and tears down Brain Monkey.
  */
 
-// Dev tools: vendor/, or tools/vendor/ when the plugin commits a runtime vendor/ (pattern DCP-010).
-// In that case both load; the root vendor/ goes last so its runtime packages win.
+// Dev tools from tools/vendor/ (pattern DCP-010); the plugin's runtime vendor/, when it has one, loads
+// last so its runtime packages win.
 foreach ( [ '/tools/vendor/autoload.php', '/vendor/autoload.php' ] as $dc_autoload ) {
 	if ( file_exists( dirname( __DIR__ ) . $dc_autoload ) ) {
 		require_once dirname( __DIR__ ) . $dc_autoload;
@@ -20,7 +20,7 @@ if ( ! defined( 'WPINC' ) ) {
 	define( 'WPINC', 'wp-includes' );
 }
 
-// The plugin constants as the main file defines them (the main file is not loaded in unit tests).
+// The plugin constants (pattern DCP-012): the main file is not loaded in unit tests.
 $dc_plugin_root = dirname( __DIR__ );
 $dc_constants   = [
 	'DICHA_SKROUTZ_FEED_VERSION'     => '0.0.0-test',
