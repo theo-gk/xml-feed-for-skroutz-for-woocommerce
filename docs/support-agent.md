@@ -112,6 +112,12 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 - Λύση: ο πελάτης (όχι η υποστήριξη ή ο agent) ανεβάζει το επίπεδο από τη σελίδα. Για κάθε κωδικό δες "Κωδικοί σφάλματος των abilities".
 - Κλιμάκωση: αν το επίπεδο είναι σωστό και η ability λείπει από το `wp-abilities/v1`, developer.
 
+### Ο πελάτης ρωτά "ποια προϊόντα δεν έχουν EAN, εικόνα, κατηγορία ή τιμή;"
+
+- Εργαλείο: `find-products-missing-data` (επίπεδο `read`), σελίδα ανά κλήση, `next_cursor` ως `after_id` μέχρι `done` true. Λεπτομέρειες: "Εύρεση προϊόντων με ελλιπή δεδομένα (spec 009)".
+- Αν η ability λείπει: το επίπεδο είναι `off` ή το WordPress είναι παλιότερο από 6.9 (δες "Ο βοηθός AI δεν βλέπει το πρόσθετο").
+- Αν δίνει `dicha_skroutz_feed_preview_query_widened`: πρόσθετο ή θέμα πελάτη πλαταίνει το query προϊόντων. Λύση από developer, όχι από ρύθμιση.
+
 ### Το get-last-errors δείχνει `timed_out_by_scheduler` ή `job_failed`
 
 - `timed_out_by_scheduler`: ο Action Scheduler έκοψε το action στα 300 s, αλλά το feed φτιάχτηκε (ή φτιάχνεται ακόμα). Έλεγχος: `last_run` στο `get-status`/στη σελίδα ρυθμίσεων. Λύση: καμία. Για μεγάλο κατάλογο σύστησε "No WP Cron" με server cron.
@@ -256,7 +262,7 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 | Επίπεδο | Στην οθόνη | Τι επιτρέπει |
 |---|---|---|
 | `off` | Off | Δεν καταχωρίζεται καμία ability του πρόσθετου. |
-| `read` | Read only | `get-status`, `get-last-errors`, `list-settings`, `list-setting-changes`, `explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`. |
+| `read` | Read only | `get-status`, `get-last-errors`, `list-settings`, `list-setting-changes`, `explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`, `find-products-missing-data`. |
 | `read_changes` | Read and change settings | Και το `update-setting`. Για 24 ώρες (For 24 hours) ή `permanent` (Permanently, με τσεκαρισμένη επιβεβαίωση). |
 
 - Ποιος το ορίζει: μόνο άνθρωπος με `manage_options`, στο wp-admin, **Digital Challenge → AI assistant** (ελληνικά "Βοηθός AI"), ενότητα **Skroutz/BestPrice XML**. Η σελίδα είναι κοινή (`includes/shared/class-dc-ai-assistant.php`, δεν αλλάζει εδώ).
@@ -412,6 +418,7 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 | `dicha_skroutz_feed_product_not_found` | 404 | `No product or variation has this id.` Το id δεν είναι προϊόν, ή είναι παραλλαγή χωρίς γονέα. | Έλεγξε το id (η παραλλαγή έχει δικό της id) και ότι είναι προϊόν WooCommerce. |
 | `dicha_skroutz_feed_product_too_large` | 422 | `The product has more than 1000 variations. Explain and preview are not available for it.` | Το explain/preview δεν είναι διαθέσιμο για προϊόν με πάνω από 1000 παραλλαγές (ούτε ρωτώντας για μία από τις παραλλαγές του, γιατί λύνεται στο γονικό). Το όριο είναι 1000 παραλλαγές (`MAX_VARIATIONS`) και προστατεύει από timeout. Αν χρειάζεται όλο το προϊόν, developer. |
 | `dicha_skroutz_feed_preview_unavailable` | 503 | Το site έχει εξωτερική (persistent) object cache που δεν μπορεί να αδειάσει μόνο την cache του αιτήματος: WordPress πριν το 6.1 ή παλιό drop-in Redis/Memcached. Η προεπισκόπηση δεν τρέχει (κανένα query), για να μην αδειάσει όλη η cache. | Ενημέρωση του WordPress (6.1+) ή του drop-in, από τον πελάτη ή το hosting. Μέχρι τότε ακολούθησε τη λίστα "Προϊόν λείπει από το feed". Δεν διορθώνεται από ρύθμιση. |
+| `dicha_skroutz_feed_preview_query_widened` | 500 | Το query προϊόντων του feed επέστρεψε και προϊόν που δεν ζητήθηκε: φίλτρο τρίτου (π.χ. `pre_get_posts`) αγνόησε το `include`. Μήνυμα αυτολεξεί: `A plugin or theme filter makes the feed query return products that were not asked for, so the preview was not built.` Δεν χτίστηκε τίποτα. Ισχύει και για το `find-products-missing-data`. | Αναπαράγεται σε κάθε κλήση. Έλεγχος: ποιο πρόσθετο ή θέμα έχει `pre_get_posts` ή φίλτρο στο `dicha_skroutz_feed_product_query_args`. Λύση: developer (ο κώδικας του πελάτη πρέπει να σεβαστεί το `include`). Κανένα βήμα υποστήριξης δεν το διορθώνει. |
 
 Ισχύουν και τα κοινά σφάλματα (`dc_agent_access_denied`, `dc_rate_limited`). Κάθε κλήση εκτελεί τα φίλτρα `dicha_skroutz_feed_*` όπως η δημιουργία: αν ο πελάτης έχει δικό του κώδικα εκεί, τρέχει και στην κλήση.
 
@@ -441,11 +448,47 @@ Spec: `docs/specs/007-skroutz-feed-rules.md`. Το αρχείο κανόνων �
 
 Παράδειγμα: το `explain-product` δίνει `ean.digits` με section `ean`. Ο agent καλεί `get-skroutz-feed-rules` με `{ "sections": [ "ean" ] }` και λέει στον πελάτη τον κανόνα και πού διορθώνεται (το πεδίο EAN του προϊόντος). Ισχύουν και τα κοινά σφάλματα (`dc_agent_access_denied`, `dc_rate_limited`).
 
+### Εύρεση προϊόντων με ελλιπή δεδομένα (spec 009)
+
+Spec: `docs/specs/009-find-products-missing-data.md`. Ability `find-products-missing-data`: επίπεδο `read`, `readonly`, δικαίωμα `manage_options`, χωρίς preview token. Απαντά "ποια προϊόντα του feed δεν έχουν EAN, εικόνα, κατηγορία ή τιμή". Οι τιμές βγαίνουν από το χτίσιμο του feed (ίδιος κώδικας, τρέχουσες ρυθμίσεις και δεδομένα) για ένα παράθυρο προϊόντων. Δεν ξεκινά δημιουργία και δεν γράφει τίποτα (ούτε option, αρχείο, log, lock, meta): το `dicha_skroutz_feed_last_run` και το αρχείο feed μένουν ως έχουν.
+
+| | |
+|---|---|
+| Είσοδος | `after_id` (ακέραιος, τουλάχιστον 0, προεπιλογή 0), `limit` (1 έως 100, προεπιλογή 50), `include_invalid` (boolean, προεπιλογή false), `include_image_size` (boolean, προεπιλογή false). Τίποτα υποχρεωτικό, τίποτα άλλο δεν δέχεται (`ability_invalid_input`). |
+| Έξοδος | `products` (ανά προϊόν με κενό: `product_id`, `name`, `type`, `edit_url`, `in_feed`, `problems`), `counts` (πάντα τα τέσσερα κλειδιά `ean`, `image`, `category`, `price`: πόσα προϊόντα της σελίδας έχουν κενό στο πεδίο), `scanned` (`products`, `in_feed_query`, `variations`, `too_large`, `unmatched`), `include_invalid`, `include_image_size`, `after_id`, `next_cursor`, `done`, `computed_at` (ISO 8601 UTC), `last_generation`. |
+| Σελιδοποίηση | Περνάς το `next_cursor` ως `after_id` μέχρι `done` true (`next_cursor` null). Τα προϊόντα διαβάζονται κατά αύξον id, κανένα δεν εμφανίζεται δύο φορές. |
+
+**`problems[]`** (ομάδες ανά προϊόν): `field` (`ean`, `image`, `category`, `price`), `code`, `section` (section του `get-skroutz-feed-rules`: `ean`, `image_link`, `category_name`, `price`), `rule` (rule id του spec 007, ή null), `feed_code` (`30`, `40`, `50` ή null), `in_feed`, `count`, `ids` (έως 10, entry ή id παραλλαγής ως strings), `value`.
+
+| `code` | Πότε | Διακόπτης |
+|---|---|---|
+| `missing` | Κενό πεδίο στο entry (`rule` π.χ. `ean.required`, `in_feed` true), ή το entry λείπει από το feed επειδή δεν έχει τιμή (`feed_code` `30`), εικόνα (`40`) ή κατηγορία (`50`) (`in_feed` false), ή δημοσιευμένη παραλλαγή χωρίς τιμή (`in_feed` false, `rule` null). | Πάντα. |
+| `invalid` | Η τιμή σπάει αντικειμενικό κανόνα του Skroutz (π.χ. `ean.digits` για EAN με γράμματα). `value` η πρώτη τιμή (έως 100 χαρακτήρες). | Μόνο με `include_invalid` true. |
+| `image_too_small` | Η κύρια εικόνα έχει μεγάλη πλευρά κάτω από 1000 px (`image_link.min_size`). `value` `<πλάτος>x<ύψος>`. | Μόνο με `include_image_size` true. Το `include_invalid` δεν το ανοίγει. |
+
+Η εικόνα που λείπει αναφέρεται πάντα. Δεν υπάρχει φίλτρο πεδίων: κάθε κλήση ελέγχει και τα τέσσερα.
+
+**Όρια και συμπεριφορά:**
+
+- Παράθυρο ανά κλήση: έως `limit` προϊόντα και το πολύ 500 στοιχεία (προϊόντα και παραλλαγές τους, μαζί με τις απενεργοποιημένες, γιατί το WooCommerce τις φορτώνει). Αν το όριο φτάσει νωρίτερα, η σελίδα τελειώνει πριν από το επόμενο προϊόν και το `next_cursor` δείχνει πού να συνεχίσεις. Γι' αυτό μια σελίδα μπορεί να έχει λιγότερα προϊόντα από το `limit`: συνέχισε με το `next_cursor`.
+- `scanned.too_large`: προϊόντα με πάνω από 500 παραλλαγές (δημοσιευμένες και απενεργοποιημένες μαζί). Προσπερνιούνται χωρίς έλεγχο και δεν εμφανίζονται στο `products`. Το `explain-product` εξηγεί προϊόν μέχρι 1000 παραλλαγές, οπότε χρησιμοποίησέ το για αυτά (πάνω από 1000: `dicha_skroutz_feed_product_too_large`).
+- Προϊόν που το feed το αφήνει έξω με σφάλμα (χωρίς εικόνα, κατηγορία ή με τιμή 0) δείχνει μόνο αυτά τα σφάλματα: το χτίσιμο δεν φτιάχνει κόμβο για αυτό, άρα το EAN του δεν ελέγχεται μέχρι να διορθωθούν.
+- Προϊόντα εκτός feed για άλλο λόγο (εκτός αποθέματος, κρυφά, draft κ.λπ.) δεν εμφανίζονται: `explain-product`. Δεν ελέγχεται κατασκευαστής (το πρόσθετο βάζει `OEM` και το Skroutz το δέχεται), ούτε MPN, περιγραφή, διαθεσιμότητα, παραλλαγές "Any" ή φίλτρα.
+- Παραλλαγή χωρίς τιμή αναφέρεται μόνο αν ο γονέας έχει entry ή σφάλμα. Απενεργοποιημένες παραλλαγές δεν αναφέρονται ποτέ.
+- `scanned.unmatched` πάνω από 0: κόμβος ή σφάλμα που δεν αντιστοιχεί σε προϊόν του παραθύρου (μόνο φίλτρο developer στα ids μπορεί να το προκαλέσει). Escalate σε developer.
+- Τα φίλτρα `dicha_skroutz_feed_*` του πελάτη τρέχουν σε κάθε κλήση, όπως στο `explain-product`.
+- Κόστος (τοπικές μετρήσεις, `docs/qa/009-measurements.md`): 100 απλά προϊόντα μία σελίδα κάτω από 1 s, 100 variable προϊόντα των 4 παραλλαγών περίπου 2 s και 1.500 queries, προϊόν των 500 παραλλαγών περίπου 3 s. Σε μεγάλο κατάλογο (50.000 προϊόντα) ο πλήρης έλεγχος είναι εκατοντάδες κλήσεις, ώρες διαδοχικών κλήσεων. Όριο ρυθμού: 60 κλήσεις ανάγνωσης το λεπτό ανά χρήστη (`dc_rate_limited`).
+- Η προσωρινή αποθήκευση (object cache) πρέπει να μπορεί να αδειάσει μόνο την cache του αιτήματος, αλλιώς `dicha_skroutz_feed_preview_unavailable` (503), όπως στο `explain-product`.
+
+**Σφάλματα της κλήσης:** `dicha_skroutz_feed_preview_unavailable` (503) και `dicha_skroutz_feed_preview_query_widened` (500), όπως στον πίνακα "Σφάλματα της κλήσης" των `explain-product`/`preview-product-entry`, καθώς και τα κοινά (`dc_agent_access_denied`, `dc_rate_limited`, `ability_invalid_input`). Το `dicha_skroutz_feed_preview_query_widened` δίνεται και από τα `explain-product` και `preview-product-entry` (πριν από την αλλαγή αυτή έχτιζαν όλον τον κατάλογο σε τέτοια περίπτωση).
+
+**Σειρά για τον agent:** `find-products-missing-data` (ποια προϊόντα) → `explain-product` για ένα προϊόν (γιατί, πού διορθώνεται) → `get-skroutz-feed-rules` με το `section` της ομάδας (ο κανόνας). Ο agent λέει στον πελάτη τι βρήκε και πού διορθώνεται. Δεν συμπληρώνει EAN, εικόνες, κατηγορίες ή τιμές: τα πεδία προϊόντων τα αλλάζει άνθρωπος.
+
 ### Τι δεν μπορεί να κάνει ο βοηθός
 
 - **Δεν μπορεί να ξεκινήσει δημιουργία του feed.** Δεν υπάρχει ability `generate-feed` (απόφαση: η δημιουργία είναι βαριά και δεν ξεκινά από MCP). Το κουμπί **Update XML feed**, το WP-CLI και το πρόγραμμα παραμένουν οι τρόποι.
 - Δεν αλλάζει το επίπεδο πρόσβασης ούτε το `..._until` (`dc_not_changeable`), πεδία προϊόντων (EAN, διαθεσιμότητα, Skroutz Price) ή δεδομένα.
-- Δεν αλλάζει ούτε διορθώνει προϊόντα: οι custom abilities (`explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`) μόνο διαβάζουν και λένε πού διορθώνεται κάθε πρόβλημα. Δεν ξεκινούν δημιουργία και δεν αλλάζουν το αρχείο feed.
+- Δεν αλλάζει ούτε διορθώνει προϊόντα: οι custom abilities (`explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`, `find-products-missing-data`) μόνο διαβάζουν και λένε πού διορθώνεται κάθε πρόβλημα. Δεν ξεκινούν δημιουργία και δεν αλλάζουν το αρχείο feed.
 
 ### Τι δεν κάνει ο agent χωρίς άνθρωπο
 
