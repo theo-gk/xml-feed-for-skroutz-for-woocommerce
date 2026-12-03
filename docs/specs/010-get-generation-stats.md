@@ -320,6 +320,9 @@ PASS) are accepted and written into the spec: a) `memory_peak_before` and a null
 (requirement 13); c) "Orders: not read." and "External calls: 0." in the Performance budget.
 
 ## Follow-ups
-Next: [F-UP-010-01]
+Next: [F-UP-010-04]
+- [F-UP-010-01] (code-reviewer, minor) `includes/class-dc-skroutz-feed-generation-stats-abilities.php:59-64`: the `limit` input has no description and uses a literal `10` for `maximum`/`default` instead of `Dicha_Skroutz_Feed_Generation_Stats::MAX_RUNS` (sibling abilities describe every input). Fix: add `'description' => 'Most runs returned, 1 to 10.'` and the constant, with one more `require_once` in the four existing ability tests.
+- [F-UP-010-02] (code-reviewer, minor) `tests/unit/GenerationStatsTest.php` and `GenerationFinishedTest.php` start docblocks with `data:` instead of `Kind: data.` (testing.md:22); `test_trigger_order` is pure logic but labelled `data:`.
+- [F-UP-010-03] (docs-writer note) `docs/support-agent.md` says to ask the host for a higher `memory_limit` when `memory_peak_percent` is above about 80. The spec gives no threshold; keep, change or drop.
 
 Next spec: 011 `list-setting-values`, after this one is merged.
