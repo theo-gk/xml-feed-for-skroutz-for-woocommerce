@@ -77,7 +77,11 @@ to read the state of the feature, through a common or a custom ability. "None" o
 
 ## Browser check
 Which screens and actions the browser-qa agent checks on the local site after the implementation,
-and what must be visible. "Not needed" when the change has no screen.
+and what must be visible. "Not needed" when the change has no screen. Preconditions the human
+sets first (an AI access level above the site's current one, `off` after install: no agent raises
+it; a dummy webhook secret or a mock); steps that lower the level come last. Without test
+credentials for a service: outgoing calls are in the tests (fixtures), an incoming webhook is one
+crafted, signed request to the local site's route, written in the step.
 
 ## Open questions
 

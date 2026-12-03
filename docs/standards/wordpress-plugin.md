@@ -12,7 +12,13 @@ xml-feed-for-skroutz-for-woocommerce/
   uninstall.php         see "Uninstall"
   index.php             <?php // Silence is golden   (one in every folder)
   README.txt  LICENSE.txt  .editorconfig .gitignore .aiignore .distignore
-  includes/             core class, Loader, i18n, activator, deactivator, update-checker.php, CLI
+  includes/             core class, Loader, i18n, activator, deactivator, update-checker.php, the
+                        change log (DCP-019), and the classes of features of one or two classes
+  includes/ai/          every file of the AI abilities: the access and abilities classes and
+                        dc-common-abilities.json (DCP-020), and the classes of the plugin's custom
+                        abilities, whatever the count
+  includes/<feature>/   a feature of 3 or more classes, e.g. includes/sync/, includes/api/,
+                        includes/cli/
   includes/shared/      shared pages, copied byte for byte from the catalogue, + their languages/:
                         AI assistant (every plugin, DCP-020), DC Licenses (licensed plugins, DCP-001)
   admin/                admin class(es) + admin/css + admin/js
@@ -92,6 +98,13 @@ xml-feed-for-skroutz-for-woocommerce/
 - File `<folder>/class-xml-feed-for-skroutz-for-woocommerce-<thing>.php` holds class `Dicha_Skroutz_Feed_<Thing>`
   (e.g. `includes/class-dc-shopflix-sc-loader.php` → `Dc_Shopflix_Sc_Loader`). No namespaces,
   `require_once` from `load_dependencies()`.
+- **(decided)** Folders: a feature with 3 or more classes gets its own folder under `includes/`
+  (or `admin/`), named after the feature (`includes/sync/`, `includes/api/`, `includes/cli/`), so
+  `includes/` stays readable as a plugin grows. The file names keep the slug
+  (`includes/sync/class-xml-feed-for-skroutz-for-woocommerce-order-sync.php`). Existing plugins keep their files where they are;
+  a feature moves only through a spec task that decides it, never as a side effect of a fix. The
+  one exception is `includes/ai/`: every class of abilities, common or custom, goes there in
+  existing plugins too (DCP-020).
 - Prefix: one per plugin, written in AGENTS.md, used for functions, options, hooks, meta, AJAX
   actions, CPTs and JS objects (Action Scheduler groups take the slug, see "Background work"). Every name you add carries it: no bare
   `installments_change`, `rma_request`, `open_pdf_preview`.
@@ -291,7 +304,7 @@ DCP-020; the settings change log they read is DCP-019. In short:
   in the shared page (canonical code in DCP-020). Nothing about AI goes on the plugin's own
   settings page.
 - **Five common abilities**, with the names, descriptions, input and output schemas and error codes
-  of `includes/dc-common-abilities.json` (byte for byte from DCP-020, loaded at registration, never
+  of `includes/ai/dc-common-abilities.json` (byte for byte from DCP-020, loaded at registration, never
   retyped): `xml-feed-for-skroutz-for-woocommerce/get-status` and `get-last-errors` always, `list-settings` and
   `list-setting-changes` when the plugin has settings, `update-setting` when an assistant may change
   at least one of them. Only what makes sense is registered, and the access field offers "Read and
@@ -303,11 +316,14 @@ DCP-020; the settings change log they read is DCP-019. In short:
 - An optional input of an ability accepts `""` as "not given" (the WordPress Abilities explorer
   sends it for blank fields): no `format`, `""` in an `enum`, and the description says what
   happens without it (DCP-020 → Rules for every ability).
+- Every value an ability returns has exactly the type of its `output_schema` (cast ids, counts
+  and codes to it): MCP clients reject a mismatch (DCP-020 → Rules for every ability).
 - Every ability keeps a `permission_callback` (DC plugins support WordPress before 7.2) and, on
   7.2+, also declares as `required_capabilities` the capabilities every call needs, whatever the
   input (DCP-020 → Rules for every ability).
 - **Custom abilities** for what is particular to the plugin (`xml-feed-for-skroutz-for-woocommerce/<verb>-<noun>`), never with
-  the name or the job of one of the five. Each spec lists its custom abilities, the new checks of
+  the name or the job of one of the five. Their classes live in `includes/ai/`
+  (`class-xml-feed-for-skroutz-for-woocommerce-<area>-abilities.php`), next to the common ones. Each spec lists its custom abilities, the new checks of
   `get-status` and the new entries of the settings registry.
 - Register on `wp_abilities_api_init` with `wp_register_ability()` inside the category `xml-feed-for-skroutz-for-woocommerce`,
   only when those functions exist: the plugin works the same without the Abilities API. Only the

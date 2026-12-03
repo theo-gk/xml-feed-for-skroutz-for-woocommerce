@@ -94,6 +94,9 @@ Code and its spec flow.
 - Every spec leaves a run report in `docs/runs/` (cost, time, review rounds, what slowed us
   down), so the flow itself can be improved from evidence (`/dc-dev-team:retro`).
 - Decisions taken in chat go into the spec or `docs/decisions.md`. Nothing stays only in chat.
+  Before a PR is ready, `docs/decisions.md` describes the repo as the PR leaves it: a DC pattern
+  the PR applied has its row `applied` with the PR, and a decision it changed is updated or
+  marked superseded.
 - `docs/decisions.md` → "DC patterns" records which DC patterns this repo has, and why it
   skips the ones it skips. `/dc-dev-team:repo-update` reads it; edit a row only with a reason.
 

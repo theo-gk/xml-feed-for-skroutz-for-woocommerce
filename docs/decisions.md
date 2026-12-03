@@ -438,7 +438,7 @@ decision below is Claude's, marked "(Claude)", and waits for Theo's review in th
 
 ## DC patterns
 
-Standards and tooling from dc-dev-team 1.2.0, 2026-12-03.
+Standards and tooling from dc-dev-team 1.3.1, 2026-12-04.
 Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 
 | ID | Status | Date | PR / branch | Reason |
@@ -462,5 +462,5 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 | DCP-017 | applied | 2026-11-30 | #1 | Greek link text now English; no `-el.po` in the repo (translations from wordpress.org), so the Greek is not moved; `.pot` updated by hand. |
 | DCP-018 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `CLAUDE.md` or `.junie/` in the repo before. |
 | DCP-019 | applied | 2026-11-30 | #5 | Change log option `dicha_skroutz_feed_change_log`, 20 watched options from the settings registry (spec 004). |
-| DCP-020 | applied | 2026-12-04 | #14 | Refreshed from 0.10.0 (spec 005) to 1.2.0 (spec 008); moved to includes/ai/ for 1.3.0 (spec 012): access class, abilities class (contract() reads includes/ai/), contract JSON byte for byte, includes/ai/index.php. Spec 010 (#12) added the custom ability get-generation-stats after "Rules for every ability". Spec 011 (#13) added list-setting-values; list_settings() stays as the template. Intended differences from the pattern: the five own *-abilities.php classes are in includes/ai/ too, their helpers in includes/ (Theo, 2026-12-04, "Spec 012"). Intended differences from the template: Agent_Status ($agent_status and its resets), no failed_jobs(), no license check. |
+| DCP-020 | applied | 2026-12-04 | #14 | Refreshed from 0.10.0 (spec 005) to 1.2.0 (spec 008); moved to includes/ai/ for 1.3.0 (spec 012): access class, abilities class (contract() reads includes/ai/), contract JSON byte for byte, includes/ai/index.php. Spec 010 (#12) added the custom ability get-generation-stats after "Rules for every ability". Spec 011 (#13) added list-setting-values; list_settings() stays as the template. Intended differences from the pattern: the five own *-abilities.php classes are in includes/ai/ too, their helpers in includes/ (Theo, 2026-12-04, "Spec 012"). Intended differences from the template: Agent_Status ($agent_status and its resets), no failed_jobs(), no license check. The 1.3.1 update of the pattern (custom abilities classes in includes/ai/ too) is in since #14: repo-update 1.3.1 found every class of abilities there and none outside it (2026-12-04). |
 | DCP-023 | applied | 2026-12-03 | chore/dc-repo-update-1.2.0 | `dev` created from `main` and made the default branch by Theo before this run (no open PRs to move). AGENTS.md has the Work/Release branch lines; the release-branch job is added to the repo's own `.github/workflows/release.yml` (DCP-006 stays skipped). |
