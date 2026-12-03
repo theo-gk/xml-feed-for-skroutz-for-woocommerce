@@ -1,7 +1,7 @@
 {
 	"contract": "dc-common-abilities",
 	"version": 1,
-	"note": "The five common abilities of DC plugins, as <slug>/<name>. Copied byte for byte to includes/dc-common-abilities.json of every plugin, which registers them from this file. requires says when a plugin registers one: nothing (always), settings (the plugin has settings of its own besides the license key and the AI access), changeable_settings (at least one setting an assistant may change). Change it only in dc-plugin-dev-kit, as a new version of pattern DCP-020.",
+	"note": "The five common abilities of DC plugins, as <slug>/<name>. Copied byte for byte to includes/ai/dc-common-abilities.json of every plugin, which registers them from this file. requires says when a plugin registers one: nothing (always), settings (the plugin has settings of its own besides the license key and the AI access), changeable_settings (at least one setting an assistant may change). Change it only in dc-plugin-dev-kit, as a new version of pattern DCP-020.",
 	"errors": {
 		"dc_agent_access_denied": "403: the access level of the plugin does not allow this ability. A person changes it in wp-admin, Digital Challenge > AI assistant.",
 		"dc_rate_limited": "429: too many calls by this user; wait and try again.",

@@ -445,77 +445,77 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-agent-access.php:390
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:390
 msgid "Changes by the AI assistant are allowed for 24 hours: \"Permanently\" needs the confirmation ticked."
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-agent-access.php:454
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:454
 msgid "Off"
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-agent-access.php:454
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:454
 msgid "No AI assistant can use the plugin."
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-agent-access.php:455
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:455
 msgid "Read only"
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-agent-access.php:455
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:455
 msgid "The assistant can read the status, the settings (never secret values), the last errors and the change log."
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-agent-access.php:456
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:456
 msgid "Read and change settings"
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-agent-access.php:456
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:456
 msgid "It can also change settings. Each change is shown to you first, needs your yes in the chat and is kept in the change log."
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-agent-access.php:473
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:473
 msgid "Changes allowed"
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-agent-access.php:475
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:475
 msgid "For 24 hours"
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-agent-access.php:476
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:476
 msgid "Permanently"
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-agent-access.php:482
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:482
 msgid "For \"Permanently\": I understand that the assistant can change settings until someone turns this off."
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-agent-access.php:490
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:490
 msgid "Saving the form again with \"For 24 hours\" starts the 24 hours again. Credentials, the license key and this setting can never be changed by the assistant."
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-agent-access.php:493
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:493
 msgid "The assistant can only read in this plugin. Credentials, the license key and this setting can never be changed by it."
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-agent-access.php:513
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:513
 msgid "Now: off."
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-agent-access.php:516
-#: includes/class-dc-skroutz-feed-agent-access.php:519
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:516
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:519
 msgid "Now: read only."
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-agent-access.php:519
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:519
 msgid "Now: read only. The 24 hours of changes are over."
 msgstr ""
 
-#: includes/class-dc-skroutz-feed-agent-access.php:522
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:522
 msgid "Now: the assistant can change settings permanently, until someone turns this off."
 msgstr ""
 
 #. translators: %s: date and time the changes end, in the site's time zone.
-#: includes/class-dc-skroutz-feed-agent-access.php:526
+#: includes/ai/class-dc-skroutz-feed-agent-access.php:526
 #, php-format
 msgid "Now: the assistant can change settings until %s."
 msgstr ""
