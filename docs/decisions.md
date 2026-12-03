@@ -36,7 +36,11 @@ each section.
   generated from `dev`. The branch's feed equals it, except for `<created_at>`.
 - **Local site, AI access level.** The Off acceptance check of spec 009 lowered
   `dicha_skroutz_feed_agent_access` from `read_changes` (permanent) to `off`. Only a person at wp-admin
-  can raise it, so Theo restores it on the AI assistant page.
+  can raise it, so Theo restores it on the AI assistant page. Restored by Theo to permanent, 2026-12-03.
+- **Follow-ups F-UP-009-01 to -03 (Theo, 2026-12-03): fixed in PR #11** (commits `8666775`,
+  `09e3690`). The full-scan estimate is now 600 to about 1,700 calls (about 1 to 6 hours). The
+  requires load after the rules abilities. The description and the support guide say that
+  `scanned.unmatched > 0` means the list of products left out of the feed is incomplete.
 - **Next (for the next session):** after PR #11 is merged, in a new session from the updated `dev`:
   spec 010 `get-generation-stats`, only once Theo has said yes to the write path. Without that yes,
   010 is dropped or limited to what `get-status` already reads, and the next spec is 011
