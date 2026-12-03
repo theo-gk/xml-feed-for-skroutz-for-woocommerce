@@ -498,8 +498,13 @@ Spec: `docs/specs/010-get-generation-stats.md`. Ability `get-generation-stats`: 
 
 | | |
 |---|---|
-| Είσοδος | `feed_type` (string, μόνο `a-z0-9_-`, έως 40 χαρακτήρες, προεπιλογή κενό = όλοι οι τύποι, π.χ. `skroutz`), `limit` (1 έως 10, προεπιλογή 10). Τίποτα υποχρεωτικό, τίποτα άλλο δεν δέχεται (`ability_invalid_input`). |
-| Έξοδος | `runs` (νεότερη πρώτη, έως `limit`), `recorded` (πόσες δημιουργίες είναι αποθηκευμένες, όλων των τύπων), `max_runs` (10), `feed_type` (το φίλτρο), `last_generation` (ISO 8601 UTC της τελευταίας επιτυχημένης εγγραφής αρχείου, `dicha_skroutz_feed_last_run`, null αν ποτέ). |
+| Είσοδος | `feed_type` (string, μόνο `a-z0-9_-`, έως 40 χαρακτήρες, προεπιλογή κενό = όλοι οι τύποι, π.χ. `skroutz`), `limit` (ακέραιος 1 έως 10, προεπιλογή 10: πόσες δημιουργίες επιστρέφονται το πολύ). Τίποτα υποχρεωτικό, τίποτα άλλο δεν δέχεται (`ability_invalid_input`). |
+| Έξοδος | `runs` (νεότερη πρώτη, έως `limit`), `recorded` (πόσες δημιουργίες είναι αποθηκευμένες, όλων των τύπων), `max_runs` (10), `feed_type` (το φίλτρο), `last_generation` (ISO 8601 UTC της τελευταίας επιτυχημένης εγγραφής αρχείου, `dicha_skroutz_feed_last_run`, null αν ποτέ), `averages` και `max` (παρακάτω). |
+
+**`averages` και `max`:** υπολογίζονται μόνο από τις δημιουργίες με `result` = `success` ανάμεσα σε αυτές που επιστρέφονται, δηλαδή μετά το `feed_type` και το `limit`. Αν καμία δεν πέτυχε, και τα δύο είναι null ολόκληρα (ένας έλεγχος: αν `averages` είναι null, δεν υπάρχουν επιτυχημένες δημιουργίες στο παράθυρο).
+- `averages`: `duration_seconds`, `memory_peak_mb`, `memory_growth_mb` (2 δεκαδικά), `memory_peak_percent` (1 δεκαδικό), `products_exported`, `products_skipped` (ακέραιοι), `runs_counted` (πόσες επιτυχημένες μπήκαν στον μέσο όρο). Κάθε πεδίο μετράει μόνο τις τιμές που δεν είναι null: το `memory_growth_mb` μπορεί να είναι null ως μέσος όρος αν όλες οι δημιουργίες το έχουν null.
+- `max`: `duration_seconds`, `memory_peak_mb`, `memory_peak_percent`, το μέγιστο κάθε πεδίου χωριστά (δεν είναι απαραίτητα από την ίδια δημιουργία). Null για πεδίο χωρίς τιμές.
+- Δεν είναι κείμενο περίληψης: είναι αριθμοί. Οι αποτυχημένες (`failed`, `lock_lost`) δεν μετράνε, άρα δες και τα `runs`.
 
 **Πεδία κάθε `runs[]`:** `feed_type`, `started_at` (ISO 8601 UTC), `duration_seconds`, `result`, `trigger`, `products_queried` (ids που επέστρεψε το query προϊόντων), `products_exported` (στοιχεία `<product>` που γράφτηκαν, ένα variable προϊόν μπορεί να δώσει πολλά), `products_skipped` (στοιχεία που έμειναν έξω λόγω σφάλματος), `memory_start_mb`, `memory_peak_before_mb`, `memory_peak_mb`, `memory_growth_mb`, `memory_limit_mb`, `memory_peak_percent`, `errors` (έως 3 μηνύματα των 200 χαρακτήρων).
 
@@ -520,7 +525,7 @@ Spec: `docs/specs/010-get-generation-stats.md`. Ability `get-generation-stats`: 
 **Όρια και συμπεριφορά:**
 
 - Δεν καταγράφονται: δημιουργία που κόπηκε πριν τελειώσει (fatal error, χρονικό όριο, exception: τις δείχνουν τα `get-status` και `get-last-errors`) και δημιουργία που αρνήθηκε το lock (`get-status` → `generation_running`). Ούτε προεπισκοπήσεις (`explain-product` κ.λπ.).
-- Η μνήμη κορυφής (`memory_peak_mb`) είναι της όλης διεργασίας PHP, άρα μπορεί να περιλαμβάνει δουλειά πριν από τη δημιουργία (π.χ. άλλα Action Scheduler actions). Όταν αυτή η δουλειά έφτασε στην κορυφή (`memory_peak_mb` όχι πάνω από `memory_peak_before_mb`), το `memory_growth_mb` είναι null: η αύξηση της δημιουργίας δεν είναι γνωστή. Μην το διαβάζεις ως 0.
+- Η μνήμη κορυφής (`memory_peak_mb`) είναι της όλης διεργασίας PHP, άρα μπορεί να περιλαμβάνει δουλειά πριν από τη δημιουργία (π.χ. άλλα Action Scheduler actions). Όταν αυτή η δουλειά έφτασε στην κορυφή (`memory_peak_mb` όχι πάνω από `memory_peak_before_mb`), το `memory_growth_mb` είναι null: η αύξηση της δημιουργίας δεν είναι γνωστή. Μην το διαβάζεις ως 0. Σε μικρούς καταλόγους (λίγα προϊόντα) είναι συχνά null: η μνήμη μετριέται σε κομμάτια των 2 MB και η δημιουργία χωράει στην κορυφή που έχει ήδη φτάσει το PHP στην εκκίνηση του WordPress και του WooCommerce, άρα η κορυφή δεν ανεβαίνει. Δεν είναι σφάλμα. Σε μεγάλο κατάλογο η δημιουργία ανεβάζει την κορυφή και η αύξηση φαίνεται.
 - `memory_peak_percent` είναι το `memory_peak_mb` προς το `memory_limit_mb` (null αν το όριο είναι 0). Κοντά στο 100: αύξηση του `memory_limit` (πάροχος).
 - Τα μηνύματα `errors` περιέχουν τη διαδρομή του φακέλου στον server: δεν τα επικολλάς σε δημόσιο χώρο.
 - Δύο διαφορετικοί τύποι feed που τελειώνουν την ίδια στιγμή μπορεί να χάσουν μία εγγραφή (δεν χάνεται ποτέ το feed).
