@@ -296,6 +296,7 @@ class Dicha_Skroutz_Feed_Abilities {
 		return $args;
 	}
 
+
 	/**
 	 * Permission of the common abilities: the capability of the plugin's settings (its settings
 	 * class; manage_options without one).

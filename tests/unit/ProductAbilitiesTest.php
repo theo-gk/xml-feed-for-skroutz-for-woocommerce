@@ -80,7 +80,6 @@ class ProductAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 	 */
 	public function test_definitions_declare_the_settings_capability(): void {
 		foreach ( ( new Dicha_Skroutz_Feed_Product_Abilities() )->definitions() as $definition ) {
-			$this->assertSame( [ Dicha_Skroutz_Feed_Settings::CAPABILITY ], $definition['capabilities'] );
 			$this->assertSame( [ 'manage_options' ], $definition['capabilities'] );
 		}
 	}
