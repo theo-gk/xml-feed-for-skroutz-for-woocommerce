@@ -1,6 +1,6 @@
 # Spec 008: Refresh pattern DCP-020 (AI access and the common abilities) to dc-dev-team 1.2.0
 
-Status: draft · Size: M · Depends on: 007 (merged); `chore/dc-repo-update-1.2.0` merged into `dev`
+Status: approved (Theo, 2026-12-03) · Size: M · Depends on: 007 (merged); `chore/dc-repo-update-1.2.0` merged into `dev`
 (open question 1) · Branch: feature/008-dcp-020-refresh
 
 ## Goal
@@ -262,6 +262,10 @@ keep it, and restore any setting changed.
 3. **Previews open during the update fail once (Compatibility).** Recommended: accept it, with no
    shim. It lasts at most 10 minutes, nothing is changed by mistake, and the assistant is told to ask
    for a new preview.
+
+Answers (Theo, 2026-12-03): 1 yes, PR #9 merged into `dev` first and this branch rebased on it;
+2 yes; 3 accepted, no shim. Browser QA: not run (Theo's choice); the browser check steps go to
+the manual QA list.
 
 ## Follow-ups
 Review findings that did not block (major, medium, minor, low) and what QA found. The supervisor

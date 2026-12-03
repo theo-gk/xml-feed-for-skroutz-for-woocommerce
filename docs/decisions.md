@@ -255,6 +255,10 @@ decision below is Claude's, marked "(Claude)", and waits for Theo's review in th
 - **PHPStan** also scans `woocommerce-packages-stubs.php` (Action Scheduler functions), which the
   dc-dev-team template does not list. Without it every `as_*()` call is a false "function not found".
 
+## Spec 008 kickoff (Theo, 2026-12-03)
+
+- One spec, no parallel question. Browser QA: no (Theo checks the site himself).
+
 ## DC patterns
 
 Standards and tooling from dc-dev-team 0.10.0, 2026-11-30.
