@@ -35,6 +35,25 @@ each section.
 - **Kickoff.** One spec, so the parallel question was skipped. No browser QA: the ability has no screen.
 - **Review round 1 (2026-12-03):** code, security and performance (code) PASS on `ac6fdee`; follow-ups
   F-UP-010-01 to -03 wait for Theo in the spec.
+- **Addendum after review (Theo, 2026-12-03), same PR #12, task 4:** the ability returns `averages` and
+  `max`, numbers computed only from the `success` runs among the runs returned (after `feed_type` and
+  `limit`): averages of duration, peak MB, peak percent, growth MB (non-null values only), products
+  exported and skipped, with `runs_counted`; maxima of duration, peak MB and peak percent. With no
+  success run both are null as a whole (architect's choice over an object of nulls: one check for the
+  agent). Rounding as the per-run fields, counts as ints. This is not the prose "summary" field refused
+  in spec 007: these are numbers.
+- **Follow-ups F-UP-010-01 and -02 (Theo): fixed in task 4** (`limit` description and `MAX_RUNS`, with
+  one more `require_once` in the four existing ability tests; test docblocks `Kind: data.` /
+  `Kind: logic.`). **F-UP-010-03 (Theo): kept** the hint in `docs/support-agent.md` to ask the host for a
+  higher `memory_limit` when `memory_peak_percent` is above about 80. The three IDs are removed and
+  never reused.
+- **Why `memory_growth_mb` is mostly null on the local site (no code change).** The local catalogue has
+  6 products: the generation fits inside the memory peak PHP already reached while booting WordPress
+  and WooCommerce. Memory is measured with `real_usage = true`, in 2 MB chunks, so the peak does not
+  rise and `memory_peak` equals `memory_peak_before`: null by design of performance finding a. On a
+  real catalogue the generation raises the peak and the growth shows; the local `server_cron` run
+  shows 2.0. `memory_reset_peak_usage()` (PHP 8.2+) is not used: it would change the peak the log
+  writes, and the minimum PHP is 7.4.
 - **Next (for the next session):** after PR #12 is merged, in a new session from the updated `dev`:
   spec 011 `list-setting-values`.
 

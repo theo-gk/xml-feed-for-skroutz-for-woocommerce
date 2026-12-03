@@ -134,6 +134,32 @@ Ability
     `docs/user-guide.md` (one short Greek paragraph). No `== Filters ==` section in `README.txt`
     (answer 4); Theo adds the action to the ClickUp developer page.
 
+Addendum after review (Theo, 2026-12-03)
+14. `report()` also returns `averages` and `max`, computed by the new public static pure
+    `Dicha_Skroutz_Feed_Generation_Stats::aggregate( array $rows ): array` from the `success` rows among
+    the runs `report()` returns (after `feed_type` and `limit`), using the rounded values of those rows:
+    - `averages`: `duration_seconds` (2 decimals), `memory_peak_mb` (2 decimals), `memory_peak_percent`
+      (1 decimal) and `memory_growth_mb` (2 decimals), each the mean of its non-null values, null when
+      every value is null; `products_exported` and `products_skipped` the mean rounded to a whole number
+      (int, as the per-run counts); `runs_counted` the number of success rows averaged.
+    - `max`: `duration_seconds`, `memory_peak_mb`, `memory_peak_percent`, each the largest non-null value
+      of its own field (they may come from different runs), null when every value is null.
+    - No success row: `averages` and `max` are both null (the whole object, not an object of nulls: one
+      check tells the agent there is nothing to compare).
+
+    These are numbers, not the prose "summary" field Theo refused in spec 007.
+15. The ability's output schema gains `averages` and `max` (`type` `[ "object", "null" ]` with the
+    fields above), and its description gains, at the end, exactly: " averages and max are computed only
+    from the success runs among the runs returned (after feed_type and limit); both are null when none
+    of them succeeded."
+16. F-UP-010-01: the `limit` input gets `'description' => 'Most runs returned, 1 to 10.'` and
+    `Dicha_Skroutz_Feed_Generation_Stats::MAX_RUNS` for `maximum` and `default`.
+    F-UP-010-02: every test docblock of `GenerationStatsTest` and `GenerationFinishedTest` starts with
+    `Kind: data.` (testing.md), `test_trigger_order` with `Kind: logic.`.
+17. Docs (docs-writer, same PR): `docs/support-agent.md` and `docs/developer.md` describe `averages` and
+    `max` and the null case. The "`memory_peak_percent` above about 80 → ask the host for a higher
+    `memory_limit`" hint of `docs/support-agent.md` stays (Theo, F-UP-010-03).
+
 ## Interfaces
 - `admin/class-dc-skroutz-feed-creator.php` → private `generation_finished( string $result ): void`;
   properties `$start_memory`, `$peak_memory_before`, `$products_queried`. No public change.
@@ -174,7 +200,10 @@ Ability
       "products_queried": 2140, "products_exported": 2610, "products_skipped": 12,
       "memory_start_mb": 96, "memory_peak_before_mb": 98, "memory_peak_mb": 182.5, "memory_growth_mb": 86.5,
       "memory_limit_mb": 512, "memory_peak_percent": 35.6, "errors": [] } ],
-    "recorded": 7, "max_runs": 10, "feed_type": "", "last_generation": "2026-12-03T01:01:28+00:00" }
+    "recorded": 7, "max_runs": 10, "feed_type": "", "last_generation": "2026-12-03T01:01:28+00:00",
+    "averages": { "duration_seconds": 84.31, "memory_peak_mb": 182.5, "memory_peak_percent": 35.6,
+      "memory_growth_mb": 86.5, "products_exported": 2610, "products_skipped": 12, "runs_counted": 1 },
+    "max": { "duration_seconds": 84.31, "memory_peak_mb": 182.5, "memory_peak_percent": 35.6 } }
   ```
   - `runs` newest first, at most `limit`, `[]` when nothing is recorded yet (runs before this version
     are not); fields as the stored row, with `duration_seconds` = `duration`, MB fields as numbers with
@@ -183,6 +212,10 @@ Ability
     limit is 0.
   - `recorded` stored runs of every type; `max_runs` 10; `feed_type` the filter (`''` all);
     `last_generation` the last successful file write (`dicha_skroutz_feed_last_run`), null if never.
+  - `averages` and `max` (requirement 14): seconds, MB and percent as the per-run fields, counts as ints;
+    `runs_counted` the success runs among `runs`; both null when `runs` has no success run.
+- `Dicha_Skroutz_Feed_Generation_Stats::aggregate( array $rows ): array` (public static, pure):
+  `{ averages: array|null, max: array|null }` from report rows (requirement 14).
 - `includes/class-dc-skroutz-feed-generation-stats-abilities.php` → `Dicha_Skroutz_Feed_Generation_Stats_Abilities`:
   `__construct( ?Dicha_Skroutz_Feed_Generation_Stats $stats = null )`, `definitions(): array`,
   `stats( array $input ): array`.
@@ -196,6 +229,7 @@ Ability
 | 1 | data: `record()` stores the normalised row first, keeps 10, autoload false; non-array, unknown `result` → nothing written; negatives → 0, `feed_type` sanitised/`skroutz`, 4 errors → 3 cut to 200, unknown `trigger` → `other`, unknown keys dropped; `runs()` reads a non-array option as `[]`, drops bad rows; `report()` MB, ISO, growth ≥ 0, growth null when `memory_peak` equals `memory_peak_before`, percent null at limit 0, `feed_type` filter, `limit` clamp, `last_generation` null when not numeric; `trigger_from()` order (scheduled + WP-CLI → `action_scheduler`) | `GenerationStatsTest` |
 | 2 | data: `generation_finished()` fires the action once with the 13 keys (incl. `memory_peak_before`) and the values set on the creator (`success`, `failed` with errors, `lock_lost`) | `GenerationFinishedTest`; `CreatorPreviewTest`, `FeedGenerationLockTest`, `CreateFeedManualModeTest` (existing, unchanged, green) |
 | 3 | security: `can_read()` false without `manage_options`; not registered at `off`; registered at `read` with `readonly` true and `capabilities` `[ 'manage_options' ]`. logic: `stats()` passes `''`/10 for missing or `''` input | `GenerationStatsAbilitiesTest`; `ProductAbilitiesTest`, `RulesAbilitiesTest`, `MissingDataAbilitiesTest`, `AgentSettingChangesTest` (existing: only a `require_once` of the new file added) |
+| 4 | logic: `aggregate()` uses only `success` rows of the given rows; means and rounding (2/2/1/2 decimals, counts as ints); null values skipped, a field with only nulls is null; `max` per field; no success row → `averages` and `max` null; `report()` aggregates after `feed_type` and `limit`. Docblocks `Kind: data.` / `Kind: logic.` (F-UP-010-02). logic: the `limit` schema uses `MAX_RUNS` and the output schema has `averages` and `max` | `GenerationStatsTest`, `GenerationFinishedTest` (docblocks only), `GenerationStatsAbilitiesTest`; `ProductAbilitiesTest`, `RulesAbilitiesTest`, `MissingDataAbilitiesTest`, `AgentSettingChangesTest` (one more `require_once`, of `class-dc-skroutz-feed-generation-stats.php`) |
 
 test-engineer: no. The work records and reports numbers; it changes no price, stock, order or anything
 sent to Skroutz. The creator's safety is checked by the added-lines diff and the feed baseline. The
@@ -223,6 +257,10 @@ the new option may stay.
 - [ ] Calling `explain-product`, `preview-product-entry` and `find-products-missing-data` adds no row.
 - [ ] At Off `get-generation-stats` is not registered; at Read only it returns the runs above, newest
       first; `limit` 1 returns one; `feed_type` `bestprice` returns `runs` `[]` and the same `recorded`.
+- [ ] After task 4, at Read only: `averages.runs_counted` equals the number of `success` rows in `runs`,
+      `averages.duration_seconds` their mean `duration_seconds` (2 decimals), `max.memory_peak_mb` their
+      largest `memory_peak_mb`; with `limit` 1 the two objects repeat that run's values when it is a
+      success; `feed_type` `bestprice` returns `averages` and `max` null.
 - [ ] The test classes of the table, `composer lint:security` on the changed files, `composer analyse`
       and `composer test` are green.
 
@@ -242,7 +280,16 @@ the new option may stay.
    `AgentSettingChangesTest.php` (they build `custom_definitions()`, which now needs the new class).
    Tests: `GenerationStatsAbilitiesTest` and those four.
 
-Requirement 13 (docs) is the docs-writer's, in the same PR.
+4. Averages, max and review follow-ups (requirements 14 to 16; F-UP-010-01, F-UP-010-02). Files:
+   `includes/class-dc-skroutz-feed-generation-stats.php`,
+   `includes/class-dc-skroutz-feed-generation-stats-abilities.php`, `tests/unit/GenerationStatsTest.php`,
+   `tests/unit/GenerationFinishedTest.php` (docblocks only), `tests/unit/GenerationStatsAbilitiesTest.php`,
+   and one more `require_once` (the stats class, for `MAX_RUNS`) in each of
+   `tests/unit/ProductAbilitiesTest.php`, `RulesAbilitiesTest.php`, `MissingDataAbilitiesTest.php`,
+   `AgentSettingChangesTest.php`. Tests: `GenerationStatsTest`, `GenerationFinishedTest`,
+   `GenerationStatsAbilitiesTest` and those four.
+
+Requirements 13 and 17 (docs) are the docs-writer's, in the same PR.
 
 ## WooCommerce compatibility
 - HPOS: not affected (no order data). Block checkout: not affected.
@@ -258,7 +305,8 @@ generation per run (accepted deviation, Spec 005).
   Listeners run inside the generation (lock held, its time limit): ours does two option queries;
   `docs/developer.md` tells other listeners to defer slow or external work to Action Scheduler.
 - Ability: at most two option reads (`dicha_skroutz_feed_generation_stats`, `dicha_skroutz_feed_last_run`),
-  10 rows formatted, output under 5 KB. No product query.
+  10 rows formatted, plus `aggregate()` over the same at most 10 rows (one pass), output under 5 KB.
+  No product query.
 - Storefront and other admin requests: two more class files and one `add_action`; no query, no option
   read (the option is not autoloaded and is read only by the listener and the ability).
 - Growth: one row, capped at 10 runs, removed on uninstall.
@@ -321,8 +369,5 @@ PASS) are accepted and written into the spec: a) `memory_peak_before` and a null
 
 ## Follow-ups
 Next: [F-UP-010-04]
-- [F-UP-010-01] (code-reviewer, minor) `includes/class-dc-skroutz-feed-generation-stats-abilities.php:59-64`: the `limit` input has no description and uses a literal `10` for `maximum`/`default` instead of `Dicha_Skroutz_Feed_Generation_Stats::MAX_RUNS` (sibling abilities describe every input). Fix: add `'description' => 'Most runs returned, 1 to 10.'` and the constant, with one more `require_once` in the four existing ability tests.
-- [F-UP-010-02] (code-reviewer, minor) `tests/unit/GenerationStatsTest.php` and `GenerationFinishedTest.php` start docblocks with `data:` instead of `Kind: data.` (testing.md:22); `test_trigger_order` is pure logic but labelled `data:`.
-- [F-UP-010-03] (docs-writer note) `docs/support-agent.md` says to ask the host for a higher `memory_limit` when `memory_peak_percent` is above about 80. The spec gives no threshold; keep, change or drop.
 
 Next spec: 011 `list-setting-values`, after this one is merged.
