@@ -49,8 +49,8 @@ Code and its spec flow.
   (`includes/shared/class-dc-ai-assistant.php`, filter `dc_register_ai_assistant`, copied from
   the catalogue and never edited here); every settings change is in `dicha_skroutz_feed_change_log`
   (DCP-019).
-- Source strings in English (one Greek source string left, DCP-017 pending), translations in
-  `languages/`; the repo has only the `.pot` today
+- Source strings in English (DCP-017 applied in #1, docs/decisions.md); the repo has only
+  `languages/xml-feed-for-skroutz-for-woocommerce.pot`: the Greek comes from translate.wordpress.org
 - Minimum versions: PHP 7.4, WordPress 6.0, WooCommerce 6.5.0 (the DC minimums, DCP-011)
 - Work branch: `dev` (the GitHub default branch): every branch starts from it and every PR goes to
   it. Humans merge, except small fixes that pass the dc-dev-team merge gate.

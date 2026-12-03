@@ -412,7 +412,8 @@ class Dicha_Skroutz_Feed_Agent_Access {
 
 
 	/**
-	 * Writes a refused change to the WooCommerce logs, whatever the log level setting says.
+	 * Writes a refused change to the WooCommerce logs, whatever the log level setting says, or to
+	 * the PHP error log on a site without WooCommerce, so there is always a trace.
 	 *
 	 * @param string $message What was refused.
 	 * @param string $from    Stored value.
@@ -429,7 +430,10 @@ class Dicha_Skroutz_Feed_Agent_Access {
 					'to'      => $to,
 				]
 			);
+			return;
 		}
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- the only log without WooCommerce.
+		error_log( sprintf( '[xml-feed-for-skroutz-for-woocommerce] %s User %d, from %s to %s.', $message, get_current_user_id(), $from, $to ) );
 	}
 
 

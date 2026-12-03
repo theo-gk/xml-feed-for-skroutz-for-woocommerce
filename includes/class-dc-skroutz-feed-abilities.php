@@ -149,6 +149,7 @@ class Dicha_Skroutz_Feed_Abilities {
 				'input_schema'  => $contract[ $name ]['input_schema'],
 				'output_schema' => $contract[ $name ]['output_schema'],
 				'permission'    => [ $this, 'can_manage' ],
+				'capabilities'  => [ self::capability() ],
 			];
 		}
 
@@ -238,9 +239,11 @@ class Dicha_Skroutz_Feed_Abilities {
 	 * The plugin's own abilities, in the same shape: name => level (read or read_changes),
 	 * readonly, label, description, input_schema, output_schema, execute (callable( array $input ),
 	 * or callable( array $input, bool $apply ) for a write, returning [ 'preview' => ... ] or
-	 * [ 'result' => ... ]), permission (the capability check of the matching screen), and for a
-	 * write state (callable( array $input ) giving what the preview token is bound to) and
-	 * destructive.
+	 * [ 'result' => ... ]), permission (the capability check of the matching screen), capabilities
+	 * (the capabilities every call needs, whatever the input; declared to WordPress 7.2+ as
+	 * required_capabilities, while permission keeps checking them on older versions and adds the
+	 * checks that depend on the input), and for a write state (callable( array $input ) giving what
+	 * the preview token is bound to) and destructive.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
@@ -258,7 +261,7 @@ class Dicha_Skroutz_Feed_Abilities {
 	 * @return array<string, mixed>
 	 */
 	private function args( string $name, array $definition ): array {
-		return [
+		$args = [
 			'label'               => $definition['label'],
 			'description'         => $definition['description'],
 			'category'            => self::CATEGORY,
@@ -281,6 +284,16 @@ class Dicha_Skroutz_Feed_Abilities {
 				],
 			],
 		];
+
+		// WordPress 7.2+ checks the declared capabilities before permission_callback and lets a
+		// client list only the abilities the user may run (has_required_capabilities). Older
+		// versions do not know the argument, so it is passed only where it exists; permission_callback
+		// stays for them.
+		if ( ! empty( $definition['capabilities'] ) && method_exists( 'WP_Ability', 'get_required_capabilities' ) ) {
+			$args['required_capabilities'] = array_values( $definition['capabilities'] );
+		}
+
+		return $args;
 	}
 
 
@@ -291,7 +304,17 @@ class Dicha_Skroutz_Feed_Abilities {
 	 * @return bool
 	 */
 	public function can_manage(): bool {
-		return current_user_can( class_exists( 'Dicha_Skroutz_Feed_Settings' ) ? Dicha_Skroutz_Feed_Settings::CAPABILITY : 'manage_options' );
+		return current_user_can( self::capability() );
+	}
+
+
+	/**
+	 * The capability of the plugin's settings: its settings class, manage_options without one.
+	 *
+	 * @return string
+	 */
+	private static function capability(): string {
+		return class_exists( 'Dicha_Skroutz_Feed_Settings' ) ? Dicha_Skroutz_Feed_Settings::CAPABILITY : 'manage_options';
 	}
 
 
@@ -437,7 +460,31 @@ class Dicha_Skroutz_Feed_Abilities {
 	 * @return string
 	 */
 	private static function binding( string $ability, array $input, $state ): string {
-		return hash_hmac( 'sha256', get_current_user_id() . '|' . $ability . '|' . wp_json_encode( $input ) . '|' . wp_json_encode( $state ), wp_salt( 'auth' ) );
+		return hash_hmac( 'sha256', get_current_user_id() . '|' . $ability . '|' . wp_json_encode( self::sorted( $input ) ) . '|' . wp_json_encode( $state ), wp_salt( 'auth' ) );
+	}
+
+
+	/**
+	 * The same value with the keys of every object in a fixed order, so that an assistant that
+	 * sends the same input with its keys in another order gets the same binding. Lists keep their
+	 * order: there it is part of the value.
+	 *
+	 * @param mixed $value Input or part of it.
+	 *
+	 * @return mixed
+	 */
+	private static function sorted( $value ) {
+		if ( ! is_array( $value ) ) {
+			return $value;
+		}
+		$is_list = [] === $value || array_keys( $value ) === range( 0, count( $value ) - 1 );
+		foreach ( $value as $key => $item ) {
+			$value[ $key ] = self::sorted( $item );
+		}
+		if ( ! $is_list ) {
+			ksort( $value, SORT_STRING );
+		}
+		return $value;
 	}
 
 

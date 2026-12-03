@@ -70,6 +70,15 @@ class RulesAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * Kind: security. the ability declares the settings capability to WordPress 7.2+.
+	 */
+	public function test_definition_declares_the_settings_capability(): void {
+		$definition = ( new Dicha_Skroutz_Feed_Rules_Abilities() )->definitions()['get-skroutz-feed-rules'];
+
+		$this->assertSame( [ 'manage_options' ], $definition['capabilities'] );
+	}
+
+	/**
 	 * Kind: security. at level off the ability is not registered.
 	 */
 	public function test_not_registered_at_level_off(): void {

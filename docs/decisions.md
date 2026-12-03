@@ -109,6 +109,9 @@ level Read only, with permission `manage_options`, and none starts a generation.
   no public `failed_jobs()` (the template's reads the `{{SLUG}}` group, which this plugin does not
   use; the jobs area is `Dicha_Skroutz_Feed_Agent_Status::failed_jobs()`) and no license check in
   `checks()` (no license). Both are intended: `/dc-dev-team:repo-update` must not report them as drift.
+- **Abilities class, `$agent_status` (spec 008).** The `$agent_status` property of `Dicha_Skroutz_Feed_Abilities`
+  and its two resets (the `Agent_Status` helper kept between calls) are an intended difference from the
+  template, like `failed_jobs()` and the license check above: `/dc-dev-team:repo-update` must not report them as drift.
 - **Next (for the next session):** after PR #6 is merged, in a new session from the updated `main`:
   the spec "why is product X not in the feed" (read ability, VERY IMPORTANT, spec 005 Follow-ups).
   (The review follow-ups of 005 were all fixed in PR #6 at Theo's request.)
@@ -255,6 +258,10 @@ decision below is Claude's, marked "(Claude)", and waits for Theo's review in th
 - **PHPStan** also scans `woocommerce-packages-stubs.php` (Action Scheduler functions), which the
   dc-dev-team template does not list. Without it every `as_*()` call is a false "function not found".
 
+## Spec 008 kickoff (Theo, 2026-12-03)
+
+- One spec, no parallel question. Browser QA: no (Theo checks the site himself).
+
 ## DC patterns
 
 Standards and tooling from dc-dev-team 1.2.0, 2026-12-03.
@@ -281,5 +288,5 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 | DCP-017 | applied | 2026-11-30 | #1 | Greek link text now English; no `-el.po` in the repo (translations from wordpress.org), so the Greek is not moved; `.pot` updated by hand. |
 | DCP-018 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `CLAUDE.md` or `.junie/` in the repo before. |
 | DCP-019 | applied | 2026-11-30 | #5 | Change log option `dicha_skroutz_feed_change_log`, 20 watched options from the settings registry (spec 004). |
-| DCP-020 | pending | 2026-12-03 | | Applied by spec 005 (#6) with dc-dev-team 0.10.0. Old copy against 1.2.0: `includes/dc-common-abilities.json` differs (schema nodes without `type`; `since`/`via` fixed by hand in 37388ac), the abilities class has no `sorted()` (`includes/class-dc-skroutz-feed-abilities.php:440`) and no `required_capabilities` in `args()`, the custom definitions (product, rules abilities) have no `capabilities`, the access class `warn()` has no `error_log()`. Refresh agreed by Theo: spec 008. |
+| DCP-020 | applied | 2026-12-03 | feature/008-dcp-020-refresh (PR #10) | Refreshed from 0.10.0 (spec 005) to 1.2.0 (spec 008): contract JSON byte for byte, access class warn() with error_log(), abilities class sorted()/capability()/capabilities/required_capabilities, capabilities on the 3 custom definitions. Intended differences from the template: Agent_Status ($agent_status and its resets), no failed_jobs(), no license check. |
 | DCP-023 | applied | 2026-12-03 | chore/dc-repo-update-1.2.0 | `dev` created from `main` and made the default branch by Theo before this run (no open PRs to move). AGENTS.md has the Work/Release branch lines; the release-branch job is added to the repo's own `.github/workflows/release.yml` (DCP-006 stays skipped). |

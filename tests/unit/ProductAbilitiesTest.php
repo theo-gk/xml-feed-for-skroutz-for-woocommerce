@@ -76,6 +76,15 @@ class ProductAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * security: both abilities declare the settings capability to WordPress 7.2+.
+	 */
+	public function test_definitions_declare_the_settings_capability(): void {
+		foreach ( ( new Dicha_Skroutz_Feed_Product_Abilities() )->definitions() as $definition ) {
+			$this->assertSame( [ 'manage_options' ], $definition['capabilities'] );
+		}
+	}
+
+	/**
 	 * security: at level off neither ability is registered.
 	 */
 	public function test_nothing_is_registered_at_level_off(): void {

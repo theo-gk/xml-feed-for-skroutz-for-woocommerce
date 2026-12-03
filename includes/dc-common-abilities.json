@@ -5,7 +5,7 @@
 	"errors": {
 		"dc_agent_access_denied": "403: the access level of the plugin does not allow this ability. A person changes it in wp-admin, Digital Challenge > AI assistant.",
 		"dc_rate_limited": "429: too many calls by this user; wait and try again.",
-		"dc_invalid_input": "400: the input does not match the schema or names an unknown setting.",
+		"dc_invalid_input": "400: the plugin refused the input: an unknown setting or area, or a time it cannot read. Input that does not match the schema is refused by WordPress itself before the ability runs (ability_invalid_input).",
 		"dc_not_changeable": "403: this setting can never be changed by an assistant (secret, license, credentials, the access level itself).",
 		"dc_preview_invalid": "409: the preview_token is used, expired, of another user or input, or the setting changed since the preview: ask for a new preview.",
 		"dc_value_rejected": "422: the plugin's sanitizer refused the value; the message says why."
@@ -92,14 +92,14 @@
 			"requires": "nothing",
 			"level": "read",
 			"readonly": true,
-      "description": "Use this to find out why something did not work: the problems the plugin knows about, newest first, by area. checked lists the areas that were looked at: no error in an area that was not checked proves nothing. Without since it looks at the last 30 days. It returns no secrets and no customer data.",
+			"description": "Use this to find out why something did not work: the problems the plugin knows about, newest first, by area. checked lists the areas that were looked at: no error in an area that was not checked proves nothing. Without since it looks at the last 30 days. It returns no secrets and no customer data.",
 			"input_schema": {
 				"type": "object",
 				"additionalProperties": false,
 				"default": {},
 				"properties": {
-          "area": { "type": "string", "description": "Optional: only this area (one of checked). Empty or left out: every area." },
-          "since": { "type": "string", "description": "Optional: only errors at or after this time, ISO 8601 (e.g. 2026-11-01T00:00:00Z). Empty or left out: the last 30 days." },
+					"area": { "type": "string", "description": "Optional: only this area (one of checked). Empty or left out: every area." },
+					"since": { "type": "string", "description": "Optional: only errors at or after this time, ISO 8601 (e.g. 2026-11-01T00:00:00Z). Empty or left out: the last 30 days." },
 					"limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 }
 				}
 			},
@@ -145,7 +145,7 @@
 				"additionalProperties": false,
 				"default": {},
 				"properties": {
-          "setting": { "type": "string", "description": "Optional: only this setting id. Empty or left out: every setting." }
+					"setting": { "type": "string", "description": "Optional: only this setting id. Empty or left out: every setting." }
 				}
 			},
 			"output_schema": {
@@ -162,7 +162,7 @@
 								"label": { "type": "string" },
 								"description": { "type": "string" },
 								"type": { "type": "string", "enum": [ "boolean", "integer", "number", "string", "enum", "list", "object" ] },
-								"value": { "description": "The current value; null for a secret." },
+								"value": { "type": [ "string", "integer", "number", "boolean", "array", "object", "null" ], "description": "The current value; null for a secret." },
 								"choices": {
 									"type": "array",
 									"items": {
@@ -194,9 +194,9 @@
 				"required": [ "setting", "value", "reason" ],
 				"properties": {
 					"setting": { "type": "string", "description": "The setting id from list-settings." },
-					"value": { "description": "The new value, of the type list-settings gives." },
+					"value": { "type": [ "string", "integer", "number", "boolean", "array", "object", "null" ], "description": "The new value, of the type list-settings gives." },
 					"reason": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Why, in the person's words; kept in the change log." },
-          "preview_token": { "type": "string", "description": "Leave out (or empty) to get a preview. To apply, send exactly the same input again with the preview_token of that preview, only after the person explicitly said yes to it." }
+					"preview_token": { "type": "string", "description": "Leave out (or empty) to get a preview. To apply, send exactly the same input again with the preview_token of that preview, only after the person explicitly said yes to it." }
 				}
 			},
 			"output_schema": {
@@ -209,8 +209,8 @@
 						"properties": {
 							"setting": { "type": "string" },
 							"label": { "type": "string" },
-							"before": { "description": "The current value." },
-							"after": { "description": "The value after the plugin's checks." },
+							"before": { "type": [ "string", "integer", "number", "boolean", "array", "object", "null" ], "description": "The current value." },
+							"after": { "type": [ "string", "integer", "number", "boolean", "array", "object", "null" ], "description": "The value after the plugin's checks." },
 							"effect": { "type": "string", "description": "What changes for the shop, in one sentence." }
 						}
 					},
@@ -236,8 +236,8 @@
 				"additionalProperties": false,
 				"default": {},
 				"properties": {
-          "setting": { "type": "string", "description": "Optional: only changes of this setting id. Empty or left out: every setting." },
-          "via": { "type": "string", "enum": [ "", "admin", "ability", "cli", "rest", "ajax", "cron", "code" ], "description": "Optional: only changes from this source. Empty or left out: every source." },
+					"setting": { "type": "string", "description": "Optional: only changes of this setting id. Empty or left out: every setting." },
+					"via": { "type": "string", "enum": [ "", "admin", "ability", "cli", "rest", "ajax", "cron", "code" ], "description": "Optional: only changes from this source. Empty or left out: every source." },
 					"limit": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 }
 				}
 			},
@@ -264,8 +264,8 @@
 										"required": [ "setting" ],
 										"properties": {
 											"setting": { "type": "string" },
-											"before": { "description": "The value before." },
-											"after": { "description": "The value after." },
+											"before": { "type": [ "string", "integer", "number", "boolean", "array", "object", "null" ], "description": "The value before." },
+											"after": { "type": [ "string", "integer", "number", "boolean", "array", "object", "null" ], "description": "The value after." },
 											"hidden": { "type": "string", "enum": [ "secret", "unregistered", "too_large" ], "description": "Set instead of before and after when the values are not kept." }
 										}
 									}
