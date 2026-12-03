@@ -92,7 +92,7 @@ class Dicha_Skroutz_Feed_Missing_Data_Abilities {
 												'code'      => [ 'type' => 'string' ],
 												'section'   => [ 'type' => 'string' ],
 												'rule'      => [ 'type' => [ 'string', 'null' ] ],
-												'feed_code' => [ 'type' => [ 'integer', 'null' ] ],
+												'feed_code' => [ 'type' => [ 'string', 'null' ] ],
 												'in_feed'   => [ 'type' => 'boolean' ],
 												'count'     => [ 'type' => 'integer' ],
 												'ids'       => [

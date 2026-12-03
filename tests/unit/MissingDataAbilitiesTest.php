@@ -73,6 +73,19 @@ class MissingDataAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * Kind: regression. feed_code is a string (or null) in the output schema, as scan() returns it.
+	 */
+	public function test_output_schema_feed_code_is_a_string(): void {
+		$definition = ( new Dicha_Skroutz_Feed_Missing_Data_Abilities() )->definitions()['find-products-missing-data'];
+		$json       = (string) wp_json_encode( $definition );
+		$schema     = $definition['output_schema'] ?? null;
+
+		$this->assertIsArray( $schema, $json );
+		$type = $schema['properties']['products']['items']['properties']['problems']['items']['properties']['feed_code']['type'];
+		$this->assertSame( [ 'string', 'null' ], $type );
+	}
+
+	/**
 	 * Kind: security. at level off the ability is not registered.
 	 */
 	public function test_not_registered_at_level_off(): void {
