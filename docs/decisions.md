@@ -3,6 +3,25 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Spec 010, get-generation-stats (Theo, 2026-12-03)
+
+- **Write path: yes (Theo, 2026-12-03).** This is the open decision of "Specs 006 to 009" below
+  (bullet "009 needs Theo's decision...", numbered 009 there, spec 010 now). At the end of
+  `run_generation()` the creator fires a new public action `dicha_skroutz_feed/generation/finished`
+  with the run's numbers (start, duration, peak memory, memory limit, products exported, products
+  skipped, result, trigger). A small listener class keeps the last 10 runs in the non-autoloaded
+  option `dicha_skroutz_feed_generation_stats`, which `uninstall.php` already removes
+  (`dicha_skroutz_feed_%`). The read ability `get-generation-stats` reports them (Read only,
+  `manage_options`, never starts a generation).
+- **Byte-for-byte rule, against `dev`:** `git diff dev -- admin/class-dc-skroutz-feed-creator.php`
+  shows only added lines, and the generated feed equals `.git/dc-feed-baseline-skroutz.xml` except
+  for `<created_at>`.
+- **Not re-raised:** the whole catalogue in one run (Spec 005, "Feed generation in one run").
+- **Architect, in the draft (open questions of spec 010, wait for Theo):** extra fields `feed_type`,
+  `memory_start`, `products_queried`, `errors`; 10 runs for all feed types together; no lock for two
+  feed types finishing at the same moment; no README `== Filters ==` section; `get-status` and
+  `get-last-errors` unchanged.
+
 ## Spec 009, find products missing data (Theo, 2026-12-03)
 
 - **Spec order (Theo, 2026-12-03).** Spec 008 was used for the DCP-020 refresh, so the numbering
@@ -12,7 +31,7 @@ each section.
   | Spec | Abilities | Status |
   |---|---|---|
   | 009 | `find-products-missing-data` | built in PR #11 (`feature/009-find-products-missing-data`) |
-  | 010 | `get-generation-stats` | not written; needs Theo's yes on the write path ("Specs 006 to 009" below) first |
+  | 010 | `get-generation-stats` | spec drafted (`docs/specs/010-get-generation-stats.md`, branch `feature/010-get-generation-stats`); Theo said yes to the write path on 2026-12-03 ("Spec 010" above) |
   | 011 | `list-setting-values` | not written; moved to the end by Theo |
 
   This replaces the "Numbering shifts" line of spec 007 and the numbers in the table of
@@ -112,7 +131,8 @@ level Read only, with permission `manage_options`, and none starts a generation.
   products per call, with a keyset cursor on the product id, primed caches, and the same data
   helper getters the creator uses to decide "no image", "no category" and "price 0". It reuses
   006's checks.
-- **009 needs Theo's decision before its spec is written (open).** Today the duration, peak
+- **009 needs Theo's decision before its spec is written (decided: yes, Theo 2026-12-03, now spec 010,
+  see "Spec 010" above).** Today the duration, peak
   memory and counts exist only as WooCommerce log lines. Nothing is written at log level
   `disabled`, and counts are written only at `full`. The log handler can be the database or
   files. So reading the logs is fragile, and the architect recommends against it. The
