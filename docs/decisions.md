@@ -17,10 +17,21 @@ each section.
   shows only added lines, and the generated feed equals `.git/dc-feed-baseline-skroutz.xml` except
   for `<created_at>`.
 - **Not re-raised:** the whole catalogue in one run (Spec 005, "Feed generation in one run").
-- **Architect, in the draft (open questions of spec 010, wait for Theo):** extra fields `feed_type`,
-  `memory_start`, `products_queried`, `errors`; 10 runs for all feed types together; no lock for two
-  feed types finishing at the same moment; no README `== Filters ==` section; `get-status` and
-  `get-last-errors` unchanged.
+- **Open questions of spec 010 (Theo, 2026-12-03):** 1) yes, the stored row also has `feed_type`,
+  `memory_start`, `products_queried` and up to 3 file-write errors; 2) the 10 runs are shared by all
+  feed types; 3) accepted: no lock for two feed types finishing at once (one statistic may be lost,
+  never feed data); 4) no `== Filters ==` section in `README.txt`, only a "Dev:" changelog line plus
+  `docs/developer.md`, and Theo adds the hook to the ClickUp developer page; 5) `get-status` and
+  `get-last-errors` stay unchanged. Everything goes in the same PR.
+- **Performance review of the spec (PASS, three minor findings accepted by Theo, written into the
+  spec):** a) at the start of `run_generation()` the creator also keeps `memory_get_peak_usage( true )`
+  as `memory_peak_before` (added lines only, log line unchanged); `report()` returns
+  `memory_growth_mb` null when `memory_peak` ≤ `memory_peak_before` (the peak came from earlier work in
+  the same process, e.g. other Action Scheduler actions); null was chosen over a flag so a wrong number
+  cannot be read; b) `docs/developer.md` says listeners of `dicha_skroutz_feed/generation/finished` run
+  inside the generation (lock held, time limit) and must be fast, slow or external work goes to its own
+  Action Scheduler action (`as_enqueue_async_action()`); c) the Performance budget has "Orders: not
+  read." and "External calls: 0."
 
 ## Spec 009, find products missing data (Theo, 2026-12-03)
 

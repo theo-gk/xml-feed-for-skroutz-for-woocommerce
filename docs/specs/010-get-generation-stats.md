@@ -52,8 +52,11 @@ Action Scheduler of WooCommerce, read 2026-12-03:
 ## Requirements
 Creator (`admin/class-dc-skroutz-feed-creator.php`)
 1. Only added lines: `git diff dev -- admin/class-dc-skroutz-feed-creator.php` shows no removed or changed line.
-   - Two private properties, `int $start_memory = 0` and `int $products_queried = 0`.
-   - In `run_generation()`, right after `start_full_time` is set: `$this->start_memory = memory_get_usage( true );`.
+   - Three private properties, `int $start_memory = 0`, `int $peak_memory_before = 0` and
+     `int $products_queried = 0`.
+   - In `run_generation()`, right after `start_full_time` is set: `$this->start_memory = memory_get_usage( true );`
+     and `$this->peak_memory_before = memory_get_peak_usage( true );` (performance finding a). The log
+     line "Peak memory usage" is unchanged.
    - In `build_product_export_data()`, right after `$skroutz_products = $this->collect_products_for_export();`:
      `$this->products_queried = count( $skroutz_products );`.
    - In `run_generation()`, inside `if ( $this->lock_lost )`, before `return false;`:
@@ -87,7 +90,9 @@ Store (`Dicha_Skroutz_Feed_Generation_Stats`)
 7. `report( string $feed_type, int $limit ): array` (Interfaces has the example): `$limit` clamped to
    1..`MAX_RUNS`; `$feed_type` `''` means every type, else only runs whose `feed_type` equals it. Per
    run, bytes become MB (`/ 1048576`, 2 decimals), `started_at` ISO 8601 UTC (`gmdate( 'c' )`),
-   `memory_growth_mb` is `max( 0, peak − start )`, `memory_peak_percent` is `peak / limit × 100` with
+   `memory_growth_mb` is `max( 0, peak − start )`, but null when `memory_peak` ≤ `memory_peak_before`
+   (the process peak was reached by earlier work in the same process, e.g. other Action Scheduler
+   actions, so the growth of the run is unknown); `memory_peak_percent` is `peak / limit × 100` with
    1 decimal, null when the limit is 0. Plus `recorded` (all stored runs), `max_runs`, `feed_type`
    (as asked) and `last_generation` (`dicha_skroutz_feed_last_run` as ISO 8601 UTC, null when not
    numeric). It never writes.
@@ -111,7 +116,7 @@ Ability
     other), products returned by the product query, entries written to the feed (a variable product can
     give several) and entries skipped because of an error, PHP memory at the start, at the peak and the
     limit in MB. Peak memory is that of the whole PHP process, so it can include work done before the
-    generation. A run that crashed or timed out is not recorded: get-status and get-last-errors report
+    generation; memory_growth_mb is null when that earlier work reached the peak. A run that crashed or timed out is not recorded: get-status and get-last-errors report
     those. find-products-missing-data and explain-product tell which products are skipped and why."
 11. `custom_definitions()` returns the union of the product, rules, missing-data and generation-stats
     definitions; its only change. `load_dependencies()` requires the file after
@@ -120,24 +125,31 @@ Ability
     product counts of the last 10 feed generations, and AI assistants can read them." and "Dev: New
     action `dicha_skroutz_feed/generation/finished` with the numbers of each finished generation."
 13. Docs (docs-writer, same PR): `docs/support-agent.md` (the ability, fields, results, triggers, what is
-    not recorded, peak memory caveat, memory near the limit → raise `memory_limit`), `docs/developer.md`
-    (the action and its payload under "Public filters and actions", the option under "Options", step 4
-    of "Flow of a generation", the class), `docs/user-guide.md` (one short Greek paragraph).
+    not recorded, peak memory caveat and null `memory_growth_mb`, memory near the limit → raise
+    `memory_limit`), `docs/developer.md` (the action and its payload under "Public filters and actions",
+    with this sentence (performance finding b): "Listeners of `dicha_skroutz_feed/generation/finished`
+    run inside the generation, while it holds the generation lock and its time limit, so they must be
+    fast: slow or external work goes to its own Action Scheduler action (`as_enqueue_async_action()`),
+    never inline."; the option under "Options", step 4 of "Flow of a generation", the class),
+    `docs/user-guide.md` (one short Greek paragraph). No `== Filters ==` section in `README.txt`
+    (answer 4); Theo adds the action to the ClickUp developer page.
 
 ## Interfaces
 - `admin/class-dc-skroutz-feed-creator.php` → private `generation_finished( string $result ): void`;
-  properties `$start_memory`, `$products_queried`. No public change.
+  properties `$start_memory`, `$peak_memory_before`, `$products_queried`. No public change.
 - Action `dicha_skroutz_feed/generation/finished( array $run )`, new public API. Payload, one example
   (the stored row has the same keys after `record()` normalises it):
   ```json
   { "feed_type": "skroutz", "started_at": 1796259604, "duration": 84.31,
-    "memory_start": 100663296, "memory_peak": 191365120, "memory_limit": 536870912,
+    "memory_start": 100663296, "memory_peak_before": 102760448, "memory_peak": 191365120,
+    "memory_limit": 536870912,
     "products_queried": 2140, "products_exported": 2610, "products_skipped": 12,
     "result": "success", "errors": [], "trigger": "action_scheduler" }
   ```
   - `feed_type` the creator's feed type; `started_at` Unix seconds UTC when `run_generation()` began;
     `duration` seconds from then to the action (build, save, logs), 2 decimals.
-  - `memory_start` bytes, `memory_get_usage( true )` at the start; `memory_peak` bytes,
+  - `memory_start` bytes, `memory_get_usage( true )` at the start; `memory_peak_before` bytes,
+    `memory_get_peak_usage( true )` at the start (the peak of earlier work in the process); `memory_peak` bytes,
     `memory_get_peak_usage( true )` (process peak, as the log); `memory_limit` bytes as the creator uses
     it (`-1` and empty are 1 GB and 256 MB, `find_max_memory_limit()`).
   - `products_queried` ids the product query returned (before the manual exclusion and the errors);
@@ -154,19 +166,21 @@ Ability
   `public static trigger_from( bool $scheduled, bool $manual, bool $wp_cli, bool $cli ): string`,
   `public static current_trigger(): string`.
 - Option `dicha_skroutz_feed_generation_stats`, autoload off: a list of up to 10 stored rows, newest first
-  (shape above). About 450 bytes a row without errors, at most about 1.1 KB with 3 errors.
+  (shape above). About 480 bytes a row without errors, at most about 1.1 KB with 3 errors.
 - `report()` result, one example:
   ```json
   { "runs": [ { "feed_type": "skroutz", "started_at": "2026-12-03T01:00:04+00:00", "duration_seconds": 84.31,
       "result": "success", "trigger": "action_scheduler",
       "products_queried": 2140, "products_exported": 2610, "products_skipped": 12,
-      "memory_start_mb": 96, "memory_peak_mb": 182.5, "memory_growth_mb": 86.5,
+      "memory_start_mb": 96, "memory_peak_before_mb": 98, "memory_peak_mb": 182.5, "memory_growth_mb": 86.5,
       "memory_limit_mb": 512, "memory_peak_percent": 35.6, "errors": [] } ],
     "recorded": 7, "max_runs": 10, "feed_type": "", "last_generation": "2026-12-03T01:01:28+00:00" }
   ```
   - `runs` newest first, at most `limit`, `[]` when nothing is recorded yet (runs before this version
     are not); fields as the stored row, with `duration_seconds` = `duration`, MB fields as numbers with
-    2 decimals, `memory_peak_percent` null when the limit is 0.
+    2 decimals, `memory_growth_mb` null when `memory_peak` ≤ `memory_peak_before` (chosen over a flag:
+    a null growth cannot be read as a real number by mistake), `memory_peak_percent` null when the
+    limit is 0.
   - `recorded` stored runs of every type; `max_runs` 10; `feed_type` the filter (`''` all);
     `last_generation` the last successful file write (`dicha_skroutz_feed_last_run`), null if never.
 - `includes/class-dc-skroutz-feed-generation-stats-abilities.php` → `Dicha_Skroutz_Feed_Generation_Stats_Abilities`:
@@ -179,8 +193,8 @@ Ability
 
 | Task | Kinds | Test class |
 |---|---|---|
-| 1 | data: `record()` stores the normalised row first, keeps 10, autoload false; non-array, unknown `result` → nothing written; negatives → 0, `feed_type` sanitised/`skroutz`, 4 errors → 3 cut to 200, unknown `trigger` → `other`, unknown keys dropped; `runs()` reads a non-array option as `[]`, drops bad rows; `report()` MB, ISO, growth ≥ 0, percent null at limit 0, `feed_type` filter, `limit` clamp, `last_generation` null when not numeric; `trigger_from()` order (scheduled + WP-CLI → `action_scheduler`) | `GenerationStatsTest` |
-| 2 | data: `generation_finished()` fires the action once with the 12 keys and the values set on the creator (`success`, `failed` with errors, `lock_lost`) | `GenerationFinishedTest`; `CreatorPreviewTest`, `FeedGenerationLockTest`, `CreateFeedManualModeTest` (existing, unchanged, green) |
+| 1 | data: `record()` stores the normalised row first, keeps 10, autoload false; non-array, unknown `result` → nothing written; negatives → 0, `feed_type` sanitised/`skroutz`, 4 errors → 3 cut to 200, unknown `trigger` → `other`, unknown keys dropped; `runs()` reads a non-array option as `[]`, drops bad rows; `report()` MB, ISO, growth ≥ 0, growth null when `memory_peak` equals `memory_peak_before`, percent null at limit 0, `feed_type` filter, `limit` clamp, `last_generation` null when not numeric; `trigger_from()` order (scheduled + WP-CLI → `action_scheduler`) | `GenerationStatsTest` |
+| 2 | data: `generation_finished()` fires the action once with the 13 keys (incl. `memory_peak_before`) and the values set on the creator (`success`, `failed` with errors, `lock_lost`) | `GenerationFinishedTest`; `CreatorPreviewTest`, `FeedGenerationLockTest`, `CreateFeedManualModeTest` (existing, unchanged, green) |
 | 3 | security: `can_read()` false without `manage_options`; not registered at `off`; registered at `read` with `readonly` true and `capabilities` `[ 'manage_options' ]`. logic: `stats()` passes `''`/10 for missing or `''` input | `GenerationStatsAbilitiesTest`; `ProductAbilitiesTest`, `RulesAbilitiesTest`, `MissingDataAbilitiesTest`, `AgentSettingChangesTest` (existing: only a `require_once` of the new file added) |
 
 test-engineer: no. The work records and reports numbers; it changes no price, stock, order or anything
@@ -197,7 +211,7 @@ the new option may stay.
       prints nothing. Never overwrite the baseline.
 - [ ] After that run, `php wp-cli option get dicha_skroutz_feed_generation_stats --format=json`: the first
       row has `feed_type` `skroutz`, `trigger` `wp_cli`, `result` `success`, `errors` `[]`, `duration` > 0,
-      `memory_peak` ≥ `memory_start` > 0, `memory_limit` > 0, and `products_exported` equals
+      `memory_peak` ≥ `memory_start` > 0, `memory_peak` ≥ `memory_peak_before` > 0, `memory_limit` > 0, and `products_exported` equals
       `grep -c '<product>' wp-content/uploads/dc-export-feeds/skroutz.xml`.
 - [ ] `php wp-cli option list --search=dicha_skroutz_feed_generation_stats --fields=option_name,autoload`
       shows autoload off (`off` or `no`).
@@ -236,20 +250,26 @@ Requirement 13 (docs) is the docs-writer's, in the same PR.
 ## Performance budget
 Target: 50,000 products, 250,000 variations, shared hosting without object cache, 128 MB, one
 generation per run (accepted deviation, Spec 005).
-- Generation: one `memory_get_usage()`, one `count()` of an id list already in memory, one
+- Generation: one `memory_get_usage()`, one `memory_get_peak_usage()`, one `count()` of an id list already in memory, one
   `do_action()` per run. The listener: one `get_option()` of a non-autoloaded row (1 query, or none with
   a warm cache) and one `update_option()` (1 query), about 5 KB serialized (11 KB worst case with
   errors). No loop over products; the store's loops are bounded by `MAX_RUNS` (10) and 3 errors.
-  Added time per run under 10 ms; no memory growth worth measuring (one array of 12 scalars).
+  Added time per run under 10 ms; no memory growth worth measuring (one array of 13 scalars).
+  Listeners run inside the generation (lock held, its time limit): ours does two option queries;
+  `docs/developer.md` tells other listeners to defer slow or external work to Action Scheduler.
 - Ability: at most two option reads (`dicha_skroutz_feed_generation_stats`, `dicha_skroutz_feed_last_run`),
   10 rows formatted, output under 5 KB. No product query.
 - Storefront and other admin requests: two more class files and one `add_action`; no query, no option
   read (the option is not autoloaded and is read only by the listener and the ability).
 - Growth: one row, capped at 10 runs, removed on uninstall.
-- Memory figures recorded are the process peak and the memory at the start of the run, so the growth
-  over the boot (performance.md) can be read as `memory_growth_mb`. Under Action Scheduler or WP-Cron the
-  same process may have run other work first, so the peak can be higher than the generation alone; the
-  description says so. No `memory_reset_peak_usage()`: it would change the meaning of the existing log line.
+- Orders: not read.
+- External calls: 0.
+- Memory figures recorded are the memory and the process peak at the start of the run and the process
+  peak at its end, so the growth over the boot (performance.md) can be read as `memory_growth_mb`. Under
+  Action Scheduler or WP-Cron the same process may have run other work first: when that work reached the
+  peak (`memory_peak` ≤ `memory_peak_before`), `memory_growth_mb` is null instead of an overstated number
+  (performance finding a). No `memory_reset_peak_usage()`: it would change the meaning of the existing
+  log line.
 
 ## Security notes
 - New surface: one read ability over the Abilities API (REST `wp-abilities/v1`, MCP adapter), only at
@@ -265,12 +285,12 @@ generation per run (accepted deviation, Spec 005).
   customer data, no secrets.
 - Concurrency: runs of the same feed type never overlap (generation lock). Two different feed types
   finishing within the same few milliseconds could each read the list before the other writes, and one
-  row would be lost. No lock is added for it (open question 3): it loses a statistic, never feed data.
+  row would be lost. No lock is added for it (Theo, answer 3): it loses a statistic, never feed data.
 - Human-only, as before: starting a generation, product fields, settings outside `update-setting`, the
   access level.
 
 ## AI abilities (MCP)
-- Common five: no change (open question 5). No registry entry: the option is data, not a setting.
+- Common five: no change (Theo, answer 5). No registry entry: the option is data, not a setting.
 - New `get-generation-stats`: read only, level `read`, `manage_options`, annotations `readonly` and
   `idempotent`. Input and output: requirements 7 and 10. Answers "how long does the feed take, how much
   memory does it use, how many products went in, did the last runs succeed, what started them".
@@ -281,22 +301,23 @@ Not needed: there is no screen. The access level for the registration check is s
 Digital Challenge → AI assistant and put back afterwards.
 
 ## Open questions
-1. **Fields beyond the decided list.** Besides start, duration, peak memory, memory limit, exported,
-   skipped, result and trigger, the spec adds `feed_type`, `memory_start` (so the growth over the boot
-   can be read, performance.md), `products_queried` (tells a smaller query from more errors) and
-   `errors` (up to 3 file-write messages). Recommended: yes; each is one added line or none in the
-   creator and a few bytes a row.
-2. **10 runs for all feed types together**, not 10 per type. Recommended: together (one option as
-   decided; almost every site has only `skroutz`). `feed_type` is in every row and the ability can filter.
-3. **No lock for two feed types finishing at the same moment** (Security notes). Recommended: accept;
-   an atomic lock adds code to protect one statistic on sites that run two feed types at once.
-4. **README `== Filters ==`.** The standard lists new hooks there, but this README has no such section:
-   its ~45 hooks are in the developer documentation (ClickUp) and `docs/developer.md`. Recommended: no
-   section now (one hook out of 45 would mislead); the "Dev:" changelog line and `docs/developer.md`,
-   and Theo adds the action to the ClickUp developer page.
-5. **`get-status` / `get-last-errors` unchanged.** A failed or lock-lost last run could become a check
-   or an error area. Recommended: not in 010: a failed run already shows as a stale or missing feed in
-   `get-status`, and the template-shaped status class stays as it is. A follow-up if Theo wants it.
+None left. The draft's five questions are answered below.
+
+## Decisions (Theo, 2026-12-03)
+1. Yes: the stored row also has `feed_type`, `memory_start`, `products_queried` and up to 3 file-write
+   `errors` (and `memory_peak_before`, performance finding a).
+2. The 10 runs are shared by all feed types (one option); `feed_type` is in every row and the ability
+   filters by it.
+3. Accepted: no lock for two feed types finishing at the same moment. One statistic may be lost, never
+   feed data.
+4. No `== Filters ==` section in `README.txt`: only the "Dev:" changelog line and `docs/developer.md`;
+   Theo adds the action to the ClickUp developer page.
+5. `get-status` and `get-last-errors` stay unchanged.
+
+Everything goes in this same PR. The three minor findings of the performance-reviewer (spec mode,
+PASS) are accepted and written into the spec: a) `memory_peak_before` and a null `memory_growth_mb`
+(requirements 1, 4, 7, Interfaces, Tests); b) the sentence for listeners in `docs/developer.md`
+(requirement 13); c) "Orders: not read." and "External calls: 0." in the Performance budget.
 
 ## Follow-ups
 Next: [F-UP-010-01]
