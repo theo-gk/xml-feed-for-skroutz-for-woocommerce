@@ -3,6 +3,45 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Spec 009, find products missing data (Theo, 2026-12-03)
+
+- **Spec order (Theo, 2026-12-03).** Spec 008 was used for the DCP-020 refresh, so the numbering
+  below shifts again. `list-setting-values` was the next planned spec; Theo skipped it and moved it
+  to the end. The current order is:
+
+  | Spec | Abilities | Status |
+  |---|---|---|
+  | 009 | `find-products-missing-data` | built in PR #11 (`feature/009-find-products-missing-data`) |
+  | 010 | `get-generation-stats` | not written; needs Theo's yes on the write path ("Specs 006 to 009" below) first |
+  | 011 | `list-setting-values` | not written; moved to the end by Theo |
+
+  This replaces the "Numbering shifts" line of spec 007 and the numbers in the table of
+  "Specs 006 to 009" below.
+- **Kickoff.** One spec, so the parallel question was skipped. No browser QA: the ability has no screen.
+- **Open questions of spec 009 (Theo):**
+  1. Yes to the read-only creator method `preview_products()` (only added lines).
+  2. No manufacturer check: Skroutz accepts `OEM`, so it is not a gap. The ability checks EAN, image,
+     category and price.
+  3. A missing image is always reported. Image min-size warnings are a separate opt-in
+     (`include_image_size`, default false). `include_invalid` covers the other invalid values and
+     never turns the size check on.
+  4. Published variations without a price are reported as `price` `missing`.
+  5. Limits accepted (100 products and 500 items a call), but `too_large` is lowered to 500
+     variations (was 1000).
+  6. The widened-query guard is also added to `preview_product()` of spec 006. This closes F-UP-006-11.
+- **Architect, after the answers:** the ability has no `fields` input; every call checks the four
+  fields, so a missing image is never filtered out. Theo was told of this and can ask for the filter back.
+- **Feed baseline refreshed (2026-12-03).** `.git/dc-feed-baseline-skroutz.xml` predated Theo's
+  size-dedupe commit `61cb0ab` (`<size>M/M,S/S</size>` became `M,S`). It was replaced with a feed
+  generated from `dev`. The branch's feed equals it, except for `<created_at>`.
+- **Local site, AI access level.** The Off acceptance check of spec 009 lowered
+  `dicha_skroutz_feed_agent_access` from `read_changes` (permanent) to `off`. Only a person at wp-admin
+  can raise it, so Theo restores it on the AI assistant page.
+- **Next (for the next session):** after PR #11 is merged, in a new session from the updated `dev`:
+  spec 010 `get-generation-stats`, only once Theo has said yes to the write path. Without that yes,
+  010 is dropped or limited to what `get-status` already reads, and the next spec is 011
+  `list-setting-values`.
+
 ## Spec 007, Skroutz feed rules for the assistant (Theo, 2026-12-01)
 
 After testing 006, Theo found that `explain-product` explains only the plugin's own checks
@@ -33,11 +72,14 @@ passes silently). Decided, hybrid:
 - **`explain-product` description** tells the agent to start with whether the product is in the
   feed, list the warnings, and call `get-skroutz-feed-rules` to judge the rest. Beyond that the
   agent does what it wants (Theo).
-- **Numbering shifts:** 007 = this spec (depends on 006 merged); `list-setting-values` → 008,
+- **Numbering shifts** (superseded by "Spec 009" above, 2026-12-03)**:** 007 = this spec (depends on 006 merged); `list-setting-values` → 008,
   `find-products-missing-data` → 009 (reuses 007's checks), `get-generation-stats` → 010 (still
   needs Theo's yes on the write path below). The plan below keeps its old numbers.
 
 ## Specs 006 to 009, the five read abilities (architect plan, 2026-11-30, waits for Theo)
+
+Numbers superseded: see "Spec 009" above (009 find-products-missing-data, 010
+get-generation-stats, 011 list-setting-values). The reasoning below still holds.
 
 Theo's request was size L, so it is split into four M specs. They are built one at a time: each
 spec branches from `main` only after the one before it is merged, because each adds its abilities
