@@ -128,6 +128,7 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 == Changelog ==
 
 = Unreleased =
+* Feature: AI assistants can list, page by page, the products of the feed that lack an EAN, image, category or price.
 * Feature: AI assistants see which values of a product break a Skroutz rule (EAN, MPN, lengths, links, images and more) and can read the Skroutz XML rules from the plugin.
 * Feature: AI assistants with Read only access can explain why a product or variation is or is not in the feed (with its price and availability), and show its XML entry without generating the feed.
 * Feature: AI assistants can read the feed status, errors, settings and their change log, and with your permission change the plugin's settings, one at a time after your yes. Off until you allow it in Digital Challenge → AI assistant.
