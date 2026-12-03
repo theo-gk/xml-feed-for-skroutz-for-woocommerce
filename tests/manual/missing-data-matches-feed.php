@@ -6,7 +6,7 @@
  * php wp-cli eval-file wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/tests/manual/missing-data-matches-feed.php
  *
  * Every <product> of the feed without an <ean> must be in an `ean`/`missing` group with `in_feed` true, and every id of
- * those groups must be a <product> of the feed. It prints "OK <n>" (n products without EAN) or each difference. It writes nothing.
+ * those groups must be a <product> of the feed. It prints "OK <n>" (n feed products checked) or each difference. It writes nothing.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -74,7 +74,7 @@ foreach ( array_keys( $dc_no_ean ) as $dc_id ) {
 }
 
 if ( [] === $dc_diffs ) {
-	echo 'OK ' . count( $dc_no_ean ) . "\n";
+	echo 'OK ' . count( $dc_feed ) . "\n";
 }
 else {
 	echo implode( "\n", $dc_diffs ) . "\n";
