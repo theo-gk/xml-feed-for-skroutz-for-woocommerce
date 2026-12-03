@@ -25,7 +25,7 @@ only: checks 1 and 2 below. WP-CLI on the local site is `php wp-cli <command>`; 
 7. From a real MCP client (Claude Desktop, ChatGPT or another), at Read only, ask "how long does my Skroutz
    feed take, how much memory does it use and how many products went in?". The answer matches the stored
    rows (duration, memory in MB, products, result).
-8. `limit` 1 returns one run; `feed_type` `bestprice` returns no runs (`runs` empty) and the same `recorded`.
+8. `limit` 1 returns one run; `feed_type` `bestprice` returns no runs (`runs` empty) and the same `recorded`; `averages` and `max` are null there. With the default call, `averages` (only `success` runs, with `runs_counted`) and `max` (per field) match the rows.
 9. A user without `manage_options` is refused; nothing is written.
 10. Calling the other abilities (explain-product, preview-product-entry, find-products-missing-data,
     get-status) adds no row to the option.
