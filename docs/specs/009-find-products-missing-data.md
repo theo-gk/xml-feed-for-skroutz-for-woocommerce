@@ -423,7 +423,20 @@ None left. The draft's six questions are answered below.
    F-UP-006-11.
 
 ## Follow-ups
-Next: [F-UP-009-01]
+Next: [F-UP-009-04]
+
+- [F-UP-009-01] (performance, minor) The full-scan estimate (Performance budget → Full scan, and the
+  same figure in `docs/support-agent.md`) assumes full windows. `select()` closes a window before a
+  product that does not fit, so products of 250 to 500 variations are built one per call: worst case
+  about 1,490 calls (2 to 5 hours), not 600 (50 to 125 minutes). Correct the estimate so the agent
+  knows how many calls a scan takes; the per-call bound is unchanged.
+- [F-UP-009-02] (code, minor) `includes/class-dc-skroutz-feed.php:87-90` requires the scan-window and
+  missing-data files before `class-dc-skroutz-feed-rules-abilities.php`; requirement 14 puts all three
+  new files after it. No effect (no top-level code); move them or note it in the spec.
+- [F-UP-009-03] (code, minor) With the filter `dicha_skroutz_feed_custom_product_id` (e.g. SKU as
+  unique id) the creator keys error items by the filtered id, so products left out for codes 30/40/50
+  land only in `unmatched` (accepted by requirement 8). Say in the ability description or in
+  `docs/support-agent.md` that `unmatched > 0` means the list of left-out products is incomplete.
 
 Next spec: 010 `get-generation-stats` (needs Theo's yes on the write path, `docs/decisions.md` →
 "Specs 006 to 009"), then 011 `list-setting-values`, each after the one before is merged.
