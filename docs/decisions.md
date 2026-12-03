@@ -257,7 +257,7 @@ decision below is Claude's, marked "(Claude)", and waits for Theo's review in th
 
 ## DC patterns
 
-Standards and tooling from dc-dev-team 0.10.0, 2026-11-30.
+Standards and tooling from dc-dev-team 1.2.0, 2026-12-03.
 Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 
 | ID | Status | Date | PR / branch | Reason |
@@ -281,4 +281,5 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 | DCP-017 | applied | 2026-11-30 | #1 | Greek link text now English; no `-el.po` in the repo (translations from wordpress.org), so the Greek is not moved; `.pot` updated by hand. |
 | DCP-018 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `CLAUDE.md` or `.junie/` in the repo before. |
 | DCP-019 | applied | 2026-11-30 | #5 | Change log option `dicha_skroutz_feed_change_log`, 20 watched options from the settings registry (spec 004). |
-| DCP-020 | pending | 2026-11-30 | | Absent: no AI access level, no abilities. Needs DCP-019. |
+| DCP-020 | pending | 2026-12-03 | | Applied by spec 005 (#6) with dc-dev-team 0.10.0. Old copy against 1.2.0: `includes/dc-common-abilities.json` differs (schema nodes without `type`; `since`/`via` fixed by hand in 37388ac), the abilities class has no `sorted()` (`includes/class-dc-skroutz-feed-abilities.php:440`) and no `required_capabilities` in `args()`, the custom definitions (product, rules abilities) have no `capabilities`, the access class `warn()` has no `error_log()`. Refresh agreed by Theo: spec 008. |
+| DCP-023 | applied | 2026-12-03 | chore/dc-repo-update-1.2.0 | `dev` created from `main` and made the default branch by Theo before this run (no open PRs to move). AGENTS.md has the Work/Release branch lines; the release-branch job is added to the repo's own `.github/workflows/release.yml` (DCP-006 stays skipped). |

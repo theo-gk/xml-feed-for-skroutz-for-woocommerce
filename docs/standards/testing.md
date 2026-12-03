@@ -1,7 +1,7 @@
 # Testing rules
 
 Tests exist to catch a broken requirement where a mistake is expensive. They are not a second
-copy of the implementation, and covering every line is not a goal. **(decided 2026-11-29)** A
+copy of the implementation, and covering every line is not a goal. **(decided)** A
 test is written only for one of four kinds of code; everything else is checked by PHPStan, the
 reviewers, browser QA and the release checks.
 
@@ -94,6 +94,9 @@ separate chore only when a human asks for it.
 
 ## What a good test looks like here
 
+- One test class per file, `tests/**/<Class>Test.php` (e.g. `tests/OrderImportTest.php`):
+  PHPUnit runs every file under `tests/` whose name ends in `Test.php`, and nothing else.
+  `tests/support/` and `tests/fixtures/` hold helpers and data, never a `*Test.php`.
 - It asserts what the admin, the customer or the external API can observe: the stored value,
   the request that was sent (method, path, body), the returned result, the scheduled action,
   what was refused.
@@ -116,7 +119,7 @@ separate chore only when a human asks for it.
 
 - After each file edit: only the security sniffs on that file (fast, no tests).
 - When the implementer finishes a task: PHPStan on the files it changed and the tests of that
-  task (`.git/dc-gate-filter`). After the last task: PHPStan and the whole suite, once; a green
+  task (the filter file `dc-gate-filter` in the git folder). After the last task: PHPStan and the whole suite, once; a green
   run is recorded and not repeated by qa-release or the merge gate on the same commit.
 - When the implementer edits a `.po`: `msgfmt --check` on that file, and its `.mo` and `.l10n.php`
   rebuilt.
