@@ -33,8 +33,14 @@ No external API. WordPress and WooCommerce internals, local core 7.2-RC4 and Woo
   (`class-wc-product-variation.php` line 679) is `publish` and `'' !== get_price()`. So a published
   variation without a price is left out of the feed with no error item.
 - `WC_Product_Variation::get_image_id( 'view' )` falls back to the parent's image (same file, line 440).
-- `WC_Product_Variable_Data_Store_CPT::read_children()` (line 178): children are `publish` and
-  `private`, visible ones `publish`.
+- `WC_Product_Variable_Data_Store_CPT::read_children()` (line 178): `get_children()` is the `publish`
+  and `private` (disabled) children, visible ones `publish`. `get_available_variations()` loads every
+  id of `get_children()` with `wc_get_product()` (line 346 on), so disabled variations cost a load too.
+- The creator (`admin/class-dc-skroutz-feed-creator.php`, this repo): `build_product_export_data()`
+  runs `collect_products_for_export()` again (line 251), so a preview runs the product query twice.
+  Every 20 products it calls `maybe_flush_runtime_cache()` (lines 282-285), which flushes when
+  `memory_get_usage()` is above `min( 0.8 × limit, limit − 50 MB )` (lines 1225-1236): 78 MB at a
+  128 MB limit, which a WooCommerce boot alone can pass. Primed caches then hold only until that flush.
 - `WC_Data_Store_WP::read_meta()` reads `$wpdb` directly (line 86): about one query per product or
   variation that cannot be primed (measured in 006: 1,126 queries for 1000 variations).
 - `WC_Product_Factory::get_product_type( $id )` (`includes/class-wc-product-factory.php` line 107).
@@ -53,6 +59,11 @@ Creator (`admin/class-dc-skroutz-feed-creator.php`)
      `[ 0 ]` when none is.
    - `in_query` is the list (ints, ascending) of the asked ids that `collect_products_for_export()`
      returns. The build runs only when it is not empty.
+   - Widened query guard (F-UP-006-11 for this method): when `collect_products_for_export()` returns
+     any id that was not asked (a third-party filter, e.g. `pre_get_posts`, ignored `include`), it
+     returns `WP_Error` `dicha_skroutz_feed_preview_query_widened` (status 500, message naming the
+     cause) before `build_product_export_data()`, with the filters removed by the `finally`. No build
+     runs, so a scan can never build the whole catalogue.
 2. The generation does not change: the feed generated on the local site equals
    `.git/dc-feed-baseline-skroutz.xml` except for `<created_at>`, before and after scans.
 
@@ -60,12 +71,14 @@ Window (`Dicha_Skroutz_Feed_Scan_Window`)
 3. `candidates( int $after_id, int $limit )`: one query, `$wpdb->prepare()`:
    `SELECT ID FROM {posts} WHERE post_type = 'product' AND post_status = 'publish' AND ID > %d ORDER BY ID ASC LIMIT %d`.
    Returns ints. The creator's query decides later which of them are in the feed.
-4. `child_counts( array $parent_ids )`: published `product_variation` rows per `post_parent`, one
-   `GROUP BY post_parent` query with one `%d` placeholder per id; `[]` and no query for no ids.
-   `children( array $parent_ids )`: `child id => parent id` of the published variations, ascending,
-   same `WHERE`, one query.
+4. `child_counts( array $parent_ids )`: `product_variation` rows with `post_status IN ( 'publish', 'private' )`
+   per `post_parent` (every child WooCommerce loads, External API facts), one `GROUP BY post_parent`
+   query with one `%d` placeholder per id; `[]` and no query for no ids.
+   `children( array $parent_ids )`: `child id => parent id` of the same rows (published and private),
+   ascending, one query. It is bounded by `select()`: at most `MAX_ITEMS` rows, or `MAX_VARIATIONS`
+   for a product built alone.
 5. `select( array $candidates, array $child_counts, bool $more )` (static, pure) walks the candidates
-   in order, with `items` = products + their children:
+   in order, with `items` = products + their children (published and private):
    - more than `MAX_VARIATIONS` (1000) children: added to `too_large`, not built, passed;
    - else, when `build` is not empty and `items + 1 + children > MAX_ITEMS` (500): the window ends
      before it;
@@ -75,9 +88,12 @@ Window (`Dicha_Skroutz_Feed_Scan_Window`)
    `build` or `too_large` when the window ended early or `$more` is true (the query returned `limit`
    rows); otherwise null. The first candidate that is not too large is always built.
 6. `prime( array $product_ids, array $child_ids )`: `_prime_post_caches( $chunk, true, true )` in
-   chunks of `PRIME_CHUNK` (200) for the products, then for the children. Returns the image ids read
-   from the primed meta (no query): `_thumbnail_id` of each product and child, the ids of each
-   product's `_product_image_gallery`, as ints, above 0, unique.
+   chunks of `PRIME_CHUNK` (200) for the products, then for every child of `children()` (published
+   and private, because the build loads both). Returns the image ids read from the primed meta (no
+   query): `_thumbnail_id` of each product and child, the ids of each product's
+   `_product_image_gallery`, as ints, above 0, unique. The priming helps the build only until the
+   creator's first `maybe_flush_runtime_cache()` flush (External API facts); the cost criteria are
+   measured at a 128 MB limit, so they include that case.
 
 Scan (`Dicha_Skroutz_Feed_Missing_Data`)
 7. `scan( int $after_id, int $limit, array $fields, bool $include_invalid )`:
@@ -88,8 +104,9 @@ Scan (`Dicha_Skroutz_Feed_Missing_Data`)
    3. Window: requirements 3 to 6, then `Dicha_Skroutz_Feed_Node_Warnings::image_sizes()` on the image
       ids, then, still before the creator (whose build flushes the runtime cache), for each built
       product its `post_title` (`get_post_field( 'post_title', $id, 'raw' )`) and
-      `WC_Product_Factory::get_product_type()`, and the children whose stored `_price`
-      (`get_post_meta( $id, '_price', true )`) is `''` ("no price").
+      `WC_Product_Factory::get_product_type()`, and the children whose primed `post_status` is
+      `publish` and whose stored `_price` (`get_post_meta( $id, '_price', true )`) is `''` ("no
+      price"). Disabled (`private`) children are never reported.
    4. `preview_products( build )` on the creator given to the constructor, or a new
       `Dicha_Skroutz_Feed_Creator( 'skroutz' )`. Its `WP_Error` is returned unchanged.
    5. Returns the result of requirement 10.
@@ -155,21 +172,24 @@ Ability
 15. `README.txt` → Changelog → Unreleased: "Feature: AI assistants can list, page by page, the products
     of the feed that lack an EAN, image, category, price or manufacturer."
 16. Docs (docs-writer, same PR): `docs/support-agent.md` (the ability, the codes, paging, `too_large`
-    → `explain-product` also refuses over 1000 variations, why a skipped product shows only its
-    error); `docs/developer.md` (`preview_products()`, the window rules and constants, that the
+    → `explain-product` also refuses over 1000 variations, disabled variations count, why a skipped
+    product shows only its error, `dicha_skroutz_feed_preview_query_widened` → a plugin or theme
+    filter widens the product query, a developer must fix it); `docs/developer.md` (`preview_products()`, the window rules and constants, that the
     developer filters run during a scan); `docs/user-guide.md` (one short Greek paragraph).
 
 ## Interfaces
 - `admin/class-dc-skroutz-feed-creator.php` → `Dicha_Skroutz_Feed_Creator::preview_products( array $product_ids )`,
   no return type, `@return array|WP_Error`: `{ in_query: int[], nodes: array, errors: array }` (keys as
-  the generation keys them), or `dicha_skroutz_feed_preview_unavailable` (503).
+  the generation keys them), or `dicha_skroutz_feed_preview_unavailable` (503), or
+  `dicha_skroutz_feed_preview_query_widened` (500, requirement 1).
 - `includes/class-dc-skroutz-feed-scan-window.php` → `Dicha_Skroutz_Feed_Scan_Window`:
   `const MAX_LIMIT = 100`, `DEFAULT_LIMIT = 50`, `MAX_ITEMS = 500`, `MAX_VARIATIONS = 1000`,
   `PRIME_CHUNK = 200`; `candidates( int $after_id, int $limit ): array`, `child_counts( array $parent_ids ): array`,
   `children( array $parent_ids ): array`, `public static select( array $candidates, array $child_counts, bool $more ): array`,
   `prime( array $product_ids, array $child_ids ): array`.
   `select()` example: `{ "build": [776, 784], "too_large": [790], "next_cursor": 790 }`: `build` ids
-  the creator builds now; `too_large` ids with over 1000 published variations, passed unchecked;
+  the creator builds now; `too_large` ids with over 1000 variations (published and private), passed
+  unchecked;
   `next_cursor` the last id read, null when the catalogue is done.
 - `includes/class-dc-skroutz-feed-missing-data.php` → `Dicha_Skroutz_Feed_Missing_Data`:
   `const FIELDS = [ 'ean', 'image', 'category', 'price', 'manufacturer' ]`,
@@ -179,8 +199,9 @@ Ability
 - `includes/class-dc-skroutz-feed-missing-data-abilities.php` → `Dicha_Skroutz_Feed_Missing_Data_Abilities`:
   `definitions(): array`, `find( array $input )` (array or `WP_Error`).
 - Ability `xml-feed-for-skroutz-for-woocommerce/find-products-missing-data`. Codes `missing`,
-  `invalid`, `manufacturer_fallback` (a contract, tested). No new error code, option, table, hook or
-  Action Scheduler action; no translatable string.
+  `invalid`, `manufacturer_fallback` (a contract, tested). Error code
+  `dicha_skroutz_feed_preview_query_widened` (500). No option, table, hook or Action Scheduler action;
+  no translatable string.
 - Result of `scan()`, one example:
   ```json
   { "products": [ { "product_id": 776, "name": "Variable with size and color", "type": "variable",
@@ -204,7 +225,8 @@ Ability
     written (false: they are left out); `count` hits; `ids` entry or variation ids (up to 10);
     `value` the first value for `invalid` and `manufacturer_fallback` (cut to 100 characters), else null.
   - `scanned.products` candidates read (built and too large); `in_feed_query` of them in the
-    creator's query; `variations` published children of the built ones; `too_large` ids (never
+    creator's query; `variations` the children (published and private) of the built ones, the
+    variations the build loads; `too_large` ids (never
     more than `limit`); `unmatched` requirement 8.
   - `next_cursor` the id to pass as `after_id`, null with `done` true when no product is left.
 
@@ -212,8 +234,8 @@ Ability
 
 | Task | Kinds | Test class |
 |---|---|---|
-| 1 | logic: `include` is the ids; a third-party `include` keeps the common ids, or `[0]`; `in_query` ints ascending, only asked ids; no build when empty; empty input runs no query; filters removed, also after an exception; no lock, option, log or output; `preview_unavailable` | `CreatorPreviewTest` (existing class, new methods) |
-| 2 | logic: `select()` (limit reached → cursor; budget 500 ends the window before a product, never before the first; 1001 children → `too_large` and passed; 1000 built alone; empty → null); `prime()` returns thumbnail, child and gallery ids, unique, above 0, after priming in chunks of 200. security: the cursor and the ids reach `$wpdb->prepare()` as `%d` values | `ScanWindowTest` |
+| 1 | logic: `include` is the ids; a third-party `include` keeps the common ids, or `[0]`; `in_query` ints ascending, only asked ids; no build when empty; empty input runs no query; filters removed, also after an exception; no lock, option, log or output; `preview_unavailable`; a query that returns an id not asked gives `dicha_skroutz_feed_preview_query_widened`, the build never runs and both filters are removed | `CreatorPreviewTest` (existing class, new methods) |
+| 2 | logic: `select()` (limit reached → cursor; budget 500 ends the window before a product, never before the first; 1001 children → `too_large` and passed; 1000 built alone; empty → null); `child_counts()` and `children()` ask for `publish` and `private`, and 400 published + 700 private children (fake `$wpdb` rows) come out `too_large`; `prime()` returns thumbnail, child and gallery ids, unique, above 0, after priming in chunks of 200. security: the cursor and the ids reach `$wpdb->prepare()` as `%d` values | `ScanWindowTest` |
 | 3 | logic: requirements 7 to 10 with a fake window and creator: field mapping; `required` → `missing`; other rules only with `include_invalid`; `OEM` exactly; feed codes 30/40/50 and other codes ignored; a size item error keyed by a variation → its parent; group key `776-21` → 776; `unmatched`; no-price variations only of parents with a node or error item; groups, `count`, 10 ids; `counts`; `fields` filter and normalisation; rows only for `in_query`, ascending; `preview_unavailable` and creator errors passed on; `too_large` and `next_cursor` passed through | `MissingDataTest` |
 | 4 | security: `can_read()` false without `manage_options`; not registered at `off`, registered at `read` with `readonly` true; `capabilities` `[ 'manage_options' ]`. logic: `find()` defaults | `MissingDataAbilitiesTest` |
 | 5 | none: manual QA scripts and measurements on the local site | |
@@ -237,13 +259,22 @@ access level to Read only for the ability checks and back afterwards. Restore an
 - [ ] `{ "fields": [ "image" ] }`: every group has field `image`, and 980 is listed.
 - [ ] Paging: `limit` 2 from `after_id` 0, following `next_cursor` until `done`, lists the same
       product ids as one call with `limit` 100, none twice, cursors strictly increasing.
-- [ ] Cost, each run in a fresh process (`tests/manual/measure-missing-data.php <after_id> <limit>`,
-      memory as growth over the boot, performance.md):
-      - 100 simple products (`tests/manual/many-simple-products.php create`), `limit` 100: at most
+- [ ] Cost, each run in a fresh process at a 128 MB limit, so the creator's memory flush happens as
+      on a small host: `php -d memory_limit=128M wp-cli eval-file .../tests/manual/measure-missing-data.php <after_id> <limit>`
+      (memory as growth over the boot, performance.md), `after_id` the fixture's first id − 1:
+      - 100 simple products (`tests/manual/many-products.php create 100`), `limit` 100: at most
         1,000 queries, 3 s, 64 MB. Else `MAX_LIMIT` becomes 50 and `DEFAULT_LIMIT` 25;
-      - the 1000-variation fixture of 006 alone (`limit` 1): at most 1,500 queries, 5 s, 64 MB. Else
-        `MAX_VARIATIONS` becomes the largest of 750, 500, 250 that passes.
-      Delete both fixtures (`... delete`; the marker count is `0`). Record the numbers in the PR.
+      - 100 variable products of 4 variations (`many-products.php create 100 variable 4`, 500 items),
+        `limit` 100: at most 2,500 queries, 6 s, 64 MB. Else `MAX_ITEMS` becomes 300;
+      - the 1000-variation fixture of 006 (`large-variable-product.php create`), `limit` 1, and the same
+        with 1000 one-variation groups (`create 1000 nosize`, F-UP-006-1): each at most 2,500 queries,
+        6 s, 64 MB. Else `MAX_VARIATIONS` becomes the largest of 750, 500, 250 that passes both.
+      Delete each fixture after use (`... delete`; the marker count is `0`). Record the numbers in the PR.
+- [ ] Disabled variations count: `large-variable-product.php create 1100 private 700` (400 published,
+      700 private), then `limit` 1 from its id − 1 lists the id in `scanned.too_large`, builds nothing,
+      and stays within 50 queries. Delete it.
+- [ ] `EXPLAIN` of the candidates query (requirement 3) on the site with the 100-product fixture,
+      `after_id` 0 and `limit` 100: record the `key` and `rows` in the PR.
 - [ ] At Off the ability is not registered; at Read only it is and returns an array.
 - [ ] The five test classes, `composer check`, `composer analyse` and `composer test` are green.
 
@@ -261,9 +292,12 @@ access level to Read only for the ability checks and back afterwards. Restore an
    `includes/class-dc-skroutz-feed-missing-data-abilities.php`, `includes/class-dc-skroutz-feed-abilities.php`,
    `includes/class-dc-skroutz-feed.php`, `README.txt`, `tests/unit/MissingDataAbilitiesTest.php`.
    Tests: `MissingDataAbilitiesTest`.
-5. QA scripts and measurements (no tests): `tests/manual/many-simple-products.php` (`create [n]`,
-   default 100 published simple products, price 10, in stock, one category, a copied image on all but
-   every tenth, no EAN, marker `_dc_perf_fixture`; `delete`), `tests/manual/measure-missing-data.php`
+5. QA scripts and measurements (no tests): `tests/manual/many-products.php` (`create [n] [variable <v>]`:
+   n (default 100) published simple products, or variable products of v variations each in the first
+   colour attribute of the settings, price 10, in stock, one category, a copied image on all but every
+   tenth, no EAN, marker `_dc_perf_fixture`; `delete`); `tests/manual/large-variable-product.php`
+   gains `nosize` (one non-size attribute, so each variation is its own group, F-UP-006-1) and
+   `private <k>` (the last k variations disabled); `tests/manual/measure-missing-data.php`
    (queries, seconds, memory growth over the boot of one `scan()`), `tests/manual/missing-data-matches-feed.php`
    (after a generation: pages through `scan()` with `limit` 100; every `<product>` without `<ean>` is
    in an `ean`/`missing` group, every `<manufacturer>OEM` in a `manufacturer_fallback` group, every
@@ -273,32 +307,51 @@ access level to Read only for the ability checks and back afterwards. Restore an
 - HPOS: not affected (no order data). Block checkout: not affected.
 
 ## Performance budget
-Target as 006: 50,000 products, 250,000 variations, shared hosting without object cache, 128 MB and
-30 s per web request. No ability scans the catalogue in one request.
+Target as 006: 50,000 products, 250,000 variations, shared hosting without object cache, a 128 MB
+memory limit. Per call: at most 64 MB of memory growth above the boot of the request
+(performance.md → Jobs, memory, time) and well under 30 s. No ability scans the catalogue in one
+request.
 - Bounds per call: at most `limit` (100) candidates and `MAX_ITEMS` (500) products plus variations,
-  except one lone product of up to 1000 variations (006's measured case); more is `too_large`.
-- Window queries: candidates 1 (`PRIMARY` range `ID > cursor`, or `type_status_date`; it reads at
-  most the rows between two products' ids), child counts 1 and child ids 1 (`post_parent` index, one
-  `IN` list of at most 100 ids), priming `ceil(P/200)×3 + ceil(V/200)×3 + ceil(I/200)×2`. At
-  P = 100, V = 400, I = 500: 3 + 6 + 6 = 15.
-- Build: the creator's query 1 (`post__in`), then per product about one `read_meta()`, one
-  `wp_get_post_terms()` for the category and a few others (term parents once per term, tax rates once
-  per class); per variation about 1.1 (006 measured). Estimate: 100 simple products about 800, a mixed
-  window of 500 items about 1,100, the lone 1000-variation product about 1,150 queries. At 2 to 5 ms
-  a query on shared hosting: 2 to 6 s per call. The measured criteria decide, with the fallbacks.
-- No N+1 left that can be primed: names, types, `_price` and thumbnails are read from the primed
-  caches before the build; image sizes from `image_sizes()` (chunks of 200); the creator flushes the
-  runtime cache once at the end, as a preview does. Checks: `check_node()` on at most about 1,000
-  nodes or items in memory (F-UP-007-5 removes the quadratic `array_merge`).
-- Memory: at most the nodes of one window (006 measured about 30 MB at 1000 variations); limit 64 MB
-  growth over the boot.
+  disabled ones included (WooCommerce loads them too), except one lone product of up to
+  `MAX_VARIATIONS` (1000); more is `too_large` and costs only the window queries.
+- Window queries: candidates 1. With the `PRIMARY` plan it reads every `wp_posts` row from the cursor
+  to the 100th published product (the variations and attachments between them too), and on the last
+  page to the end of the table: at target scale about 400,000 rows in all, so a few thousand per
+  window and at most the rest of the table on the last one. With `type_status_date` it reads the index
+  entries of the published products (at most 50,000, index only) and sorts them. Either way well under
+  100 ms; the `EXPLAIN` in the acceptance criteria records which. Child counts 1 and child ids 1
+  (`post_parent` index, one `IN` list of at most 100 ids). Priming
+  `ceil(P/200)×3 + ceil(V/200)×3 + ceil(I/200)×2`: at P = 100, V = 400, I = 500, 15 queries.
+- Build: the creator's product query runs twice (in `preview_products()` and again inside
+  `build_product_export_data()`), both bounded by `post__in`. Then, estimated without object cache:
+  a simple product about 6 to 8 queries (`read_meta()`, `wp_get_post_terms()` for the category,
+  term parents once per term, tax rates once per class); a variable parent about 15 to 20 (children
+  transient, attributes, available variations, its own getters); a variation in a size group about
+  1.1 (006 measured 1,126 for 1000); a variation that is its own group about 2 (group name, terms,
+  the group's getters).
+- Estimates per call: 100 simple products about 800; 100 variable products of 4 variations
+  (500 items) about 100 × 18 + 400 × 1.1 ≈ 2,250; the lone 1000-variation product about 1,150 in size
+  groups and about 2,000 to 2,500 as 1000 one-variation groups.
+- Priming holds only until the creator's first flush. At a 128 MB limit `maybe_flush_runtime_cache()`
+  flushes every 20 products once usage passes 78 MB, which a heavy boot can reach; the primed posts,
+  meta and terms are then read again, worst case about 1,100 more queries for a 500-item window. The
+  cost criteria run at `-d memory_limit=128M`, so they include it: at most 2,500 queries, 6 s and
+  64 MB growth for the variable and the lone-product windows, 1,000 queries and 3 s for 100 simple
+  products, with the fallbacks there (`MAX_LIMIT` 50, `MAX_ITEMS` 300, `MAX_VARIATIONS` 750/500/250).
+- Time on shared hosting at 2 to 5 ms a query: up to 2,500 queries is 5 to 12.5 s per call.
+- No N+1 left that can be primed: names, types, statuses, `_price` and thumbnails are read from the
+  primed caches before the build; image sizes from `image_sizes()` (chunks of 200). Checks:
+  `check_node()` on at most about 1,000 nodes or items in memory (F-UP-007-5 removes the quadratic
+  `array_merge`).
+- Memory: at most the nodes of one window (006 measured about 30 MB growth at 1000 variations); limit
+  64 MB growth above the boot.
 - Output: rows only for products with gaps, at most `limit`, each at most 10 groups (22 with
   `include_invalid`) of 10 ids and 100-character values, about 250 bytes a group: worst case about
   125 KB at the default `limit` 50 (250 KB at 100, 550 KB at 100 with `include_invalid`). Typically a
   few KB, because a product rarely has more than three gaps.
-- Full scan at target scale: max( 50,000 / 100, 300,000 / 500 ) = 600 calls at 2 to 6 s, 20 to 60
-  minutes of sequential calls; the template's 60 reads a minute never binds (at most 30 calls a minute
-  at 2 s). A shop of 2,000 products and 5,000 variations: max( 20, 14 ) = 20 calls.
+- Full scan at target scale: max( 50,000 / 100, 300,000 / 500 ) = 600 calls at 5 to 12.5 s, about 50
+  to 125 minutes of sequential calls; the template's 60 reads a minute never binds (at most 12 calls a
+  minute at 5 s). A shop of 2,000 products and 5,000 variations: max( 20, 14 ) = 20 calls.
 - Storefront and other admin requests: three more class files, no hooks, no queries. Nothing written.
 
 ## Security notes
@@ -312,8 +365,9 @@ Target as 006: 50,000 products, 250,000 variations, shared hosting without objec
 - Output: product titles, ids, edit links and feed values that the product screen shows to the same
   capability. No customer data, no secrets. Nothing is written (requirement 11).
 - Heavy work only for `manage_options`, bounded per call (Performance budget). The developer filters
-  of the feed run during a scan, as in a preview (006 open question 2). F-UP-006-11 applies here too:
-  a third-party query filter that ignores `include` would build the whole catalogue in one call.
+  of the feed run during a scan, as in a preview (006 open question 2). A third-party query filter
+  that ignores `include` (F-UP-006-11) cannot make a scan build the whole catalogue: the guard of
+  requirement 1 refuses before the build (`dicha_skroutz_feed_preview_query_widened`).
 - Human-only, as before: product fields, settings outside `update-setting`, the access level,
   starting a generation.
 
@@ -348,10 +402,16 @@ Digital Challenge → AI assistant and put back afterwards.
 4. **Published variations without a price.** WooCommerce leaves them out of the feed without an error.
    Recommended: list them as `price` `missing` with `in_feed` false (stored `_price` empty). This is
    the most common gap of variable products, and the creator's error for it (`80-1`) is misleading.
-5. **Window limits and full-scan time:** `limit` up to 100 (default 50), 500 items per call, and over
-   1000 variations listed as `too_large`. That is about 600 calls for the target 50,000-product shop.
+5. **Window limits and full-scan time:** `limit` up to 100 (default 50), 500 items per call
+   (disabled variations included), and over 1000 variations listed as `too_large`. That is about 600
+   calls of 5 to 12.5 s for the target 50,000-product shop.
    Recommended: accept, with the measured fallbacks. A background report for very large shops can be
    its own spec if a client needs it.
+6. **The same widened-query guard in `preview_product()` (006), closing F-UP-006-11.** Requirement 1
+   adds it only to the new method. Recommended: yes, in task 1. In `preview_product()` it takes about
+   4 added lines, so the byte-for-byte rule still holds, and one more `CreatorPreviewTest` method.
+   `explain-product` and `preview-product-entry` then return the same error instead of building the
+   catalogue. If no, F-UP-006-11 stays open for those two.
 
 ## Follow-ups
 Next: [F-UP-009-01]
