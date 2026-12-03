@@ -17,14 +17,14 @@ Kickoff: parallel specs = not asked (one spec), browser QA = not asked (no scree
 Usage-limit messages: 0. Estimated at API list prices. Supervisor minutes are session length, not working time. The architect's minutes include the wait for Theo's answers (the agent was resumed to fold them in).
 
 ## Flow
-- Tasks in the spec: 3 · implementer runs: 3 (fixes among them: 0) · test-engineer runs: 0
+- Tasks in the spec: 4 (task 4 added after review at Theo's request) · implementer runs: 4 (fixes among them: 0) · test-engineer runs: 0
 - Questions from the test-engineer: 0 · acceptance tests the implementer changed: 0
 - Returns from the quality gate: 0
 - Review round 1: code PASS, security PASS, performance PASS (spec mode PASS with 3 minor findings folded into the spec before approval)
-- Round 2: not needed · Blockers: 0 · Follow-ups: 3
+- Round 2: not needed; delta review of task 4: code PASS, security PASS · Blockers: 0 · Follow-ups: 4 (01-02 fixed in task 4, 03 kept by Theo, 04 open)
 - Browser QA: did not run (no screen)
 - Docs writer: ran, spec/code differences found: 0
-- Human interventions beyond the spec approval: 1 (the write-path decision before the spec was written)
+- Human interventions beyond the spec approval: 2 (the write-path decision before the spec; after review Theo asked for averages and max and the follow-up fixes)
 - Usage-limit messages: 0
 
 ## What slowed us down

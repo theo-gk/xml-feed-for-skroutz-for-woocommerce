@@ -33,8 +33,9 @@ each section.
   Action Scheduler action (`as_enqueue_async_action()`); c) the Performance budget has "Orders: not
   read." and "External calls: 0."
 - **Kickoff.** One spec, so the parallel question was skipped. No browser QA: the ability has no screen.
-- **Review round 1 (2026-12-03):** code, security and performance (code) PASS on `ac6fdee`; follow-ups
-  F-UP-010-01 to -03 wait for Theo in the spec.
+- **Review round 1 (2026-12-03):** code, security and performance (code) PASS on `ac6fdee`. Task 4
+  (averages, max, F-UP-010-01/-02) added at Theo's request; delta review on `54188d7`: code and security
+  PASS. F-UP-010-04 waits for Theo in the spec.
 - **Addendum after review (Theo, 2026-12-03), same PR #12, task 4:** the ability returns `averages` and
   `max`, numbers computed only from the `success` runs among the runs returned (after `feed_type` and
   `limit`): averages of duration, peak MB, peak percent, growth MB (non-null values only), products
