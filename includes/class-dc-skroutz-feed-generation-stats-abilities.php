@@ -44,7 +44,7 @@ class Dicha_Skroutz_Feed_Generation_Stats_Abilities {
 				'level'         => 'read',
 				'readonly'      => true,
 				'label'         => 'Read the last feed generations',
-				'description'   => 'Returns the last feed generations the plugin recorded, newest first (at most 10 for all feed types together): start time, duration in seconds, result (success, failed: the file could not be written, lock_lost: another run took over), what started it (action_scheduler, manual, wp_cli, server_cron, other), products returned by the product query, entries written to the feed (a variable product can give several) and entries skipped because of an error, PHP memory at the start, at the peak and the limit in MB. Peak memory is that of the whole PHP process, so it can include work done before the generation; memory_growth_mb is null when that earlier work reached the peak. A run that crashed or timed out is not recorded: get-status and get-last-errors report those. find-products-missing-data and explain-product tell which products are skipped and why.',
+				'description'   => 'Returns the last feed generations the plugin recorded, newest first (at most 10 for all feed types together): start time, duration in seconds, result (success, failed: the file could not be written, lock_lost: another run took over), what started it (action_scheduler, manual, wp_cli, server_cron, other), products returned by the product query, entries written to the feed (a variable product can give several) and entries skipped because of an error, PHP memory at the start, at the peak and the limit in MB. Peak memory is that of the whole PHP process, so it can include work done before the generation; memory_growth_mb is null when that earlier work reached the peak. A run that crashed or timed out is not recorded: get-status and get-last-errors report those. find-products-missing-data and explain-product tell which products are skipped and why. averages and max are computed only from the success runs among the runs returned (after feed_type and limit); both are null when none of them succeeded.',
 				'input_schema'  => [
 					'type'                 => 'object',
 					'properties'           => [
@@ -56,10 +56,11 @@ class Dicha_Skroutz_Feed_Generation_Stats_Abilities {
 							'description' => 'Only runs of this feed type, for example skroutz; every type when empty.',
 						],
 						'limit'     => [
-							'type'    => 'integer',
-							'minimum' => 1,
-							'maximum' => 10,
-							'default' => 10,
+							'type'        => 'integer',
+							'minimum'     => 1,
+							'maximum'     => Dicha_Skroutz_Feed_Generation_Stats::MAX_RUNS,
+							'default'     => Dicha_Skroutz_Feed_Generation_Stats::MAX_RUNS,
+							'description' => 'Most runs returned, 1 to 10.',
 						],
 					],
 					'additionalProperties' => false,
@@ -98,6 +99,26 @@ class Dicha_Skroutz_Feed_Generation_Stats_Abilities {
 						'max_runs'        => [ 'type' => 'integer' ],
 						'feed_type'       => [ 'type' => 'string' ],
 						'last_generation' => [ 'type' => [ 'string', 'null' ] ],
+						'averages'        => [
+							'type'       => [ 'object', 'null' ],
+							'properties' => [
+								'duration_seconds'    => $nullable_number,
+								'memory_peak_mb'      => $nullable_number,
+								'memory_peak_percent' => $nullable_number,
+								'memory_growth_mb'    => $nullable_number,
+								'products_exported'   => [ 'type' => 'integer' ],
+								'products_skipped'    => [ 'type' => 'integer' ],
+								'runs_counted'        => [ 'type' => 'integer' ],
+							],
+						],
+						'max'             => [
+							'type'       => [ 'object', 'null' ],
+							'properties' => [
+								'duration_seconds'    => $nullable_number,
+								'memory_peak_mb'      => $nullable_number,
+								'memory_peak_percent' => $nullable_number,
+							],
+						],
 					],
 				],
 				'permission'    => [ 'Dicha_Skroutz_Feed_Product_Abilities', 'can_read' ],
@@ -112,7 +133,7 @@ class Dicha_Skroutz_Feed_Generation_Stats_Abilities {
 	 *
 	 * @param array<string, mixed> $input feed_type and limit (both optional).
 	 *
-	 * @return array{runs: array<int, array<string, mixed>>, recorded: int, max_runs: int, feed_type: string, last_generation: string|null}
+	 * @return array{runs: array<int, array<string, mixed>>, recorded: int, max_runs: int, feed_type: string, last_generation: string|null, averages: array<string, int|float|null>|null, max: array<string, float|null>|null}
 	 */
 	public function stats( array $input ): array {
 		$store = $this->stats ? $this->stats : new Dicha_Skroutz_Feed_Generation_Stats();

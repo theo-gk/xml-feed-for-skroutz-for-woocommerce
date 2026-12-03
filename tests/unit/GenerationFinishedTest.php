@@ -59,7 +59,7 @@ class GenerationFinishedTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * data: a successful run fires the action once with the 13 keys and the values of the creator.
+	 * Kind: data. a successful run fires the action once with the 13 keys and the values of the creator.
 	 */
 	public function test_success_fires_once_with_the_run_numbers(): void {
 
@@ -95,7 +95,7 @@ class GenerationFinishedTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * data: a failed run sends the error messages, a lock-lost run its own result.
+	 * Kind: data. a failed run sends the error messages, a lock-lost run its own result.
 	 */
 	public function test_failed_and_lock_lost_results_are_sent(): void {
 

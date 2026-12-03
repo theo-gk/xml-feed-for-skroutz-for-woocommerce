@@ -81,7 +81,7 @@ class GenerationStatsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * data: the run is stored normalised, first, autoload off.
+	 * Kind: data. the run is stored normalised, first, autoload off.
 	 */
 	public function test_record_stores_the_normalised_run_first_without_autoload(): void {
 		$this->stored = [ $this->sample_run( [ 'feed_type' => 'old' ] ) ];
@@ -98,7 +98,7 @@ class GenerationStatsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * data: only 10 runs are kept.
+	 * Kind: data. only 10 runs are kept.
 	 */
 	public function test_record_keeps_ten_runs(): void {
 		$this->stored = array_fill( 0, 10, $this->sample_run( [ 'feed_type' => 'old' ] ) );
@@ -110,7 +110,7 @@ class GenerationStatsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * data: a payload that is not a run writes nothing.
+	 * Kind: data. a payload that is not a run writes nothing.
 	 */
 	public function test_record_ignores_bad_payloads(): void {
 		$stats = new Dicha_Skroutz_Feed_Generation_Stats();
@@ -122,7 +122,7 @@ class GenerationStatsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * data: values are bounded and cleaned before they are stored.
+	 * Kind: data. values are bounded and cleaned before they are stored.
 	 */
 	public function test_record_normalises_values(): void {
 		( new Dicha_Skroutz_Feed_Generation_Stats() )->record(
@@ -154,7 +154,7 @@ class GenerationStatsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * data: a damaged option reads as no runs, bad rows are dropped, nothing is written.
+	 * Kind: data. a damaged option reads as no runs, bad rows are dropped, nothing is written.
 	 */
 	public function test_runs_reads_defensively(): void {
 		$stats        = new Dicha_Skroutz_Feed_Generation_Stats();
@@ -167,7 +167,7 @@ class GenerationStatsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * data: report converts units and applies the growth, percent and last_generation rules.
+	 * Kind: data. report converts units and applies the growth, percent and last_generation rules.
 	 */
 	public function test_report_formats_a_run(): void {
 		$this->stored   = [ $this->sample_run() ];
@@ -190,7 +190,7 @@ class GenerationStatsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * data: growth is null when earlier work reached the peak; percent is null at limit 0.
+	 * Kind: data. growth is null when earlier work reached the peak; percent is null at limit 0.
 	 */
 	public function test_report_null_growth_and_percent(): void {
 		$this->stored = [ $this->sample_run( [ 'memory_peak' => 102760448, 'memory_limit' => 0 ] ) ];
@@ -203,7 +203,7 @@ class GenerationStatsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * data: growth never goes below 0.
+	 * Kind: data. growth never goes below 0.
 	 */
 	public function test_report_growth_is_not_negative(): void {
 		$this->stored = [ $this->sample_run( [ 'memory_start' => 300000000 ] ) ];
@@ -214,7 +214,7 @@ class GenerationStatsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * data: the feed_type filter and the limit clamp; recorded counts every stored run.
+	 * Kind: data. the feed_type filter and the limit clamp; recorded counts every stored run.
 	 */
 	public function test_report_filters_and_clamps(): void {
 		$this->stored = [ $this->sample_run(), $this->sample_run( [ 'feed_type' => 'bestprice' ] ), $this->sample_run() ];
@@ -231,7 +231,7 @@ class GenerationStatsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * data: the trigger is the first that holds.
+	 * Kind: logic. the trigger is the first that holds.
 	 */
 	public function test_trigger_order(): void {
 		$this->assertSame( 'action_scheduler', Dicha_Skroutz_Feed_Generation_Stats::trigger_from( true, true, true, true ) );
@@ -239,5 +239,74 @@ class GenerationStatsTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertSame( 'wp_cli', Dicha_Skroutz_Feed_Generation_Stats::trigger_from( false, false, true, true ) );
 		$this->assertSame( 'server_cron', Dicha_Skroutz_Feed_Generation_Stats::trigger_from( false, false, false, true ) );
 		$this->assertSame( 'other', Dicha_Skroutz_Feed_Generation_Stats::trigger_from( false, false, false, false ) );
+	}
+
+	/**
+	 * Kind: logic. only the success rows are averaged: rounding, null values skipped, max per field.
+	 */
+	public function test_aggregate_uses_success_rows_only(): void {
+		$rows = [
+			[ 'result' => 'success', 'duration_seconds' => 10.0, 'memory_peak_mb' => 100.0, 'memory_peak_percent' => 20.0, 'memory_growth_mb' => 30.0, 'products_exported' => 5, 'products_skipped' => 1 ],
+			[ 'result' => 'failed', 'duration_seconds' => 999.0, 'memory_peak_mb' => 999.0, 'memory_peak_percent' => 99.0, 'memory_growth_mb' => 99.0, 'products_exported' => 999, 'products_skipped' => 999 ],
+			[ 'result' => 'success', 'duration_seconds' => 15.01, 'memory_peak_mb' => 150.0, 'memory_peak_percent' => 25.5, 'memory_growth_mb' => null, 'products_exported' => 6, 'products_skipped' => 0 ],
+			[ 'result' => 'success', 'duration_seconds' => 5.0, 'memory_peak_mb' => 120.0, 'memory_peak_percent' => null, 'memory_growth_mb' => null, 'products_exported' => 6, 'products_skipped' => 0 ],
+		];
+
+		$out = Dicha_Skroutz_Feed_Generation_Stats::aggregate( $rows );
+
+		$this->assertSame(
+			[
+				'duration_seconds'    => 10.0,
+				'memory_peak_mb'      => 123.33,
+				'memory_peak_percent' => 22.8,
+				'memory_growth_mb'    => 30.0,
+				'products_exported'   => 6,
+				'products_skipped'    => 0,
+				'runs_counted'        => 3,
+			],
+			$out['averages']
+		);
+		$this->assertSame(
+			[
+				'duration_seconds'    => 15.01,
+				'memory_peak_mb'      => 150.0,
+				'memory_peak_percent' => 25.5,
+			],
+			$out['max']
+		);
+	}
+
+	/**
+	 * Kind: logic. a field with only null values is null; no success row gives null averages and max.
+	 */
+	public function test_aggregate_nulls(): void {
+		$out = Dicha_Skroutz_Feed_Generation_Stats::aggregate( [ [ 'result' => 'success', 'duration_seconds' => 1.0, 'memory_peak_mb' => 2.0, 'memory_peak_percent' => null, 'memory_growth_mb' => null, 'products_exported' => 1, 'products_skipped' => 0 ] ] );
+		$this->assertNull( $out['averages']['memory_growth_mb'] );
+		$this->assertNull( $out['max']['memory_peak_percent'] );
+
+		$none = [
+			'averages' => null,
+			'max'      => null,
+		];
+		$this->assertSame( $none, Dicha_Skroutz_Feed_Generation_Stats::aggregate( [] ) );
+		$this->assertSame( $none, Dicha_Skroutz_Feed_Generation_Stats::aggregate( [ [ 'result' => 'failed' ], [ 'result' => 'lock_lost' ] ] ) );
+	}
+
+	/**
+	 * Kind: logic. report() aggregates the rows left after the feed_type filter and the limit.
+	 */
+	public function test_report_aggregates_after_filter_and_limit(): void {
+		$this->stored = [
+			$this->sample_run( [ 'result' => 'failed' ] ),
+			$this->sample_run( [ 'duration' => 20 ] ),
+			$this->sample_run( [ 'duration' => 40, 'feed_type' => 'bestprice' ] ),
+		];
+		$stats        = new Dicha_Skroutz_Feed_Generation_Stats();
+
+		$this->assertNull( $stats->report( '', 1 )['averages'] );
+		$this->assertNull( $stats->report( 'nothing', 5 )['max'] );
+		$this->assertSame( 20.0, $stats->report( 'skroutz', 10 )['averages']['duration_seconds'] );
+		$this->assertSame( 1, $stats->report( 'skroutz', 10 )['averages']['runs_counted'] );
+		$this->assertSame( 40.0, $stats->report( '', 10 )['max']['duration_seconds'] );
 	}
 }

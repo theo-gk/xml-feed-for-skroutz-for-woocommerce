@@ -72,7 +72,7 @@ class Dicha_Skroutz_Feed_Generation_Stats {
 	 *
 	 * @param string $feed_type Only runs of this type, '' for every type.
 	 * @param int    $limit     Most runs returned, 1 to MAX_RUNS.
-	 * @return array{runs: array<int, array<string, mixed>>, recorded: int, max_runs: int, feed_type: string, last_generation: string|null}
+	 * @return array{runs: array<int, array<string, mixed>>, recorded: int, max_runs: int, feed_type: string, last_generation: string|null, averages: array<string, int|float|null>|null, max: array<string, float|null>|null}
 	 */
 	public function report( string $feed_type, int $limit ): array {
 		$limit  = max( 1, min( self::MAX_RUNS, $limit ) );
@@ -110,7 +110,8 @@ class Dicha_Skroutz_Feed_Generation_Stats {
 			}
 		}
 
-		$last = get_option( 'dicha_skroutz_feed_last_run' );
+		$last      = get_option( 'dicha_skroutz_feed_last_run' );
+		$aggregate = self::aggregate( $out );
 
 		return [
 			'runs'            => $out,
@@ -118,7 +119,90 @@ class Dicha_Skroutz_Feed_Generation_Stats {
 			'max_runs'        => self::MAX_RUNS,
 			'feed_type'       => $feed_type,
 			'last_generation' => is_numeric( $last ) ? gmdate( 'c', (int) $last ) : null,
+			'averages'        => $aggregate['averages'],
+			'max'             => $aggregate['max'],
 		];
+	}
+
+	/**
+	 * Means and maxima of the success rows among report rows. Pure.
+	 *
+	 * @param array<int, array<string, mixed>> $rows Rows as report() builds them.
+	 * @return array{averages: array<string, int|float|null>|null, max: array<string, float|null>|null}
+	 */
+	public static function aggregate( array $rows ): array {
+		$success = [];
+		foreach ( $rows as $row ) {
+			if ( isset( $row['result'] ) && 'success' === $row['result'] ) {
+				$success[] = $row;
+			}
+		}
+
+		if ( [] === $success ) {
+			return [
+				'averages' => null,
+				'max'      => null,
+			];
+		}
+
+		$averages = [];
+		foreach ( [
+			'duration_seconds'    => 2,
+			'memory_peak_mb'      => 2,
+			'memory_peak_percent' => 1,
+			'memory_growth_mb'    => 2,
+		] as $key => $decimals ) {
+			$mean = self::mean( $success, $key );
+
+			$averages[ $key ] = null === $mean ? null : round( $mean, $decimals );
+		}
+		foreach ( [ 'products_exported', 'products_skipped' ] as $key ) {
+			$mean = self::mean( $success, $key );
+
+			$averages[ $key ] = null === $mean ? 0 : (int) round( $mean );
+		}
+		$averages['runs_counted'] = count( $success );
+
+		$max = [];
+		foreach ( [ 'duration_seconds', 'memory_peak_mb', 'memory_peak_percent' ] as $key ) {
+			$values      = self::numbers( $success, $key );
+			$max[ $key ] = [] === $values ? null : max( $values );
+		}
+
+		return [
+			'averages' => $averages,
+			'max'      => $max,
+		];
+	}
+
+	/**
+	 * The non-null numeric values of a key.
+	 *
+	 * @param array<int, array<string, mixed>> $rows Rows.
+	 * @param string                           $key  Key.
+	 * @return array<int, float>
+	 */
+	private static function numbers( array $rows, string $key ): array {
+		$values = [];
+		foreach ( $rows as $row ) {
+			if ( isset( $row[ $key ] ) && is_numeric( $row[ $key ] ) ) {
+				$values[] = (float) $row[ $key ];
+			}
+		}
+
+		return $values;
+	}
+
+	/**
+	 * The mean of the non-null values of a key, null when there are none.
+	 *
+	 * @param array<int, array<string, mixed>> $rows Rows.
+	 * @param string                           $key  Key.
+	 */
+	private static function mean( array $rows, string $key ): ?float {
+		$values = self::numbers( $rows, $key );
+
+		return [] === $values ? null : array_sum( $values ) / count( $values );
 	}
 
 	/**

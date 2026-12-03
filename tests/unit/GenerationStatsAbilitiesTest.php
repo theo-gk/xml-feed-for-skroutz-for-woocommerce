@@ -119,4 +119,17 @@ class GenerationStatsAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->assertSame( [ 'recorded' => 3 ], ( new Dicha_Skroutz_Feed_Generation_Stats_Abilities( $store ) )->stats( [ 'feed_type' => 'bestprice', 'limit' => 1 ] ) );
 	}
+
+	/**
+	 * Kind: logic. the limit schema uses MAX_RUNS and the output schema has averages and max.
+	 */
+	public function test_schemas_use_max_runs_and_have_averages_and_max(): void {
+		$definition = ( new Dicha_Skroutz_Feed_Generation_Stats_Abilities() )->definitions()['get-generation-stats'];
+		$limit      = $definition['input_schema']['properties']['limit'];
+
+		$this->assertSame( Dicha_Skroutz_Feed_Generation_Stats::MAX_RUNS, $limit['maximum'] );
+		$this->assertSame( Dicha_Skroutz_Feed_Generation_Stats::MAX_RUNS, $limit['default'] );
+		$this->assertSame( [ 'object', 'null' ], $definition['output_schema']['properties']['averages']['type'] );
+		$this->assertSame( [ 'object', 'null' ], $definition['output_schema']['properties']['max']['type'] );
+	}
 }
