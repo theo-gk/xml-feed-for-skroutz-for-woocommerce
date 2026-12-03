@@ -76,6 +76,27 @@ class Dicha_Skroutz_Feed_Creator {
 	private float $start_full_time = 0.0;
 
 	/**
+	 * Memory in use (bytes) when the generation started.
+	 *
+	 * @var int
+	 */
+	private int $start_memory = 0;
+
+	/**
+	 * Peak memory (bytes) of the PHP process when the generation started.
+	 *
+	 * @var int
+	 */
+	private int $peak_memory_before = 0;
+
+	/**
+	 * Number of product ids the product query returned.
+	 *
+	 * @var int
+	 */
+	private int $products_queried = 0;
+
+	/**
 	 * XML generation completed time.
 	 *
 	 * @var float
@@ -205,6 +226,8 @@ class Dicha_Skroutz_Feed_Creator {
 	private function run_generation(): bool {
 
 		$this->start_full_time = microtime( true );
+		$this->start_memory       = memory_get_usage( true );
+		$this->peak_memory_before = memory_get_peak_usage( true );
 
 		// echo '<pre>';
 
@@ -227,6 +250,7 @@ class Dicha_Skroutz_Feed_Creator {
 		$this->heartbeat();
 
 		if ( $this->lock_lost ) {
+			$this->generation_finished( 'lock_lost' );
 			return false;
 		}
 
@@ -237,7 +261,37 @@ class Dicha_Skroutz_Feed_Creator {
 		// write log data
 		$this->write_logs();
 
+		$this->generation_finished( empty( $this->xml_creation_errors ) ? 'success' : 'failed' );
+
 		return empty( $this->xml_creation_errors );
+	}
+
+	/**
+	 * Fires the action with the numbers of the run that just ended.
+	 *
+	 * @param string $result One of success, failed, lock_lost.
+	 *
+	 * @return void
+	 */
+	private function generation_finished( string $result ): void {
+
+		$run = [
+			'feed_type'          => $this->feed_type,
+			'started_at'         => (int) floor( $this->start_full_time ),
+			'duration'           => round( microtime( true ) - $this->start_full_time, 2 ),
+			'memory_start'       => $this->start_memory,
+			'memory_peak_before' => $this->peak_memory_before,
+			'memory_peak'        => memory_get_peak_usage( true ),
+			'memory_limit'       => (int) $this->memory_limit,
+			'products_queried'   => $this->products_queried,
+			'products_exported'  => count( $this->products_for_export ),
+			'products_skipped'   => count( $this->products_with_errors ),
+			'result'             => $result,
+			'errors'             => array_values( $this->xml_creation_errors ),
+			'trigger'            => Dicha_Skroutz_Feed_Generation_Stats::current_trigger(),
+		];
+
+		do_action( 'dicha_skroutz_feed/generation/finished', $run );
 	}
 
 
@@ -249,6 +303,7 @@ class Dicha_Skroutz_Feed_Creator {
 	private function build_product_export_data(): void {
 
 		$skroutz_products = $this->collect_products_for_export();
+		$this->products_queried = count( $skroutz_products );
 		// var_dump( $skroutz_products );
 
 		$product_counter = 0;

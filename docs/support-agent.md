@@ -118,6 +118,13 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 - Αν η ability λείπει: το επίπεδο είναι `off` ή το WordPress είναι παλιότερο από 6.9 (δες "Ο βοηθός AI δεν βλέπει το πρόσθετο").
 - Αν δίνει `dicha_skroutz_feed_preview_query_widened`: πρόσθετο ή θέμα πελάτη πλαταίνει το query προϊόντων. Λύση από developer, όχι από ρύθμιση.
 
+### Ο πελάτης ρωτά "πόση ώρα και μνήμη παίρνει το feed" ή "πέτυχαν οι τελευταίες δημιουργίες;"
+
+- Εργαλείο: `get-generation-stats` (επίπεδο `read`). Λεπτομέρειες: "Στατιστικά των τελευταίων δημιουργιών feed (spec 010)".
+- Χωρίς ability (επίπεδο `off` ή WordPress πριν από 6.9): "Ο βοηθός AI δεν βλέπει το πρόσθετο". Χωρίς AI: option `dicha_skroutz_feed_generation_stats` (`php wp-cli option get dicha_skroutz_feed_generation_stats --format=json`) ή οι γραμμές "Peak memory usage" στα logs.
+- `runs` `[]`: καμία δημιουργία δεν έχει τελειώσει από την έκδοση που έφερε τη λειτουργία (παλιότερες δεν καταγράφονται), ή οι δημιουργίες κόβονται πριν τελειώσουν (δες `get-status` και `get-last-errors`).
+- `memory_peak_percent` πάνω από περίπου 80: ζήτα από τον πάροχο αύξηση του `memory_limit` του PHP πριν το feed αποτύχει.
+
 ### Το get-last-errors δείχνει `timed_out_by_scheduler` ή `job_failed`
 
 - `timed_out_by_scheduler`: ο Action Scheduler έκοψε το action στα 300 s, αλλά το feed φτιάχτηκε (ή φτιάχνεται ακόμα). Έλεγχος: `last_run` στο `get-status`/στη σελίδα ρυθμίσεων. Λύση: καμία. Για μεγάλο κατάλογο σύστησε "No WP Cron" με server cron.
@@ -232,8 +239,9 @@ Meta ανά προϊόν ή παραλλαγή: `dicha_skroutz_feed_custom_avail
 - Η ώρα του cron schedule υπολογίζεται σε UTC.
 - Ο προγραμματισμός (`dicha_skroutz_feed_generation`, `dicha_skroutz_feed_monitor`) ακολουθεί τις options `dicha_skroutz_feed_cron` και `dicha_skroutz_feed_monitor_enabled` από όπου κι αν αλλάξουν (φόρμα, `wp option update`/`add`, κώδικας). Η αποθήκευση της φόρμας ξαναστήνει το cron action ακόμα κι αν η τιμή δεν άλλαξε (επαναφέρει ακυρωμένο action). Τιμή του `dicha_skroutz_feed_cron` που δεν είναι πίνακας με κλειδί `h` αφήνει τον προγραμματισμό όπως είναι. `wp option update dicha_skroutz_feed_monitor_enabled yes` προγραμματίζει το ωριαίο monitor, με κενή τιμή το αφαιρεί.
 - Τα φίλτρα κατηγοριών και ετικετών τυπώνουν στη σελίδα όλους τους όρους (έως 20000 ανά ταξινομία, 2 queries). Όροι αποθηκευμένοι πάνω από το όριο εμφανίζονται επιπλέον ως επιλεγμένοι. Με χιλιάδες όρους η σελίδα ανοίγει αργά (η αναζήτηση AJAX εκκρεμεί, βλ. Follow-ups του spec 003).
+- Το πρόσθετο κρατά τις 10 τελευταίες δημιουργίες feed (option `dicha_skroutz_feed_generation_stats`), κοινές για όλους τους τύπους. Δημιουργίες που κόπηκαν δεν καταγράφονται.
 - Το WP Cron δεν είναι αξιόπιστο σε χαμηλή επισκεψιμότητα.
-- Απεγκατάσταση: σβήνει όλες τις options του πρόσθετου (το change log και τις δύο options πρόσβασης AI), τα transients των abilities (`dicha_skroutz_feed_ab_tok_*`, `dicha_skroutz_feed_ab_rate_*`) και τα προγραμματισμένα actions. Δεν σβήνει meta προϊόντων (EAN, διαθεσιμότητα, Skroutz Price) ούτε τα αρχεία feed στο `uploads/dc-export-feeds/`. Δεν υπάρχει ρύθμιση "Delete all data".
+- Απεγκατάσταση: σβήνει όλες τις options του πρόσθετου (το change log, τα στατιστικά δημιουργιών και τις δύο options πρόσβασης AI), τα transients των abilities (`dicha_skroutz_feed_ab_tok_*`, `dicha_skroutz_feed_ab_rate_*`) και τα προγραμματισμένα actions. Δεν σβήνει meta προϊόντων (EAN, διαθεσιμότητα, Skroutz Price) ούτε τα αρχεία feed στο `uploads/dc-export-feeds/`. Δεν υπάρχει ρύθμιση "Delete all data".
 - Το feed έχει δημόσιο URL (το χρειάζεται το Skroutz).
 - Δεν υπάρχει ελληνική μετάφραση στον κώδικα.
 
@@ -262,7 +270,7 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 | Επίπεδο | Στην οθόνη | Τι επιτρέπει |
 |---|---|---|
 | `off` | Off | Δεν καταχωρίζεται καμία ability του πρόσθετου. |
-| `read` | Read only | `get-status`, `get-last-errors`, `list-settings`, `list-setting-changes`, `explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`, `find-products-missing-data`. |
+| `read` | Read only | `get-status`, `get-last-errors`, `list-settings`, `list-setting-changes`, `explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`, `find-products-missing-data`, `get-generation-stats`. |
 | `read_changes` | Read and change settings | Και το `update-setting`. Για 24 ώρες (For 24 hours) ή `permanent` (Permanently, με τσεκαρισμένη επιβεβαίωση). |
 
 - Ποιος το ορίζει: μόνο άνθρωπος με `manage_options`, στο wp-admin, **Digital Challenge → AI assistant** (ελληνικά "Βοηθός AI"), ενότητα **Skroutz/BestPrice XML**. Η σελίδα είναι κοινή (`includes/shared/class-dc-ai-assistant.php`, δεν αλλάζει εδώ).
@@ -484,11 +492,54 @@ Spec: `docs/specs/009-find-products-missing-data.md`. Ability `find-products-mis
 
 **Σειρά για τον agent:** `find-products-missing-data` (ποια προϊόντα) → `explain-product` για ένα προϊόν (γιατί, πού διορθώνεται) → `get-skroutz-feed-rules` με το `section` της ομάδας (ο κανόνας). Ο agent λέει στον πελάτη τι βρήκε και πού διορθώνεται. Δεν συμπληρώνει EAN, εικόνες, κατηγορίες ή τιμές: τα πεδία προϊόντων τα αλλάζει άνθρωπος.
 
+### Στατιστικά των τελευταίων δημιουργιών feed (spec 010)
+
+Spec: `docs/specs/010-get-generation-stats.md`. Ability `get-generation-stats`: επίπεδο `read`, `readonly`, δικαίωμα `manage_options`, χωρίς preview token. Απαντά "πόση ώρα και μνήμη παίρνει το feed, πόσα προϊόντα μπήκαν, πέτυχαν οι τελευταίες δημιουργίες;" χωρίς να διαβάζει τα logs του WooCommerce (που δεν γράφουν τίποτα με log level `disabled`). Δεν ξεκινά δημιουργία και δεν γράφει τίποτα. Τα στοιχεία αποθηκεύονται στο τέλος κάθε δημιουργίας στην option `dicha_skroutz_feed_generation_stats` (autoload off, τα στοιχεία είναι δεδομένα και όχι ρύθμιση, άρα δεν υπάρχουν στο change log). Κρατιούνται οι 10 τελευταίες δημιουργίες για όλους τους τύπους feed μαζί.
+
+| | |
+|---|---|
+| Είσοδος | `feed_type` (string, μόνο `a-z0-9_-`, έως 40 χαρακτήρες, προεπιλογή κενό = όλοι οι τύποι, π.χ. `skroutz`), `limit` (ακέραιος 1 έως 10, προεπιλογή 10: πόσες δημιουργίες επιστρέφονται το πολύ). Τίποτα υποχρεωτικό, τίποτα άλλο δεν δέχεται (`ability_invalid_input`). |
+| Έξοδος | `runs` (νεότερη πρώτη, έως `limit`), `recorded` (πόσες δημιουργίες είναι αποθηκευμένες, όλων των τύπων), `max_runs` (10), `feed_type` (το φίλτρο), `last_generation` (ISO 8601 UTC της τελευταίας επιτυχημένης εγγραφής αρχείου, `dicha_skroutz_feed_last_run`, null αν ποτέ), `averages` και `max` (παρακάτω). |
+
+**`averages` και `max`:** υπολογίζονται μόνο από τις δημιουργίες με `result` = `success` ανάμεσα σε αυτές που επιστρέφονται, δηλαδή μετά το `feed_type` και το `limit`. Αν καμία δεν πέτυχε, και τα δύο είναι null ολόκληρα (ένας έλεγχος: αν `averages` είναι null, δεν υπάρχουν επιτυχημένες δημιουργίες στο παράθυρο).
+- `averages`: `duration_seconds`, `memory_peak_mb`, `memory_growth_mb` (2 δεκαδικά), `memory_peak_percent` (1 δεκαδικό), `products_exported`, `products_skipped` (ακέραιοι), `runs_counted` (πόσες επιτυχημένες μπήκαν στον μέσο όρο). Κάθε πεδίο μετράει μόνο τις τιμές που δεν είναι null: το `memory_growth_mb` μπορεί να είναι null ως μέσος όρος αν όλες οι δημιουργίες το έχουν null.
+- `max`: `duration_seconds`, `memory_peak_mb`, `memory_peak_percent`, το μέγιστο κάθε πεδίου χωριστά (δεν είναι απαραίτητα από την ίδια δημιουργία). Null για πεδίο χωρίς τιμές.
+- Δεν είναι κείμενο περίληψης: είναι αριθμοί. Οι αποτυχημένες (`failed`, `lock_lost`) δεν μετράνε, άρα δες και τα `runs`.
+
+**Πεδία κάθε `runs[]`:** `feed_type`, `started_at` (ISO 8601 UTC), `duration_seconds`, `result`, `trigger`, `products_queried` (ids που επέστρεψε το query προϊόντων), `products_exported` (στοιχεία `<product>` που γράφτηκαν, ένα variable προϊόν μπορεί να δώσει πολλά), `products_skipped` (στοιχεία που έμειναν έξω λόγω σφάλματος), `memory_start_mb`, `memory_peak_before_mb`, `memory_peak_mb`, `memory_growth_mb`, `memory_limit_mb`, `memory_peak_percent`, `errors` (έως 3 μηνύματα των 200 χαρακτήρων).
+
+| `result` | Σημασία |
+|---|---|
+| `success` | Η δημιουργία τελείωσε και το αρχείο γράφτηκε. |
+| `failed` | Το αρχείο δεν γράφτηκε (υπάρχουν `errors`, με τη διαδρομή του φακέλου στον server). Δες το σύμπτωμα "XML feed generation failed". |
+| `lock_lost` | Άλλη δημιουργία πήρε το lock (το δικό μας έληξε μετά από 30 λεπτά): η δημιουργία σταμάτησε χωρίς να γράψει αρχείο. |
+
+| `trigger` | Τι την ξεκίνησε |
+|---|---|
+| `action_scheduler` | Το προγραμματισμένο action `dicha_skroutz_feed_generation` (και WP-CLI `action-scheduler run`). |
+| `manual` | Το κουμπί **Update XML feed**. |
+| `wp_cli` | `wp dicha-skroutz-xml generate`. |
+| `server_cron` | Το script `includes/dicha-skroutz-feed-create-cron.php`. |
+| `other` | Κώδικας που κάλεσε τη δημιουργία αλλιώς. |
+
+**Όρια και συμπεριφορά:**
+
+- Δεν καταγράφονται: δημιουργία που κόπηκε πριν τελειώσει (fatal error, χρονικό όριο, exception: τις δείχνουν τα `get-status` και `get-last-errors`) και δημιουργία που αρνήθηκε το lock (`get-status` → `generation_running`). Ούτε προεπισκοπήσεις (`explain-product` κ.λπ.).
+- Η μνήμη κορυφής (`memory_peak_mb`) είναι της όλης διεργασίας PHP, άρα μπορεί να περιλαμβάνει δουλειά πριν από τη δημιουργία (π.χ. άλλα Action Scheduler actions). Όταν αυτή η δουλειά έφτασε στην κορυφή (`memory_peak_mb` όχι πάνω από `memory_peak_before_mb`), το `memory_growth_mb` είναι null: η αύξηση της δημιουργίας δεν είναι γνωστή. Μην το διαβάζεις ως 0. Σε μικρούς καταλόγους (λίγα προϊόντα) είναι συχνά null: η μνήμη μετριέται σε κομμάτια των 2 MB και η δημιουργία χωράει στην κορυφή που έχει ήδη φτάσει το PHP στην εκκίνηση του WordPress και του WooCommerce, άρα η κορυφή δεν ανεβαίνει. Δεν είναι σφάλμα. Σε μεγάλο κατάλογο η δημιουργία ανεβάζει την κορυφή και η αύξηση φαίνεται.
+- `memory_peak_percent` είναι το `memory_peak_mb` προς το `memory_limit_mb` (null αν το όριο είναι 0). Κοντά στο 100: αύξηση του `memory_limit` (πάροχος).
+- Τα μηνύματα `errors` περιέχουν τη διαδρομή του φακέλου στον server: δεν τα επικολλάς σε δημόσιο χώρο.
+- Δύο διαφορετικοί τύποι feed που τελειώνουν την ίδια στιγμή μπορεί να χάσουν μία εγγραφή (δεν χάνεται ποτέ το feed).
+- Ο πελάτης δεν έχει οθόνη για αυτά. Η option σβήνεται στην απεγκατάσταση.
+- Το action `dicha_skroutz_feed/generation/finished` για developers: `docs/developer.md` → "Public filters and actions".
+- Όριο ρυθμού: 60 κλήσεις ανάγνωσης το λεπτό ανά χρήστη (`dc_rate_limited`). Κοινά σφάλματα: `dc_agent_access_denied`, `ability_invalid_input`.
+
+**Σειρά για τον agent:** `get-generation-stats` (πόση ώρα, αν πέτυχε) → `get-status` και `get-last-errors` (αν λείπουν δημιουργίες) → `find-products-missing-data` ή `explain-product` (ποια προϊόντα μένουν έξω και γιατί). Ο agent δεν υπόσχεται ότι αύξηση μνήμης λύνει το πρόβλημα και δεν ξεκινά δημιουργία.
+
 ### Τι δεν μπορεί να κάνει ο βοηθός
 
 - **Δεν μπορεί να ξεκινήσει δημιουργία του feed.** Δεν υπάρχει ability `generate-feed` (απόφαση: η δημιουργία είναι βαριά και δεν ξεκινά από MCP). Το κουμπί **Update XML feed**, το WP-CLI και το πρόγραμμα παραμένουν οι τρόποι.
 - Δεν αλλάζει το επίπεδο πρόσβασης ούτε το `..._until` (`dc_not_changeable`), πεδία προϊόντων (EAN, διαθεσιμότητα, Skroutz Price) ή δεδομένα.
-- Δεν αλλάζει ούτε διορθώνει προϊόντα: οι custom abilities (`explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`, `find-products-missing-data`) μόνο διαβάζουν και λένε πού διορθώνεται κάθε πρόβλημα. Δεν ξεκινούν δημιουργία και δεν αλλάζουν το αρχείο feed.
+- Δεν αλλάζει ούτε διορθώνει προϊόντα: οι custom abilities (`explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`, `find-products-missing-data`, `get-generation-stats`) μόνο διαβάζουν και λένε πού διορθώνεται κάθε πρόβλημα. Δεν ξεκινούν δημιουργία και δεν αλλάζουν το αρχείο feed.
 
 ### Τι δεν κάνει ο agent χωρίς άνθρωπο
 

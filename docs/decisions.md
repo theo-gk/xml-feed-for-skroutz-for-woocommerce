@@ -3,6 +3,61 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Spec 010, get-generation-stats (Theo, 2026-12-03)
+
+- **Write path: yes (Theo, 2026-12-03).** This is the open decision of "Specs 006 to 009" below
+  (bullet "009 needs Theo's decision...", numbered 009 there, spec 010 now). At the end of
+  `run_generation()` the creator fires a new public action `dicha_skroutz_feed/generation/finished`
+  with the run's numbers (start, duration, peak memory, memory limit, products exported, products
+  skipped, result, trigger). A small listener class keeps the last 10 runs in the non-autoloaded
+  option `dicha_skroutz_feed_generation_stats`, which `uninstall.php` already removes
+  (`dicha_skroutz_feed_%`). The read ability `get-generation-stats` reports them (Read only,
+  `manage_options`, never starts a generation).
+- **Byte-for-byte rule, against `dev`:** `git diff dev -- admin/class-dc-skroutz-feed-creator.php`
+  shows only added lines, and the generated feed equals `.git/dc-feed-baseline-skroutz.xml` except
+  for `<created_at>`.
+- **Not re-raised:** the whole catalogue in one run (Spec 005, "Feed generation in one run").
+- **Open questions of spec 010 (Theo, 2026-12-03):** 1) yes, the stored row also has `feed_type`,
+  `memory_start`, `products_queried` and up to 3 file-write errors; 2) the 10 runs are shared by all
+  feed types; 3) accepted: no lock for two feed types finishing at once (one statistic may be lost,
+  never feed data); 4) no `== Filters ==` section in `README.txt`, only a "Dev:" changelog line plus
+  `docs/developer.md`, and Theo adds the hook to the ClickUp developer page; 5) `get-status` and
+  `get-last-errors` stay unchanged. Everything goes in the same PR.
+- **Performance review of the spec (PASS, three minor findings accepted by Theo, written into the
+  spec):** a) at the start of `run_generation()` the creator also keeps `memory_get_peak_usage( true )`
+  as `memory_peak_before` (added lines only, log line unchanged); `report()` returns
+  `memory_growth_mb` null when `memory_peak` ≤ `memory_peak_before` (the peak came from earlier work in
+  the same process, e.g. other Action Scheduler actions); null was chosen over a flag so a wrong number
+  cannot be read; b) `docs/developer.md` says listeners of `dicha_skroutz_feed/generation/finished` run
+  inside the generation (lock held, time limit) and must be fast, slow or external work goes to its own
+  Action Scheduler action (`as_enqueue_async_action()`); c) the Performance budget has "Orders: not
+  read." and "External calls: 0."
+- **Kickoff.** One spec, so the parallel question was skipped. No browser QA: the ability has no screen.
+- **Review round 1 (2026-12-03):** code, security and performance (code) PASS on `ac6fdee`. Task 4
+  (averages, max, F-UP-010-01/-02) added at Theo's request; delta review on `54188d7`: code and security
+  PASS. F-UP-010-04 (Theo, 2026-12-03): the schema-keys test was dropped (wiring, testing.md), `8d449dc`.
+- **Addendum after review (Theo, 2026-12-03), same PR #12, task 4:** the ability returns `averages` and
+  `max`, numbers computed only from the `success` runs among the runs returned (after `feed_type` and
+  `limit`): averages of duration, peak MB, peak percent, growth MB (non-null values only), products
+  exported and skipped, with `runs_counted`; maxima of duration, peak MB and peak percent. With no
+  success run both are null as a whole (architect's choice over an object of nulls: one check for the
+  agent). Rounding as the per-run fields, counts as ints. This is not the prose "summary" field refused
+  in spec 007: these are numbers.
+- **Follow-ups F-UP-010-01 and -02 (Theo): fixed in task 4** (`limit` description and `MAX_RUNS`, with
+  one more `require_once` in the four existing ability tests; test docblocks `Kind: data.` /
+  `Kind: logic.`). **F-UP-010-03 (Theo): kept** the hint in `docs/support-agent.md` to ask the host for a
+  higher `memory_limit` when `memory_peak_percent` is above about 80. The three IDs are removed and
+  never reused.
+- **Why `memory_growth_mb` is mostly null on the local site (no code change).** The local catalogue has
+  6 products: the generation fits inside the memory peak PHP already reached while booting WordPress
+  and WooCommerce. Memory is measured with `real_usage = true`, in 2 MB chunks, so the peak does not
+  rise and `memory_peak` equals `memory_peak_before`: null by design of performance finding a. On a
+  real catalogue the generation raises the peak and the growth shows; the local `server_cron` run
+  shows 2.0. `memory_reset_peak_usage()` (PHP 8.2+) is not used: it would change the peak the log
+  writes, and the minimum PHP is 7.4.
+- **Next (for the next session):** after PR #12 is merged, in a new session from the updated `dev`:
+  spec 011 `list-setting-values`.
+
 ## Spec 009, find products missing data (Theo, 2026-12-03)
 
 - **Spec order (Theo, 2026-12-03).** Spec 008 was used for the DCP-020 refresh, so the numbering
@@ -12,7 +67,7 @@ each section.
   | Spec | Abilities | Status |
   |---|---|---|
   | 009 | `find-products-missing-data` | built in PR #11 (`feature/009-find-products-missing-data`) |
-  | 010 | `get-generation-stats` | not written; needs Theo's yes on the write path ("Specs 006 to 009" below) first |
+  | 010 | `get-generation-stats` | built in PR #12 (`feature/010-get-generation-stats`); Theo said yes to the write path on 2026-12-03 ("Spec 010" above) |
   | 011 | `list-setting-values` | not written; moved to the end by Theo |
 
   This replaces the "Numbering shifts" line of spec 007 and the numbers in the table of
@@ -112,7 +167,8 @@ level Read only, with permission `manage_options`, and none starts a generation.
   products per call, with a keyset cursor on the product id, primed caches, and the same data
   helper getters the creator uses to decide "no image", "no category" and "price 0". It reuses
   006's checks.
-- **009 needs Theo's decision before its spec is written (open).** Today the duration, peak
+- **009 needs Theo's decision before its spec is written (decided: yes, Theo 2026-12-03, now spec 010,
+  see "Spec 010" above).** Today the duration, peak
   memory and counts exist only as WooCommerce log lines. Nothing is written at log level
   `disabled`, and counts are written only at `full`. The log handler can be the database or
   files. So reading the logs is fragile, and the architect recommends against it. The
@@ -334,5 +390,5 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 | DCP-017 | applied | 2026-11-30 | #1 | Greek link text now English; no `-el.po` in the repo (translations from wordpress.org), so the Greek is not moved; `.pot` updated by hand. |
 | DCP-018 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `CLAUDE.md` or `.junie/` in the repo before. |
 | DCP-019 | applied | 2026-11-30 | #5 | Change log option `dicha_skroutz_feed_change_log`, 20 watched options from the settings registry (spec 004). |
-| DCP-020 | applied | 2026-12-03 | feature/008-dcp-020-refresh (PR #10) | Refreshed from 0.10.0 (spec 005) to 1.2.0 (spec 008): contract JSON byte for byte, access class warn() with error_log(), abilities class sorted()/capability()/capabilities/required_capabilities, capabilities on the 3 custom definitions. Intended differences from the template: Agent_Status ($agent_status and its resets), no failed_jobs(), no license check. |
+| DCP-020 | applied | 2026-12-03 | #12 | Refreshed from 0.10.0 (spec 005) to 1.2.0 (spec 008): contract JSON byte for byte, access class warn() with error_log(), abilities class sorted()/capability()/capabilities/required_capabilities, capabilities on the custom definitions. Spec 010 (#12) added the custom ability `get-generation-stats` after "Rules for every ability". Intended differences from the template: Agent_Status ($agent_status and its resets), no failed_jobs(), no license check. |
 | DCP-023 | applied | 2026-12-03 | chore/dc-repo-update-1.2.0 | `dev` created from `main` and made the default branch by Theo before this run (no open PRs to move). AGENTS.md has the Work/Release branch lines; the release-branch job is added to the repo's own `.github/workflows/release.yml` (DCP-006 stays skipped). |
