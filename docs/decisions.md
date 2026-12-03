@@ -3,6 +3,21 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Spec 012, DCP-020 files to includes/ai/ (Theo, 2026-12-04)
+
+- **Apply now.** DCP-020 1.3.0 Detect gave "Old place"; spec 012 moves the files (Apply step 2
+  "From the old place").
+- **Deliberate deviation from the pattern.** Besides the access class, the abilities class and the
+  contract, the plugin's five own ability classes also move to `includes/ai/`
+  (`class-dc-skroutz-feed-rules-abilities.php`, `-product-abilities.php`,
+  `-missing-data-abilities.php`, `-generation-stats-abilities.php`,
+  `-setting-values-abilities.php`). Only those `*-abilities.php` files: their helper and domain
+  classes (rules file, missing data, scan window, generation stats, setting values, product
+  entry/checks/explainer, agent status, node warnings) stay in `includes/`. It also fits the
+  layout line of the dc-dev-team 1.3.0 standard ("includes/ai/ AI access and abilities classes").
+  `/dc-dev-team:repo-update` must not report these files as misplaced.
+- File names keep the repo scheme; no class, option, hook or ability is renamed.
+
 ## Cycle closed: specs 001 to 011 (Theo, 2026-12-03)
 
 The work planned at adoption (2026-11-30) is built: the adoption and the DC patterns (PR #1),
