@@ -31,6 +31,8 @@ require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-scan-windo
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-missing-data-abilities.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-generation-stats.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-generation-stats-abilities.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-setting-values.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-setting-values-abilities.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings-registry.php';
 
