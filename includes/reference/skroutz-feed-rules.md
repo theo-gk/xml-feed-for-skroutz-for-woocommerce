@@ -10,7 +10,7 @@ what the plugin does not check itself. Each section starts with `## <Skroutz fie
 - Sources:
   - English: https://github.com/skroutz/developer.skroutz.gr/blob/master/source/localizable/products/xml_feed/index.en.html.md.erb
   - Greek: https://github.com/skroutz/developer.skroutz.gr/blob/master/source/localizable/products/xml_feed/index.el.html.md.erb
-- Read on 2026-12-01 (last commit of the sources 2026-11-13).
+- Read on 2026-12-04 (last commit of the sources 2026-11-13).
 - How to update: keep the section ids, update the date above, and update `Dicha_Skroutz_Feed_Node_Warnings` when a checked limit changes.
 
 ## General rules {#general}
@@ -203,6 +203,44 @@ Node: `quantity`. Required: yes. Max: 8 characters.
 
 Plugin checks: quantity.required, quantity.range
 
+## Season {#season}
+
+Node: `season`. Required: no. Max: 100 characters.
+
+- The season associated with the product. Useful for fashion and seasonal items. Example: `SS26`.
+- Product level only.
+
+Plugin checks: season.max_length
+
+## Size Fit {#size_fit}
+
+Node: `size_fit`. Required: no. Max: 100 characters.
+
+- The fit type of the product. Applicable to fashion/apparel items. Example: `regular`.
+- Product level only.
+
+Plugin checks: size_fit.max_length
+
+## Author {#author}
+
+Node: `author`. Required: no. Max: 255 characters.
+
+- The author of the product. Useful for books and publications. Example: `J.K. Rowling`.
+- Product level only.
+- A Specifications entry for it is ignored.
+
+Plugin checks: author.max_length
+
+## Country of Origin {#country_of_origin}
+
+Node: `country_of_origin`. Required: no. Max: 255 characters.
+
+- The country where the product was manufactured. Example: `Greece`.
+- Product level only. No allowed values or format are stated.
+- A Specifications entry for it is ignored.
+
+Plugin checks: country_of_origin.max_length
+
 ## Size Variations {#size_variations}
 
 Node: `variations`. Required: no (footnote 4: recommended where sizes are required). Max: none stated.
@@ -283,9 +321,7 @@ Plugin checks: variation_ean.max_length, variation_ean.digits
 Not written by the plugin. Required: no.
 
 - Wholesale Price: 2 decimals, `>= 0`, without VAT.
-- Season: max 100. Size Fit: max 100.
 - Outlet: max 1; `Y`, `N`, `Yes`, `No` (also per variation).
-- Author: max 255. Country of Origin: max 255.
 - Expiration Date: max 255, format `YYYY-MM-DD`.
 - Specifications (`<spec name>`): no HTML, not for fields that already exist.
 - InStock: deprecated.

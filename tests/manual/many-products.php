@@ -2,13 +2,16 @@
 /**
  * Fixture (spec 009), local site only: many published products, to measure the missing-data scan.
  *
- * php wp-cli eval-file wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/tests/manual/many-products.php create [n] [variable <v>]
+ * php wp-cli eval-file wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/tests/manual/many-products.php create [n] [variable <v>] [fields]
  * php wp-cli eval-file wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/tests/manual/many-products.php delete
  *
  * `create` makes n (100 by default) published simple products, or with `variable <v>` variable products of v
  * variations each in the first colour attribute of the settings. Price 10, in stock, one category, no EAN, a copied
  * image (its own file in `uploads/dc-perf-fixture/`) on all but every tenth product. Every post and term carries the
  * meta `_dc_perf_fixture`; the attributes the script created are remembered in the option `dc_perf_fixture_attributes`.
+ * With `fields` (spec 013) every product (not its variations) also gets the non-variation attribute `dcperffit`
+ * (created when missing, terms `DC fit A` and `DC fit B`, both on every product) and the meta `dc_perf_author` =
+ * `DC perf author`; the attribute and terms are recorded and marked too, so `delete` removes them.
  * `delete` removes only what carries the marker and prints the marker count (0).
  */
 
@@ -92,7 +95,7 @@ if ( 'delete' === $dc_action ) {
 }
 
 if ( 'create' !== $dc_action ) {
-	WP_CLI::error( 'Usage: eval-file many-products.php create [n] [variable <v>] | delete' );
+	WP_CLI::error( 'Usage: eval-file many-products.php create [n] [variable <v>] [fields] | delete' );
 }
 
 if ( dc_many_posts( $dc_marker ) ) {
@@ -105,6 +108,9 @@ $dc_variation = $dc_variable ? max( 1, (int) ( $args[3] ?? 4 ) ) : 0;
 $dc_created   = [];
 $dc_color     = '';
 $dc_term_ids  = [];
+$dc_fields    = in_array( 'fields', array_slice( $args, 1 ), true );
+$dc_fit_ids   = [];
+$dc_all       = [];
 
 if ( $dc_variable ) {
 	$dc_slugs = (array) get_option( 'dicha_skroutz_feed_color', [] );
@@ -131,14 +137,7 @@ if ( $dc_variable ) {
 		$dc_created[] = $dc_slug;
 	}
 
-	update_option(
-		'dc_perf_fixture_attributes',
-		[
-			'created' => $dc_created,
-			'all'     => [ $dc_slug ],
-		],
-		false
-	);
+	$dc_all = [ $dc_slug ];
 
 	for ( $dc_i = 1; $dc_i <= $dc_variation; $dc_i++ ) {
 		$dc_term = wp_insert_term( 'DC perf ' . $dc_i, $dc_color, [ 'slug' => 'dcperf-' . $dc_i ] );
@@ -151,6 +150,51 @@ if ( $dc_variable ) {
 		$dc_term_ids[ $dc_i ] = $dc_term['term_id'];
 	}
 }
+
+if ( $dc_fields ) {
+	$dc_fit_tax = wc_attribute_taxonomy_name( 'dcperffit' );
+
+	if ( ! taxonomy_exists( $dc_fit_tax ) ) {
+		$dc_id = wc_create_attribute(
+			[
+				'name'         => 'dcperffit',
+				'slug'         => 'dcperffit',
+				'type'         => 'select',
+				'order_by'     => 'menu_order',
+				'has_archives' => false,
+			]
+		);
+
+		if ( is_wp_error( $dc_id ) ) {
+			WP_CLI::error( $dc_id->get_error_message() );
+		}
+
+		register_taxonomy( $dc_fit_tax, [ 'product' ], [ 'hierarchical' => false ] );
+		$dc_created[] = 'dcperffit';
+	}
+
+	$dc_all[] = 'dcperffit';
+
+	foreach ( [ 'a' => 'DC fit A', 'b' => 'DC fit B' ] as $dc_key => $dc_name ) {
+		$dc_term = wp_insert_term( $dc_name, $dc_fit_tax, [ 'slug' => 'dcperffit-' . $dc_key ] );
+
+		if ( is_wp_error( $dc_term ) ) {
+			WP_CLI::error( $dc_term->get_error_message() );
+		}
+
+		update_term_meta( $dc_term['term_id'], $dc_marker, 1 );
+		$dc_fit_ids[] = $dc_term['term_id'];
+	}
+}
+
+update_option(
+	'dc_perf_fixture_attributes',
+	[
+		'created' => $dc_created,
+		'all'     => $dc_all,
+	],
+	false
+);
 
 $dc_source = get_posts(
 	[
@@ -230,6 +274,18 @@ for ( $dc_p = 1; $dc_p <= $dc_n; $dc_p++ ) {
 		$dc_product->set_image_id( $dc_make_image() );
 	}
 
+	$dc_attributes = [];
+
+	if ( $dc_fields ) {
+		$dc_fit = new WC_Product_Attribute();
+		$dc_fit->set_id( wc_attribute_taxonomy_id_by_name( $dc_fit_tax ) );
+		$dc_fit->set_name( $dc_fit_tax );
+		$dc_fit->set_options( $dc_fit_ids );
+		$dc_fit->set_visible( true );
+		$dc_fit->set_variation( false );
+		$dc_attributes[] = $dc_fit;
+	}
+
 	if ( $dc_variable ) {
 		$dc_attribute = new WC_Product_Attribute();
 		$dc_attribute->set_id( wc_attribute_taxonomy_id_by_name( $dc_color ) );
@@ -237,11 +293,20 @@ for ( $dc_p = 1; $dc_p <= $dc_n; $dc_p++ ) {
 		$dc_attribute->set_options( array_values( $dc_term_ids ) );
 		$dc_attribute->set_visible( true );
 		$dc_attribute->set_variation( true );
-		$dc_product->set_attributes( [ $dc_attribute ] );
+		$dc_attributes[] = $dc_attribute;
+	}
+
+	if ( $dc_attributes ) {
+		$dc_product->set_attributes( $dc_attributes );
 	}
 
 	$dc_id = $dc_product->save();
 	update_post_meta( $dc_id, $dc_marker, 1 );
+
+	if ( $dc_fields ) {
+		update_post_meta( $dc_id, 'dc_perf_author', 'DC perf author' );
+	}
+
 	$dc_first = $dc_first ? $dc_first : $dc_id;
 
 	for ( $dc_v = 1; $dc_v <= $dc_variation; $dc_v++ ) {

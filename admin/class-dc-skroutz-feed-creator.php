@@ -118,6 +118,13 @@ class Dicha_Skroutz_Feed_Creator {
 	private array $fields_in_cdata = [];
 
 	/**
+	 * The optional fields (season, size_fit, author, country_of_origin) of the feed.
+	 *
+	 * @var Dicha_Skroutz_Feed_Optional_Fields|null
+	 */
+	private ?Dicha_Skroutz_Feed_Optional_Fields $optional_fields = null;
+
+	/**
 	 * If a language switch is active.
 	 *
 	 * @var bool
@@ -380,6 +387,8 @@ class Dicha_Skroutz_Feed_Creator {
 					$this->get_simple_product_data( $product )
 				);
 
+				$node_data += $this->optional_fields->for_node( $product );
+
 				$node_data = apply_filters( 'dicha_skroutz_feed_custom_node_data', $node_data, $product, [], $this->feed_type );
 
 				$data_contain_no_errors = $this->detect_data_errors( $node_data );
@@ -534,6 +543,9 @@ class Dicha_Skroutz_Feed_Creator {
 					$groups_skus_list = [];
 					$groups_count     = count( $variations_groups );
 
+					// the optional fields come from the parent product, read once for every group
+					$optional_nodes = $this->optional_fields->for_node( $product );
+
 					foreach ( $variations_groups as $variations_group ) {
 
 						// gather variable (parent) product data
@@ -545,6 +557,8 @@ class Dicha_Skroutz_Feed_Creator {
 							$parent_level_data,
 							$this->get_variations_group_data( $product, $variations_group['group_variations'], $has_size_variations, $groups_skus_list, $groups_count ),
 						);
+
+						$node_data += $optional_nodes;
 
 						$node_data = apply_filters( 'dicha_skroutz_feed_custom_node_data', $node_data, $product, $variations_group, $this->feed_type );
 
@@ -792,6 +806,7 @@ class Dicha_Skroutz_Feed_Creator {
 			'cats_incl_mode'            => get_option( 'dicha_skroutz_incl_excl_mode_categories' ),
 			'tags_incl_mode'            => get_option( 'dicha_skroutz_incl_excl_mode_tags' ),
 			'cats_with_no_vars_support' => (array) apply_filters( 'dicha_skroutz_feed_cats_with_no_variations_support', [], $this->feed_type ),
+			'optional_fields'           => Dicha_Skroutz_Feed_Optional_Fields::stored_configs(),
 		];
 
 		$this->options = apply_filters( 'dicha_skroutz_feed_custom_options', $options, $this->feed_type );
@@ -808,6 +823,8 @@ class Dicha_Skroutz_Feed_Creator {
 		require_once 'class-dc-skroutz-feed-data-helper.php';
 
 		$this->data_helper = new Dicha_Skroutz_Feed_Data_Helper( $this->options, $this->feed_type );
+
+		$this->optional_fields = new Dicha_Skroutz_Feed_Optional_Fields( (array) ( $this->options['optional_fields'] ?? [] ) );
 	}
 
 
@@ -1744,7 +1761,11 @@ class Dicha_Skroutz_Feed_Creator {
 			'category',
 			'description',
 			'image',
-			'additional_imageurl'
+			'additional_imageurl',
+			'season',
+			'size_fit',
+			'author',
+			'country_of_origin'
 		], $this->feed_type );
 	}
 }
