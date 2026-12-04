@@ -8,6 +8,8 @@ use Brain\Monkey\Functions;
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings-registry.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-value-source.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-optional-fields.php';
 
 class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 
@@ -35,6 +37,9 @@ class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 				'wp_unslash'    => null,
 				'wc_clean'      => static function ( $value ) {
 					return is_array( $value ) ? array_map( 'wc_clean', $value ) : trim( strip_tags( (string) $value ) );
+				},
+				'sanitize_text_field' => static function ( $text ) {
+					return trim( strip_tags( (string) $text ) );
 				},
 				'sanitize_email' => static function ( $email ) {
 					return filter_var( trim( (string) $email ), FILTER_VALIDATE_EMAIL ) ? trim( (string) $email ) : '';
@@ -219,5 +224,63 @@ class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 		$GLOBALS['pagenow'] = 'admin-ajax.php';
 
 		$this->assertFalse( Dicha_Skroutz_Feed_Settings::is_truncated_save() );
+	}
+
+	/**
+	 * @return array<string, array{0: string, 1: mixed, 2: array<string, string>}>
+	 */
+	public function optional_field_inputs(): array {
+		return [
+			'season form shape'        => [ 'season', [ 'source' => 'attribute:yliko', 'meta_key' => '', 'text' => '' ], [ 'source' => 'attribute', 'attribute' => 'yliko', 'meta_key' => '', 'text' => '' ] ],
+			'size fit object shape'    => [ 'size_fit', [ 'source' => 'attribute', 'attribute' => 'fit' ], [ 'source' => 'attribute', 'attribute' => 'fit', 'meta_key' => '', 'text' => '' ] ],
+			'author custom field'      => [ 'author', [ 'source' => 'meta', 'meta_key' => ' dc_author<b> ', 'text' => 'x' ], [ 'source' => 'meta', 'attribute' => '', 'meta_key' => 'dc_author', 'text' => '' ] ],
+			'country keeps the text'   => [ 'country_of_origin', [ 'source' => 'text', 'text' => ' Ελλάδα ' ], [ 'source' => 'text', 'attribute' => '', 'meta_key' => '', 'text' => 'Ελλάδα' ] ],
+			'season refuses text'      => [ 'season', [ 'source' => 'text', 'text' => 'SS26' ], [ 'source' => '', 'attribute' => '', 'meta_key' => '', 'text' => '' ] ],
+			'unknown source'           => [ 'author', [ 'source' => 'nope' ], [ 'source' => '', 'attribute' => '', 'meta_key' => '', 'text' => '' ] ],
+			'not an array'             => [ 'season', 'attribute:yliko', [ 'source' => '', 'attribute' => '', 'meta_key' => '', 'text' => '' ] ],
+			'not posted'               => [ 'country_of_origin', null, [ 'source' => '', 'attribute' => '', 'meta_key' => '', 'text' => '' ] ],
+		];
+	}
+
+	/**
+	 * logic: the four optional field sanitizers take the form's shape and the stored object, and a second run gives the same result.
+	 *
+	 * @dataProvider optional_field_inputs
+	 */
+	public function test_optional_field_sanitizers_accept_both_shapes( string $field, $input, array $expected ): void {
+
+		$option = Dicha_Skroutz_Feed_Optional_Fields::FIELDS[ $field ]['option'];
+		$once   = $this->run_for( $option, 'sanitize_' . $field, $input );
+
+		$this->assertSame( $expected, $once );
+		$this->assertSame( $once, $this->run_for( $option, 'sanitize_' . $field, $once ) );
+	}
+
+	/**
+	 * logic: on a truncated save an optional field keeps its stored config (sanitized), whatever was posted.
+	 */
+	public function test_truncated_save_keeps_the_stored_optional_fields(): void {
+
+		$GLOBALS['pagenow']        = 'options.php';
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST['option_page']      = Dicha_Skroutz_Feed_Settings::OPTION_GROUP;
+
+		Functions\when( 'add_settings_error' )->justReturn( null );
+
+		$this->stored['dicha_skroutz_feed_season']            = [ 'source' => 'attribute', 'attribute' => 'yliko' ];
+		$this->stored['dicha_skroutz_feed_country_of_origin'] = [ 'source' => 'text', 'text' => 'Greece' ];
+
+		$this->assertSame(
+			[ 'source' => 'attribute', 'attribute' => 'yliko', 'meta_key' => '', 'text' => '' ],
+			$this->run_for( 'dicha_skroutz_feed_season', 'sanitize_season', [ 'source' => '' ] )
+		);
+		$this->assertSame(
+			[ 'source' => 'text', 'attribute' => '', 'meta_key' => '', 'text' => 'Greece' ],
+			$this->run_for( 'dicha_skroutz_feed_country_of_origin', 'sanitize_country_of_origin', null )
+		);
+		$this->assertSame(
+			[ 'source' => '', 'attribute' => '', 'meta_key' => '', 'text' => '' ],
+			$this->run_for( 'dicha_skroutz_feed_author', 'sanitize_author', [ 'source' => 'meta', 'meta_key' => 'x' ] )
+		);
 	}
 }

@@ -1,21 +1,31 @@
-(function($) {
+jQuery(function($) {
 	'use strict';
-	$(document).ready(function() {
-		$('.xml-feed-for-skroutz-for-woocommerce-settings select.select-woo-input').selectWoo({width: '300px'});
 
-		const minutesInput = $('.dicha-skroutz-cron-minute-input-wrapper');
+	$('.xml-feed-for-skroutz-for-woocommerce-settings select.select-woo-input').selectWoo({width: '300px'});
 
-		$('#dicha_skroutz_feed_cron_hour').on('change', function() {
-			$(this).val() < 1 ? minutesInput.hide() : minutesInput.show();
-		});
+	const minutesInput = $('.dicha-skroutz-cron-minute-input-wrapper');
 
-		// remove successful run param from url if exists
-		const url = new URL(window.location.href);
-		const searchParams = new URLSearchParams(url.search);
-
-		if (searchParams.has('feed_success')) {
-			searchParams.delete('feed_success');
-			window.history.replaceState(null, '', `${url.origin}${url.pathname}?${searchParams.toString()}`);
-		}
+	$('#dicha_skroutz_feed_cron_hour').on('change', function() {
+		$(this).val() < 1 ? minutesInput.hide() : minutesInput.show();
 	});
-})(jQuery);
+
+	// Optional product fields: the custom field name only for Custom field, the fixed text for any source but Not used.
+	function toggleOptionalInputs() {
+		const field = $(this).closest('.dicha-skroutz-optional-field');
+		const source = $(this).val();
+
+		field.find('.dicha-skroutz-optional-meta').toggle('meta' === source);
+		field.find('.dicha-skroutz-optional-text').toggle('' !== source);
+	}
+
+	$('.dicha-skroutz-optional-source').on('change', toggleOptionalInputs).each(toggleOptionalInputs);
+
+	// remove successful run param from url if exists
+	const url = new URL(window.location.href);
+	const searchParams = new URLSearchParams(url.search);
+
+	if (searchParams.has('feed_success')) {
+		searchParams.delete('feed_success');
+		window.history.replaceState(null, '', `${url.origin}${url.pathname}?${searchParams.toString()}`);
+	}
+});
