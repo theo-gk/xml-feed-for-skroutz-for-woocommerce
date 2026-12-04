@@ -3,6 +3,90 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Specs 013 to 016, the new Skroutz feed fields (Theo, 2026-12-04)
+
+Skroutz added fields to its XML specification between March and June 2026 that the plugin does
+not write. Source: the EN and EL files of spec 007 → External API facts, re-read 2026-12-04; the
+last commit of both is still 2026-11-13, so spec 007's table and
+`includes/reference/skroutz-feed-rules.md` → `other_fields` are current. The beta fields of size
+variations (`link`, `mpn`, `ean`, `price_with_vat`) are already written. `InStock` is deprecated
+and is not added.
+
+| Skroutz field → node | In the doc since | Rules (EN and EL agree) |
+|---|---|---|
+| Wholesale Price → `wholesale_price` | 2026-03-20 (without VAT: 2026-05-06) | `>= 0`, up to 2 decimals, without VAT, in euros |
+| Season → `season` | 2026-05-18 (any string: 2026-06-10) | max 100 |
+| Size Fit → `size_fit` | 2026-05-18 (any string: 2026-06-10) | max 100 |
+| Outlet → `outlet`, also `variation > outlet` | 2026-05-18 | `Y`, `N`, `Yes`, `No`; the variation's value overrides the product's |
+| Author → `author` | 2026-05-18 | max 255 |
+| Expiration Date → `expiration_date` | 2026-05-18 | max 255, `YYYY-MM-DD` recommended |
+| Country of Origin → `country_of_origin` | 2026-05-29 | max 255 |
+| Specifications → `specifications > spec` with `name="…"` | 2026-06-25 | No HTML. A repeated `name`: the last one counts. A spec for a field that has its own node (manufacturer, mpn, color, size, author, country_of_origin) is ignored by Skroutz. |
+
+**How to read this entry.** Theo decided the four specs and their order. The rest under each
+spec is Theo's guidance for the architect, not a limit: the architect may change it or propose
+something better, saying why in the spec, and Theo decides at the spec's approval. "For the
+architect" lists what Theo left open.
+
+- **Four specs, in this order (decided):** 013 → 014 → 016 → 015. Each branches from `dev` after
+  the one before it is merged: all four touch the creator, the data helper, the settings and the
+  product fields.
+- **013, Season, Size Fit, Author, Country of Origin** (branch
+  `feature/013-season-sizefit-author-origin`).
+  - Guidance: one setting per field on the settings page. Its dropdown lists the product
+    attributes and one more option, "Custom field". When "Custom field" is chosen, a text input
+    shows below it for the meta key of a product custom field.
+  - Guidance: Country of Origin has one more option, "Fixed text", with a text input (e.g.
+    `Ελλάδα`), so that the value goes to every product by default.
+  - For the architect: one attribute per field or several (Manufacturer takes several); whether
+    the fixed text is a source of its own or the fallback for products whose attribute or custom
+    field is empty (Theo's words: "to go to all products by default"); how the custom field is
+    read for variations (colour groups, size variations); one attribute in two fields (the
+    settings page already warns against it).
+  - Suggestion: one reusable "value source" (attribute, custom field, fixed text, own field, tag)
+    built in 013, so that 014 reuses it.
+- **014, Outlet and Expiration Date.**
+  - Guidance, Outlet, one setting with three sources: (a) a product tag chosen in the settings
+    that marks the outlet products, at product level only, not on variations; (b) a custom field
+    (meta key, as in 013); (c) "Use a new field" (working name, a better one is welcome): the
+    plugin adds its own checkbox to the product and to each variation.
+  - Guidance, Expiration Date: the same without the tag, so (b) a custom field or (c) the plugin's
+    own field on the product and on each variation (a date field).
+  - For the architect: which custom field values mean outlet (`Y`, `yes`, `1`, `true`…); whether
+    `N` is ever written or only `Y`; which date formats a custom field may hold and how they become
+    `YYYY-MM-DD`; how a variation's value meets the product's (size variations:
+    `variation > outlet`; colour groups: the entry's own node); the names of the new meta (prefix
+    `dicha_skroutz_feed_`, kept at uninstall, AGENTS.md → Uninstall). Quick and bulk edit were not
+    asked for.
+- **016, Specifications.**
+  - Guidance: the user picks specific attributes in a setting, among all the attributes, Size and
+    Color included. Nothing is loaded automatically: no attribute chosen, no `<specifications>`.
+  - Guidance: an attribute whose value already goes to its own node for that product
+    (manufacturer, color, size, the 013 fields…) is skipped as a spec.
+  - For the architect: the `name` (the attribute's label?) and the value (several terms joined?);
+    the values of variations in colour groups and size variations. `xmlProcess()` writes no
+    element attributes today, so the creator changes: the byte-for-byte rule of spec 006 applies,
+    and performance-reviewer runs (the terms of every chosen attribute on every product).
+- **015, Wholesale Price (last).**
+  - Guidance: Theo decides the sources when the spec starts: WooCommerce's native cost of goods
+    for sure, maybe one third-party plugin too. The architect asks at kickoff.
+  - For the architect: it sends the shop's cost to a third party, so off by default, and `logic`
+    tests (money). Which WooCommerce version has the native cost of goods is UNVERIFIED (minimum
+    here 6.5.0).
+- **Common to the four specs (architect's plan, 2026-12-04):**
+  - An empty value writes no node. A shop that sets nothing new gets the same feed byte for byte
+    (spec 006 → Acceptance criteria).
+  - UNVERIFIED: whether the Skroutz validator rejects a new field when only one product has it or
+    all have it empty. The note above `xmlProcess()` (Jun 2024) says it does for manufacturer,
+    color, EAN and weight. Check with the Skroutz Data Feed Validator in each spec's QA.
+  - UNVERIFIED: the same XML also goes to BestPrice. That BestPrice ignores the new nodes is
+    checked in 013.
+  - `includes/reference/skroutz-feed-rules.md`: each spec moves its fields out of `other_fields`
+    into sections of their own (stable ids), and adds node warnings (max lengths, `Y`/`N`, `>= 0`
+    with 2 decimals, the date format).
+  - New settings go in the settings registry (change log DCP-019, `list-setting-values`, the
+    abilities of DCP-020), in `wpml-config.xml` where they hold text, and in the three guides.
+
 ## Spec 012, DCP-020 files to includes/ai/ (Theo, 2026-12-04)
 
 - **Apply now.** DCP-020 1.3.0 Detect gave "Old place"; spec 012 moves the files (Apply step 2
@@ -27,7 +111,8 @@ specs 006 to 011 (the read abilities `explain-product`, `preview-product-entry`,
 `list-setting-values`) and the DCP-020 refresh (spec 008). Every spec is merged into `dev` except
 011 (PR #13, waiting for Theo's merge). No spec is planned after it.
 
-- **Next (for the next session):** none planned. After PR #13 is merged, Theo merges `dev` into
+- **Next (for the next session):** none planned (superseded: specs 013 to 016 above, 2026-12-04).
+  After PR #13 is merged, Theo merges `dev` into
   `main` and releases (git-workflow.md → Releases). Before the release:
   - run `php wp-cli i18n make-pot` (from the WordPress root, AGENTS.md → WP-CLI) for the `.pot`,
     which was edited by hand ("Overnight run" below);
