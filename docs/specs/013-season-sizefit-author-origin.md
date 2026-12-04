@@ -351,4 +351,24 @@ Local site, admin logged in; no access level needed. Restore every setting chang
   Stream the feed with `XMLWriter`, or free `$xml_data` before `loadXML()`, as a separate spec (it changes existing
   lines). Accepted cost for now (open question 8).
 
-Next: [F-UP-013-02]
+- [F-UP-013-02] low, security-reviewer (round 1): an AI assistant at `read_changes` can point a field at a private
+  product meta (`_purchase_note`, `_cogs_*`, `_wc_cog_*`, `_downloadable_files`) and its value goes into the public
+  feed (`admin/class-dc-skroutz-feed-settings-registry.php:296-326`, `includes/fields/class-dc-skroutz-feed-value-source.php:85,189`).
+  Accepted in the spec's Security notes. Possible fix, ability path only: reject known private keys in `update_setting()`
+  for the four object settings, and say in the preview `effect` that the value becomes public in the feed.
+- [F-UP-013-03] minor, code-reviewer (round 1): `Value_Source::sanitize()` accepts source `attribute` with an empty
+  slug and slugs that start with `pa_`; the reader handles both, but the form, `get-status` and `list-setting-values`
+  do not (`includes/fields/class-dc-skroutz-feed-optional-fields-form.php:49-51,62`,
+  `includes/class-dc-skroutz-feed-agent-status.php:422`, `includes/fields/class-dc-skroutz-feed-value-source.php:78-85,98`).
+  An empty slug shows "Not used" and the next save of the page drops the field from the feed; `pa_yliko` is reported
+  "not found" while the feed is written. Fix: one canonical form in `sanitize()` (strip a leading `pa_`, empty slug
+  gives source `''`); it changes the wording of requirement 2.
+- [F-UP-013-04] minor, code-reviewer (round 1): the `optional_fields` status message takes translated labels
+  (`Dicha_Skroutz_Feed_Optional_Fields::label()`) into an English message (`includes/class-dc-skroutz-feed-agent-status.php:414`);
+  use fixed English names like the other status checks.
+- [F-UP-013-05] minor, implementer (task 3): `admin/class-dc-skroutz-feed-settings.php` was 807 lines before this
+  spec (limit 600) and grew by about 70; split it in a separate change.
+- [F-UP-013-06] minor, docs-writer: `find-products-missing-data` reports only ean, image, category and price
+  (`HIT_FIELDS`), so the new `<field>.max_length` warnings do not show there.
+
+Next: [F-UP-013-07]
