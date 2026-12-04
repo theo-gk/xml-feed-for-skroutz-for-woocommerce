@@ -25,7 +25,7 @@ class OptionalFieldsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	private function config( array $values ): array {
-		return $values + self::EMPTY_CONFIG;
+		return array_replace( self::EMPTY_CONFIG, $values );
 	}
 
 	/**
