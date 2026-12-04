@@ -45,6 +45,14 @@ architect" lists what Theo left open.
     settings page already warns against it).
   - Suggestion: one reusable "value source" (attribute, custom field, fixed text, own field, tag)
     built in 013, so that 014 reuses it.
+  - **Decided at the spec's approval (Theo, 2026-12-04; spec 013 → Open questions):** one source
+    per field; Country's fixed text is both a source and the default for products without a value;
+    the four values come only from the parent product (a simple product: itself), never from
+    variations ("a variation will never have a different value for these fields"); one attribute
+    in two fields is allowed, without a check; no fixed text for Season, Size Fit, Author; the four
+    nodes in CDATA; the memory cost at the XML stage is accepted, and streaming the XML
+    (F-UP-013-01) comes later, with no place in the order yet.
+  - **Kickoff (Theo, 2026-12-04):** browser QA yes; parallel specs not asked (one spec at a time).
 - **014, Outlet and Expiration Date.**
   - Guidance, Outlet, one setting with three sources: (a) a product tag chosen in the settings
     that marks the outlet products, at product level only, not on variations; (b) a custom field
@@ -79,8 +87,10 @@ architect" lists what Theo left open.
   - UNVERIFIED: whether the Skroutz validator rejects a new field when only one product has it or
     all have it empty. The note above `xmlProcess()` (Jun 2024) says it does for manufacturer,
     color, EAN and weight. Check with the Skroutz Data Feed Validator in each spec's QA.
-  - UNVERIFIED: the same XML also goes to BestPrice. That BestPrice ignores the new nodes is
-    checked in 013.
+  - The same XML also goes to BestPrice, which ignores the nodes it does not know (Theo,
+    2026-12-04): no BestPrice check is needed for new nodes.
+  - Specs 014 to 016 add their nodes to `$node_data` after the `array_merge()` of the creator, as
+    013 does (spec 013 → Design notes, performance review: the node array stays at 32 slots).
   - `includes/reference/skroutz-feed-rules.md`: each spec moves its fields out of `other_fields`
     into sections of their own (stable ids), and adds node warnings (max lengths, `Y`/`N`, `>= 0`
     with 2 decimals, the date format).
