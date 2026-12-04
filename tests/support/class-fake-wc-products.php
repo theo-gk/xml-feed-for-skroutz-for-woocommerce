@@ -192,6 +192,48 @@ if ( ! class_exists( 'WC_Product', false ) ) {
 		public function get_children() {
 			return $this->props['children'];
 		}
+
+		public function is_type( $type ) {
+			return is_array( $type ) ? in_array( $this->type, $type, true ) : $this->type === $type;
+		}
+	}
+}
+
+if ( ! class_exists( 'WC_Product_Attribute', false ) ) {
+	/**
+	 * Built from an array: name (the taxonomy name for a taxonomy attribute, e.g. pa_yliko), taxonomy (bool),
+	 * variation (bool, used for variations).
+	 */
+	class WC_Product_Attribute {
+
+		/**
+		 * @var array
+		 */
+		private $props;
+
+		public function __construct( array $props = [] ) {
+			$this->props = $props + [
+				'name'      => '',
+				'taxonomy'  => true,
+				'variation' => false,
+			];
+		}
+
+		public function get_name() {
+			return $this->props['name'];
+		}
+
+		public function is_taxonomy() {
+			return (bool) $this->props['taxonomy'];
+		}
+
+		public function get_taxonomy() {
+			return $this->is_taxonomy() ? $this->props['name'] : '';
+		}
+
+		public function get_variation() {
+			return (bool) $this->props['variation'];
+		}
 	}
 }
 
