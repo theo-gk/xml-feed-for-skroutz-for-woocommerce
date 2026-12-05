@@ -9,7 +9,7 @@ jQuery(function($) {
 		$(this).val() < 1 ? minutesInput.hide() : minutesInput.show();
 	});
 
-	// Optional product fields: the custom field name only for Custom field, the fixed text for any source but Not used.
+	// Optional product fields: the meta key only for Custom field, the fixed text for any source but Not used.
 	function toggleOptionalInputs() {
 		const field = $(this).closest('.dicha-skroutz-optional-field');
 		const source = $(this).val();

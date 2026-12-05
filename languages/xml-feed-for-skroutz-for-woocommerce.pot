@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-04T23:13:04+00:00\n"
+"POT-Creation-Date: 2026-12-05T09:34:27+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: xml-feed-for-skroutz-for-woocommerce\n"
@@ -600,42 +600,54 @@ msgstr ""
 msgid "Use an attribute that no other field uses, and not one that is used for variations."
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:57
+#. translators: %s: the label of the field, e.g. Season.
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:49
+#, php-format
+msgid "Meta key of the custom field for %s"
+msgstr ""
+
+#. translators: %s: the label of the field, e.g. Country of Origin.
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:51
+#, php-format
+msgid "Fixed text for %s"
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:62
 msgid "Not used"
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:58
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:63
 msgid "Product attributes"
 msgstr ""
 
 #. translators: %s: the slug of a product attribute that no longer exists.
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:66
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:71
 #, php-format
 msgid "%s (not found)"
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:71
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:76
 msgid "Custom field"
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:73
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:78
 msgid "Fixed text"
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:77
-msgid "Name of the custom field:"
-msgstr ""
-
 #: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:82
-msgid "Fixed text:"
+msgid "Enter meta key…"
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:85
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:86
+msgid "Fixed text, e.g. Greece"
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:87
 msgid "Written for every product when the source is Fixed text, and for the products that have no value from the attribute or the custom field otherwise."
 msgstr ""
 
 #. translators: 1: the maximum number of characters Skroutz accepts, 2: an example value.
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:92
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:94
 #, php-format
 msgid "Up to %1$s characters. Example: %2$s"
 msgstr ""

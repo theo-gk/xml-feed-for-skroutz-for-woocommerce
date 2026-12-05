@@ -18,3 +18,19 @@
 	margin-top: 15px;
 	padding: 0;
 }
+.dicha-skroutz-optional-field .dicha-skroutz-optional-meta,
+.dicha-skroutz-optional-field .dicha-skroutz-optional-text {
+	margin: 8px 0 0;
+}
+
+.dicha-skroutz-optional-field .dicha-skroutz-optional-input {
+	display: block;
+	width: 300px;
+	max-width: 100%;
+	box-sizing: border-box;
+}
+
+.dicha-skroutz-optional-field .dicha-skroutz-optional-text .description {
+	display: block;
+	margin-top: 4px;
+}

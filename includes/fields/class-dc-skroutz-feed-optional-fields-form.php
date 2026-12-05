@@ -44,6 +44,11 @@ class Dicha_Skroutz_Feed_Optional_Fields_Form {
 		$definition = Dicha_Skroutz_Feed_Optional_Fields::FIELDS[ $field ];
 		$option     = $definition['option'];
 		$config     = Dicha_Skroutz_Feed_Optional_Fields::sanitize( $field, get_option( $option, [] ) );
+		$label      = Dicha_Skroutz_Feed_Optional_Fields::label( $field );
+		/* translators: %s: the label of the field, e.g. Season. */
+		$meta_aria  = sprintf( __( 'Meta key of the custom field for %s', 'xml-feed-for-skroutz-for-woocommerce' ), $label );
+		/* translators: %s: the label of the field, e.g. Country of Origin. */
+		$text_aria  = sprintf( __( 'Fixed text for %s', 'xml-feed-for-skroutz-for-woocommerce' ), $label );
 		$has_text   = in_array( Dicha_Skroutz_Feed_Value_Source::TEXT, $definition['sources'], true );
 		$attributes = $this->attributes();
 		$selected   = Dicha_Skroutz_Feed_Value_Source::ATTRIBUTE === $config['source'] && '' !== $config['attribute']
@@ -74,14 +79,11 @@ class Dicha_Skroutz_Feed_Optional_Fields_Form {
 				<?php endif; ?>
 			</select>
 			<p class="dicha-skroutz-optional-meta">
-				<label for="<?php echo esc_attr( $option ); ?>_meta_key"><?php esc_html_e( 'Name of the custom field:', 'xml-feed-for-skroutz-for-woocommerce' ); ?></label>
-				<input type="text" id="<?php echo esc_attr( $option ); ?>_meta_key" name="<?php echo esc_attr( $option ); ?>[meta_key]" value="<?php echo esc_attr( $config['meta_key'] ); ?>" maxlength="<?php echo esc_attr( (string) Dicha_Skroutz_Feed_Value_Source::MAX_KEY ); ?>" class="regular-text">
+				<input type="text" id="<?php echo esc_attr( $option ); ?>_meta_key" name="<?php echo esc_attr( $option ); ?>[meta_key]" value="<?php echo esc_attr( $config['meta_key'] ); ?>" maxlength="<?php echo esc_attr( (string) Dicha_Skroutz_Feed_Value_Source::MAX_KEY ); ?>" class="dicha-skroutz-optional-input" placeholder="<?php esc_attr_e( 'Enter meta key…', 'xml-feed-for-skroutz-for-woocommerce' ); ?>" aria-label="<?php echo esc_attr( $meta_aria ); ?>" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore>
 			</p>
 			<?php if ( $has_text ) : ?>
 				<p class="dicha-skroutz-optional-text">
-					<label for="<?php echo esc_attr( $option ); ?>_text"><?php esc_html_e( 'Fixed text:', 'xml-feed-for-skroutz-for-woocommerce' ); ?></label>
-					<input type="text" id="<?php echo esc_attr( $option ); ?>_text" name="<?php echo esc_attr( $option ); ?>[text]" value="<?php echo esc_attr( $config['text'] ); ?>" maxlength="<?php echo esc_attr( (string) $definition['max'] ); ?>" class="regular-text">
-					<br>
+					<input type="text" id="<?php echo esc_attr( $option ); ?>_text" name="<?php echo esc_attr( $option ); ?>[text]" value="<?php echo esc_attr( $config['text'] ); ?>" maxlength="<?php echo esc_attr( (string) $definition['max'] ); ?>" class="dicha-skroutz-optional-input" placeholder="<?php esc_attr_e( 'Fixed text, e.g. Greece', 'xml-feed-for-skroutz-for-woocommerce' ); ?>" aria-label="<?php echo esc_attr( $text_aria ); ?>" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore>
 					<span class="description"><?php esc_html_e( 'Written for every product when the source is Fixed text, and for the products that have no value from the attribute or the custom field otherwise.', 'xml-feed-for-skroutz-for-woocommerce' ); ?></span>
 				</p>
 			<?php endif; ?>
