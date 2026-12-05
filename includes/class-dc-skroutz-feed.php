@@ -98,7 +98,6 @@ class Dicha_Skroutz_Feed {
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/ai/class-dc-skroutz-feed-generation-stats-abilities.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-setting-values.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/ai/class-dc-skroutz-feed-setting-values-abilities.php';
-		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/fields/class-dc-skroutz-feed-product-field-log.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/ai/class-dc-skroutz-feed-product-field-abilities.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-change-log.php';
 

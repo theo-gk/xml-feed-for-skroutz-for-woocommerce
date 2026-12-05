@@ -1,6 +1,6 @@
 <?php
 /**
- * The plugin's own AI abilities update-product-fields and list-product-field-changes (spec 014).
+ * The plugin's own AI abilities update-product-fields (spec 014).
  *
  * @package Dicha_Skroutz_Feed
  */
@@ -10,10 +10,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Definitions of the write ability that marks products outlet and sets their Expiration Date, and of the read ability
- * that lists what it changed, in the custom shape of Dicha_Skroutz_Feed_Abilities. The template checks the access level,
- * the rate limit and the preview token; this class checks the input, the capabilities per item, and writes only through
- * Dicha_Skroutz_Feed_Entry_Field_Inputs (the product screen's code).
+ * Definition of the write ability that marks products outlet and sets their Expiration Date, in the custom shape of
+ * Dicha_Skroutz_Feed_Abilities. The template checks the access level, the rate limit and the
+ * preview token; this class checks the input, the capabilities per item, and writes only through Dicha_Skroutz_Feed_Entry_Field_Inputs (the product screen's code).
  */
 class Dicha_Skroutz_Feed_Product_Field_Abilities {
 
@@ -66,16 +65,6 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 			],
 		];
 
-		$logged = [
-			'type'       => 'object',
-			'properties' => [
-				'product_id' => [ 'type' => 'integer' ],
-				'field'      => [ 'type' => 'string' ],
-				'before'     => [ 'type' => 'string' ],
-				'after'      => [ 'type' => 'string' ],
-			],
-		];
-
 		$notices = [
 			'type'  => 'array',
 			'items' => [ 'type' => 'string' ],
@@ -87,7 +76,7 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 				'readonly'      => false,
 				'destructive'   => false,
 				'label'         => 'Mark products outlet and set their Expiration Date',
-				'description'   => 'Marks products outlet and sets their Expiration Date, in the plugin\'s fields on the product page (Export Feeds), up to 50 items per call. Two steps: without preview_token a preview to show the person; then exactly the same input with the preview_token, only after the person explicitly said yes. outlet: "yes", "no" (a product: not outlet; a variation: not outlet even when its product is), "same" (variations only: as the product); expiration_date: YYYY-MM-DD or "clear", on simple and variable products only (variations take the parent\'s). "" or left out: no change. The feed reads these fields only when the source of Outlet or Expiration Date is "plugin_field" (list-settings); the preview says when it is not. For many products prefer a product tag (update-setting outlet). Every change is kept in the product field log (list-product-field-changes).',
+				'description'   => 'Marks products outlet and sets their Expiration Date, in the plugin\'s fields on the product page (Export Feeds), up to 50 items per call. Two steps: without preview_token a preview to show the person; then exactly the same input with the preview_token, only after the person explicitly said yes. outlet: "yes", "no" (a product: not outlet; a variation: not outlet even when its product is), "same" (variations only: as the product); expiration_date: YYYY-MM-DD or "clear", on simple and variable products only (variations take the parent\'s). "" or left out: no change. The feed reads these fields only when the source of Outlet or Expiration Date is "plugin_field" (list-settings); the preview says when it is not. For many products prefer a product tag (update-setting outlet).',
 				'input_schema'  => [
 					'type'                 => 'object',
 					'properties'           => [
@@ -118,18 +107,12 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 								'additionalProperties' => false,
 							],
 						],
-						'reason'        => [
-							'type'        => 'string',
-							'minLength'   => 1,
-							'maxLength'   => Dicha_Skroutz_Feed_Product_Field_Log::MAX_REASON,
-							'description' => 'Why, in the person\'s words; kept in the product field log.',
-						],
 						'preview_token' => [
 							'type'        => 'string',
 							'description' => 'Leave out (or empty) to get a preview. To apply, send exactly the same input again with the preview_token of that preview, only after the person explicitly said yes to it.',
 						],
 					],
-					'required'             => [ 'items', 'reason' ],
+					'required'             => [ 'items' ],
 					'additionalProperties' => false,
 				],
 				'output_schema' => [
@@ -154,7 +137,6 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 						'result'        => [
 							'type'       => 'object',
 							'properties' => [
-								'change_id' => [ 'type' => 'string' ],
 								'count'     => [ 'type' => 'integer' ],
 								'notices'   => $notices,
 							],
@@ -167,63 +149,11 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 				'execute'       => [ $this, 'update' ],
 				'state'         => [ $this, 'state' ],
 			],
-			'list-product-field-changes' => [
-				'level'         => 'read',
-				'readonly'      => true,
-				'label'         => 'List the changes of the products\' Outlet and Expiration Date',
-				'description'   => 'What assistants changed with update-product-fields: who, when, why and each line (product id, field, before, after), newest first. With product_id only the entries that changed that product or variation, and only its lines; 0 or empty: every product. limit 1 to 50, default 20. Nothing is changed.',
-				'input_schema'  => [
-					'type'                 => 'object',
-					'properties'           => [
-						'product_id' => [
-							'type'        => [ 'integer', 'string' ],
-							'default'     => 0,
-							'description' => 'Optional: the product or variation id. 0 or empty: every product.',
-						],
-						'limit'      => [
-							'type'        => 'integer',
-							'minimum'     => 1,
-							'maximum'     => Dicha_Skroutz_Feed_Product_Field_Log::MAX_ENTRIES,
-							'default'     => 20,
-							'description' => 'Most entries returned.',
-						],
-					],
-					'additionalProperties' => false,
-					'default'              => [],
-				],
-				'output_schema' => [
-					'type'       => 'object',
-					'properties' => [
-						'entries' => [
-							'type'  => 'array',
-							'items' => [
-								'type'       => 'object',
-								'properties' => [
-									'id'         => [ 'type' => 'string' ],
-									'time'       => [ 'type' => 'integer' ],
-									'user_id'    => [ 'type' => 'integer' ],
-									'user_login' => [ 'type' => 'string' ],
-									'via'        => [ 'type' => 'string' ],
-									'reason'     => [ 'type' => 'string' ],
-									'changes'    => [
-										'type'  => 'array',
-										'items' => $logged,
-									],
-								],
-							],
-						],
-						'count'   => [ 'type' => 'integer' ],
-					],
-				],
-				'permission'    => [ self::class, 'can_edit_products' ],
-				'capabilities'  => [ 'edit_products' ],
-				'execute'       => [ $this, 'list_changes' ],
-			],
 		];
 	}
 
 	/**
-	 * Permission of both abilities: the capability of the product screen.
+	 * Permission of the ability: the capability of the product screen.
 	 */
 	public static function can_edit_products(): bool {
 		// edit_products is WooCommerce's own capability (the product screen's).
@@ -233,7 +163,7 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 	/**
 	 * Ability update-product-fields: the preview, or with $apply the change, through the screen's `save_*()`.
 	 *
-	 * @param array<string, mixed> $input items and reason.
+	 * @param array<string, mixed> $input items.
 	 * @param bool                 $apply Whether to save.
 	 *
 	 * @return array<string, mixed>|WP_Error
@@ -278,7 +208,6 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 
 		return [
 			'result' => [
-				'change_id' => Dicha_Skroutz_Feed_Product_Field_Log::record( isset( $input['reason'] ) && is_string( $input['reason'] ) ? $input['reason'] : '', $saved ),
 				'count'     => count( $saved ),
 				'notices'   => $this->notices( $lines ),
 			],
@@ -359,25 +288,6 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 		}
 
 		return empty( $lines ) ? self::nothing_to_change() : $lines;
-	}
-
-	/**
-	 * Ability list-product-field-changes.
-	 *
-	 * @param array<string, mixed> $input product_id and limit.
-	 *
-	 * @return array{entries: array<int, array<string, mixed>>, count: int}
-	 */
-	public function list_changes( array $input ): array {
-
-		$product_id = isset( $input['product_id'] ) && is_numeric( $input['product_id'] ) ? absint( $input['product_id'] ) : 0;
-		$limit      = isset( $input['limit'] ) && is_numeric( $input['limit'] ) ? (int) $input['limit'] : 20;
-		$entries    = Dicha_Skroutz_Feed_Product_Field_Log::entries( $product_id, $limit );
-
-		return [
-			'entries' => $entries,
-			'count'   => count( $entries ),
-		];
 	}
 
 	/**

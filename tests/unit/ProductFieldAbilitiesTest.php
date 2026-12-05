@@ -15,7 +15,6 @@ require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-val
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-optional-fields.php';
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-field-formats.php';
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-entry-field-inputs.php';
-require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-product-field-log.php';
 require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-product-field-abilities.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-scan-window.php';
 require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-missing-data-abilities.php';
@@ -182,7 +181,7 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * Kind: security. a person without edit_products does not pass the permission of either ability.
+	 * Kind: security. a person without edit_products does not pass the permission of the ability.
 	 */
 	public function test_can_edit_products_needs_the_capability(): void {
 		$this->may_edit_products = false;
@@ -190,12 +189,11 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 		$definitions = $this->abilities->definitions();
 
 		$this->assertFalse( call_user_func( $definitions['update-product-fields']['permission'] ) );
-		$this->assertFalse( call_user_func( $definitions['list-product-field-changes']['permission'] ) );
 		$this->assertSame( [ 'edit_products' ], $definitions['update-product-fields']['capabilities'] );
 	}
 
 	/**
-	 * Kind: security. the write is read_changes, the list read; the schema stops more than 50 items before any read.
+	 * Kind: security. the write is read_changes; the schema stops more than 50 items before any read.
 	 */
 	public function test_definitions_declare_the_levels_and_the_item_limits(): void {
 		$definitions = $this->abilities->definitions();
@@ -203,8 +201,6 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->assertSame( 'read_changes', $definitions['update-product-fields']['level'] );
 		$this->assertFalse( $definitions['update-product-fields']['readonly'] );
-		$this->assertSame( 'read', $definitions['list-product-field-changes']['level'] );
-		$this->assertTrue( $definitions['list-product-field-changes']['readonly'] );
 		$this->assertSame( 1, $items['minItems'] );
 		$this->assertSame( 50, $items['maxItems'] );
 	}
@@ -227,7 +223,7 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertNotNull( $write );
 
 		$this->options['dicha_skroutz_feed_agent_access'] = 'read';
-		$result = $write( [ 'items' => [ [ 'product_id' => 370, 'outlet' => 'yes' ] ], 'reason' => 'x' ] );
+		$result = $write( [ 'items' => [ [ 'product_id' => 370, 'outlet' => 'yes' ] ] ] );
 
 		$this->assertInstanceOf( WP_Error::class, $result );
 		$this->assertSame( 'dc_agent_access_denied', $result->get_error_code() );
@@ -240,7 +236,7 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 	public function test_a_variation_of_a_locked_parent_is_refused(): void {
 		$this->locked = [ 784 ];
 
-		$result = $this->abilities->update( [ 'items' => [ [ 'product_id' => 786, 'outlet' => 'no' ] ], 'reason' => 'x' ], true );
+		$result = $this->abilities->update( [ 'items' => [ [ 'product_id' => 786, 'outlet' => 'no' ] ] ], true );
 
 		$this->assertSame( 'dicha_skroutz_feed_invalid_items', $result->get_error_code() );
 		$this->assertSame( [ 786 ], array_column( $result->get_error_data()['items'], 'product_id' ) );
@@ -255,12 +251,11 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$result = $this->abilities->update(
 			[
-				'items'  => [
+				'items' => [
 					[ 'product_id' => 370, 'outlet' => 'yes' ],
 					[ 'product_id' => 786, 'outlet' => 'no' ],
 				],
-				'reason' => 'x',
-			],
+				],
 			true
 		);
 
@@ -301,7 +296,7 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 			protected $type = 'grouped';
 		};
 
-		$result = $this->abilities->update( [ 'items' => array_merge( [ [ 'product_id' => 9, 'outlet' => 'yes' ] ], $bad ), 'reason' => 'x' ], true );
+		$result = $this->abilities->update( [ 'items' => array_merge( [ [ 'product_id' => 9, 'outlet' => 'yes' ] ], $bad ) ], true );
 
 		$this->assertInstanceOf( WP_Error::class, $result );
 		$this->assertSame( 'dicha_skroutz_feed_invalid_items', $result->get_error_code() );
@@ -328,12 +323,11 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$result = $this->abilities->update(
 			[
-				'items'  => [
+				'items' => [
 					[ 'product_id' => 784, 'outlet' => 'no', 'expiration_date' => 'clear' ],
 					[ 'product_id' => 370, 'outlet' => '', 'expiration_date' => '2027-05-30' ],
 				],
-				'reason' => 'Sale',
-			],
+				],
 			true
 		);
 
@@ -346,27 +340,26 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 	 * Kind: logic. on a variation yes stores yes, no stores no, same deletes.
 	 */
 	public function test_mapping_on_a_variation(): void {
-		$this->abilities->update( [ 'items' => [ [ 'product_id' => 786, 'outlet' => 'no' ] ], 'reason' => 'x' ], true );
+		$this->abilities->update( [ 'items' => [ [ 'product_id' => 786, 'outlet' => 'no' ] ] ], true );
 		$this->assertSame( 'no', $this->meta[786][ self::OUTLET ] );
 
-		$this->abilities->update( [ 'items' => [ [ 'product_id' => 786, 'outlet' => 'yes' ] ], 'reason' => 'x' ], true );
+		$this->abilities->update( [ 'items' => [ [ 'product_id' => 786, 'outlet' => 'yes' ] ] ], true );
 		$this->assertSame( 'yes', $this->meta[786][ self::OUTLET ] );
 
-		$this->abilities->update( [ 'items' => [ [ 'product_id' => 786, 'outlet' => 'same' ] ], 'reason' => 'x' ], true );
+		$this->abilities->update( [ 'items' => [ [ 'product_id' => 786, 'outlet' => 'same' ] ] ], true );
 		$this->assertArrayNotHasKey( self::OUTLET, $this->meta[786] );
 	}
 
 	/**
-	 * Kind: logic. the preview lines are the lines the apply changes, the preview writes nothing and the apply logs them.
+	 * Kind: logic. the preview lines are the lines the apply changes, the preview writes nothing.
 	 */
 	public function test_preview_lines_equal_the_applied_lines(): void {
 		$this->source( 'plugin_field' );
 		$input = [
-			'items'  => [
+			'items' => [
 				[ 'product_id' => 784, 'outlet' => 'yes', 'expiration_date' => '2027-05-30' ],
 				[ 'product_id' => 786, 'outlet' => 'no' ],
 			],
-			'reason' => 'QA 014',
 		];
 
 		$preview = $this->abilities->update( $input, false );
@@ -378,14 +371,8 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertNull( $preview['preview']['lines'][0]['parent_id'] );
 
 		$applied = $this->abilities->update( $input, true );
-		$logged  = Dicha_Skroutz_Feed_Product_Field_Log::entries();
-		$strip   = static function ( array $line ): array {
-			return array_intersect_key( $line, array_flip( [ 'product_id', 'field', 'before', 'after' ] ) );
-		};
 
-		$this->assertSame( array_map( $strip, $preview['preview']['lines'] ), $logged[0]['changes'] );
-		$this->assertSame( $logged[0]['id'], $applied['result']['change_id'] );
-		$this->assertSame( 'QA 014', $logged[0]['reason'] );
+		$this->assertSame( 3, $applied['result']['count'] );
 	}
 
 	/**
@@ -396,11 +383,10 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->options['dicha_skroutz_feed_expiration_date'] = [];
 
 		$input = [
-			'items'  => [
+			'items' => [
 				[ 'product_id' => 784, 'outlet' => 'yes', 'expiration_date' => '2027-05-30' ],
 				[ 'product_id' => 370, 'expiration_date' => '2027-06-30' ],
 			],
-			'reason' => 'x',
 		];
 
 		$lines = $this->abilities->update( $input, false )['preview'];
@@ -416,7 +402,7 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 	public function test_nothing_to_change_when_every_value_is_stored(): void {
 		$this->meta[370] = [ self::OUTLET => 'yes' ];
 
-		$result = $this->abilities->update( [ 'items' => [ [ 'product_id' => 370, 'outlet' => 'yes' ] ], 'reason' => 'x' ], false );
+		$result = $this->abilities->update( [ 'items' => [ [ 'product_id' => 370, 'outlet' => 'yes' ] ] ], false );
 
 		$this->assertInstanceOf( WP_Error::class, $result );
 		$this->assertSame( 'dicha_skroutz_feed_nothing_to_change', $result->get_error_code() );
@@ -427,25 +413,11 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 	 * Kind: logic. the state a preview token is bound to changes when a meta of an item changes.
 	 */
 	public function test_state_changes_when_a_meta_changes(): void {
-		$input  = [ 'items' => [ [ 'product_id' => 370, 'outlet' => 'yes' ] ], 'reason' => 'x' ];
+		$input  = [ 'items' => [ [ 'product_id' => 370, 'outlet' => 'yes' ] ] ];
 		$before = $this->abilities->state( $input );
 
 		$this->meta[370][ self::DATE ] = '2027-01-01';
 
 		$this->assertNotSame( $before, $this->abilities->state( $input ) );
-	}
-
-	/**
-	 * Kind: logic. list-product-field-changes passes the product and the limit and counts the entries.
-	 */
-	public function test_list_changes_filters_by_product(): void {
-		$this->abilities->update( [ 'items' => [ [ 'product_id' => 784, 'outlet' => 'yes' ], [ 'product_id' => 786, 'outlet' => 'no' ] ], 'reason' => 'x' ], true );
-
-		$one = $this->abilities->list_changes( [ 'product_id' => 786 ] );
-		$all = $this->abilities->list_changes( [ 'product_id' => '', 'limit' => 20 ] );
-
-		$this->assertSame( 1, $one['count'] );
-		$this->assertSame( [ 786 ], array_column( $one['entries'][0]['changes'], 'product_id' ) );
-		$this->assertCount( 2, $all['entries'][0]['changes'] );
 	}
 }
