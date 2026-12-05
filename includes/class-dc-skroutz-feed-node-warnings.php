@@ -76,6 +76,8 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 			'size_fit'            => [ 'size_fit', 100, [] ],
 			'author'              => [ 'author', 255, [] ],
 			'country_of_origin'   => [ 'country_of_origin', 255, [] ],
+			'outlet'              => [ 'outlet', 0, [ 'yes_no' ] ],
+			'expiration_date'     => [ 'expiration_date', 255, [ 'date_format' ] ],
 		];
 	}
 
@@ -94,6 +96,7 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 			'link'           => [ 'variation_link', 2000, [ 'https' ] ],
 			'mpn'            => [ 'variation_mpn', 80, [] ],
 			'ean'            => [ 'variation_ean', 80, [ 'digits' ] ],
+			'outlet'         => [ 'variation_outlet', 0, [ 'yes_no' ] ],
 		];
 	}
 
@@ -312,6 +315,12 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 		if ( in_array( 'allowed_value', $rules, true ) && ! in_array( $value, $this->allowed_availability(), true ) ) {
 			$add( 'allowed_value', $value );
 		}
+		if ( in_array( 'yes_no', $rules, true ) && ! in_array( $value, [ 'Y', 'N', 'Yes', 'No' ], true ) ) {
+			$add( 'yes_no', $value );
+		}
+		if ( in_array( 'date_format', $rules, true ) && ! Dicha_Skroutz_Feed_Field_Formats::is_date( $value ) ) {
+			$add( 'date_format', $value );
+		}
 		if ( in_array( 'avif', $rules, true ) ) {
 			$path = (string) wp_parse_url( $value, PHP_URL_PATH );
 			if ( 'image/avif' === ( $image_sizes[ $value ]['mime'] ?? '' ) || '.avif' === strtolower( substr( $path, -5 ) ) ) {
@@ -413,6 +422,8 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 			'format'        => 'The number has a wrong format.',
 			'range'         => 'The number is outside the range Skroutz allows.',
 			'allowed_value' => 'The value is not one of the availability texts Skroutz lists.',
+			'yes_no'        => 'The value is not Y, N, Yes or No.',
+			'date_format'   => 'The date is not in the format YYYY-MM-DD that Skroutz recommends.',
 			'avif'          => 'AVIF images are not supported by Skroutz.',
 			'min_size'      => 'The image is smaller than 1000 px on its longer side.',
 			'max_count'     => 'More than 15 unique images.',

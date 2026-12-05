@@ -35,7 +35,7 @@ trait Dicha_Checks_Test_Getters {
 		return (bool) ( $this->props['downloadable'] ?? false );
 	}
 
-	public function get_tag_ids() {
+	public function get_tag_ids( $context = 'view' ) {
 		return $this->props['tag_ids'] ?? [];
 	}
 }

@@ -125,6 +125,20 @@ class Dicha_Skroutz_Feed_Creator {
 	private ?Dicha_Skroutz_Feed_Optional_Fields $optional_fields = null;
 
 	/**
+	 * The Outlet and Expiration Date of the feed (also read from the variations).
+	 *
+	 * @var Dicha_Skroutz_Feed_Entry_Fields|null
+	 */
+	private ?Dicha_Skroutz_Feed_Entry_Fields $entry_fields = null;
+
+	/**
+	 * The outlet ('Y' or '') of the variation group being built.
+	 *
+	 * @var string
+	 */
+	private string $entry_group_outlet = '';
+
+	/**
 	 * If a language switch is active.
 	 *
 	 * @var bool
@@ -388,6 +402,7 @@ class Dicha_Skroutz_Feed_Creator {
 				);
 
 				$node_data += $this->optional_fields->for_node( $product );
+				$node_data += $this->entry_fields->for_node( $product );
 
 				$node_data = apply_filters( 'dicha_skroutz_feed_custom_node_data', $node_data, $product, [], $this->feed_type );
 
@@ -546,7 +561,11 @@ class Dicha_Skroutz_Feed_Creator {
 					// the optional fields come from the parent product, read once for every group
 					$optional_nodes = $this->optional_fields->for_node( $product );
 
+					$entry_parent_values = $this->entry_fields->values( $product );
+
 					foreach ( $variations_groups as $variations_group ) {
+
+						$this->entry_group_outlet = $this->entry_fields->group_outlet( $entry_parent_values['outlet'], $variations_group['group_variations'] );
 
 						// gather variable (parent) product data
 						$node_data = array_merge(
@@ -559,6 +578,7 @@ class Dicha_Skroutz_Feed_Creator {
 						);
 
 						$node_data += $optional_nodes;
+						$node_data += $this->entry_fields->for_group( $entry_parent_values, $this->entry_group_outlet );
 
 						$node_data = apply_filters( 'dicha_skroutz_feed_custom_node_data', $node_data, $product, $variations_group, $this->feed_type );
 
@@ -825,6 +845,7 @@ class Dicha_Skroutz_Feed_Creator {
 		$this->data_helper = new Dicha_Skroutz_Feed_Data_Helper( $this->options, $this->feed_type );
 
 		$this->optional_fields = new Dicha_Skroutz_Feed_Optional_Fields( (array) ( $this->options['optional_fields'] ?? [] ) );
+		$this->entry_fields    = new Dicha_Skroutz_Feed_Entry_Fields( (array) ( $this->options['optional_fields'] ?? [] ) );
 	}
 
 
@@ -1135,6 +1156,11 @@ class Dicha_Skroutz_Feed_Creator {
 					'mpn'            => $this->data_helper->skroutz_get_mpn( $variation, 'not_inherit_from_parent' ), // if empty, then empty, don't inherit
 					'ean'            => $this->data_helper->skroutz_get_ean( $variation ),
 				];
+
+				$variation_outlet = $this->entry_fields->variation_outlet( $variation, $this->entry_group_outlet );
+				if ( '' !== $variation_outlet ) {
+					$variation_nodes[ array_key_last( $variation_nodes ) ]['outlet'] = $variation_outlet;
+				}
 			}
 		}
 
@@ -1765,7 +1791,8 @@ class Dicha_Skroutz_Feed_Creator {
 			'season',
 			'size_fit',
 			'author',
-			'country_of_origin'
+			'country_of_origin',
+			'expiration_date'
 		], $this->feed_type );
 	}
 }

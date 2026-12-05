@@ -9,7 +9,9 @@ require_once dirname( __DIR__ ) . '/support/class-fake-wc-products.php';
 require_once dirname( __DIR__ ) . '/support/trait-field-stubs.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-value-source.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-field-formats.php';
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-optional-fields.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-entry-fields.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-creator.php';
 
 class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
@@ -398,9 +400,106 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * Kind: logic. The default CDATA list holds the four optional nodes, after the ones of today.
+	 * Kind: logic. Outlet and Expiration Date are the last keys of a simple node, in that order, after the optional fields.
 	 */
-	public function test_cdata_list_holds_the_four_optional_nodes(): void {
+	public function test_simple_node_ends_with_outlet_and_expiration_date(): void {
+
+		$this->stub_cache( false, true );
+		$this->options['dicha_skroutz_feed_season']          = [ 'source' => 'meta', 'meta_key' => 'dc_season' ];
+		$this->options['dicha_skroutz_feed_outlet']          = [ 'source' => 'plugin_field' ];
+		$this->options['dicha_skroutz_feed_expiration_date'] = [ 'source' => 'plugin_field' ];
+		$this->post_meta[7]                                  = [
+			'dc_season'                      => 'SS26',
+			'dicha_skroutz_feed_is_outlet'   => 'yes',
+			'dicha_skroutz_feed_expiry_date' => '2027-05-30',
+		];
+		$this->simple_product( 7 );
+
+		$node = $this->creator()->preview_product( 7 )['nodes'][7];
+
+		$this->assertSame( [ 'season', 'outlet', 'expiration_date' ], array_slice( array_keys( $node ), -3 ) );
+		$this->assertSame( 'Y', $node['outlet'] );
+		$this->assertSame( '2027-05-30', $node['expiration_date'] );
+	}
+
+	/**
+	 * A variable product with one-variation size items: variation id => outlet meta ('' for none), and a parent's outlet.
+	 */
+	private function size_product( array $outlets, string $parent_outlet = '' ): void {
+
+		Functions\when( 'remove_query_arg' )->returnArg( 2 );
+		$this->options['dicha_skroutz_feed_size']   = [ 'size' ];
+		$this->options['dicha_skroutz_feed_outlet'] = [ 'source' => 'plugin_field' ];
+		if ( '' !== $parent_outlet ) {
+			$this->post_meta[7]['dicha_skroutz_feed_is_outlet'] = $parent_outlet;
+		}
+		$variations = [];
+		foreach ( $outlets as $id => $outlet ) {
+			if ( '' !== $outlet ) {
+				$this->post_meta[ $id ]['dicha_skroutz_feed_is_outlet'] = $outlet;
+			}
+			$variations[] = new class( [ 'id' => $id, 'parent_id' => 7, 'price' => '10', 'image_id' => 11, 'variation_attributes' => [ 'pa_size' => 'size-' . $id ] ] ) extends WC_Product_Variation {
+				public function get_manage_stock( $context = 'view' ) {
+					return 'parent';
+				}
+			};
+		}
+		$this->products[7] = new WC_Product_Variable(
+			[
+				'id'                   => 7,
+				'name'                 => 'Jacket',
+				'permalink'            => 'https://example.test/?p=7',
+				'image_id'             => 11,
+				'children'             => array_keys( $outlets ),
+				'variations'           => $variations,
+				'variation_attributes' => [ 'pa_size' => array_map( static fn( $id ) => 'size-' . $id, array_keys( $outlets ) ) ],
+			]
+		);
+	}
+
+	/**
+	 * Kind: logic. A size item that differs from its entry gets outlet as its last key; the others get none.
+	 */
+	public function test_size_item_gets_outlet_last_when_it_differs_from_the_entry(): void {
+
+		$this->stub_cache( false, true );
+		Functions\when( 'taxonomy_exists' )->justReturn( false );
+		Functions\when( 'get_term_by' )->justReturn( false );
+		$this->size_product( [ 8 => 'no', 9 => '', 10 => 'yes' ], 'yes' );
+
+		$node = $this->creator()->preview_product( 7 )['nodes'][7];
+
+		$this->assertSame( 'Y', $node['outlet'] );
+		$items = array_column( $node['variations'], null, 'variationid' );
+		$this->assertSame( 'N', $items[8]['outlet'] );
+		$this->assertSame( 'outlet', array_key_last( $items[8] ) );
+		$this->assertArrayNotHasKey( 'outlet', $items[9] );
+		$this->assertArrayNotHasKey( 'outlet', $items[10] );
+	}
+
+	/**
+	 * Kind: logic. A size group whose sizes are all Y gets the entry's Y and no item outlet.
+	 */
+	public function test_size_group_all_yes_gives_the_entry_y_and_no_item_outlet(): void {
+
+		$this->stub_cache( false, true );
+		Functions\when( 'taxonomy_exists' )->justReturn( false );
+		Functions\when( 'get_term_by' )->justReturn( false );
+		$this->size_product( [ 8 => 'yes', 9 => 'yes' ] );
+
+		$node = $this->creator()->preview_product( 7 )['nodes'][7];
+
+		$this->assertSame( 'Y', $node['outlet'] );
+		$this->assertCount( 2, $node['variations'] );
+		foreach ( $node['variations'] as $item ) {
+			$this->assertArrayNotHasKey( 'outlet', $item );
+		}
+	}
+
+	/**
+	 * Kind: logic. The default CDATA list holds the optional nodes, after the ones of today.
+	 */
+	public function test_cdata_list_holds_the_optional_nodes(): void {
 
 		$creator = $this->creator();
 		$method  = new ReflectionMethod( $creator, 'decide_nodes_for_cdata' );
@@ -410,8 +509,8 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 		$property->setAccessible( true );
 
 		$this->assertSame(
-			[ 'additional_imageurl', 'season', 'size_fit', 'author', 'country_of_origin' ],
-			array_slice( $property->getValue( $creator ), -5 )
+			[ 'additional_imageurl', 'season', 'size_fit', 'author', 'country_of_origin', 'expiration_date' ],
+			array_slice( $property->getValue( $creator ), -6 )
 		);
 	}
 
