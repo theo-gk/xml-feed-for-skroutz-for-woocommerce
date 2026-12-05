@@ -222,7 +222,7 @@ Write ability (decided 8)
 28. `update-product-fields` (level `read_changes`, write, `destructive` false), in the custom shape of
     `Dicha_Skroutz_Feed_Abilities` (preview without `preview_token`, apply with it after the person's yes; the template
     checks the level and the rate limit, 20 writes a minute, and binds the token to `state()`). Input: `items` (1 to 50,
-    see 30), each `{ product_id, outlet, expiration_date }`; `reason` (1 to 200 characters, kept in the log). `outlet`:
+    see 30; `minItems` 1 and `maxItems` 50 in the input schema, so the Abilities API refuses more before any read), each `{ product_id, outlet, expiration_date }`; `reason` (1 to 200 characters, kept in the log). `outlet`:
     `"yes"`; `"no"` (a product: deletes the meta; a variation: stores `no`); `"same"` (variations only: deletes the meta,
     "Same as the product"); `""` or left out: no change. `expiration_date`: `YYYY-MM-DD` (`is_date()`), `"clear"`
     (deletes), `""` or left out: no change; simple and variable products only.
@@ -240,7 +240,8 @@ Write ability (decided 8)
     on the product page: the value is stored, but the feed does not use it until the source of Outlet is Field on the
     product page (update-setting outlet)." The write still happens.
 32. Recording (open question 11): on apply, `Dicha_Skroutz_Feed_Product_Field_Log::record( $reason, $changes )` keeps one entry
-    (option `dicha_skroutz_feed_product_field_log`, autoload off, newest first, at most 50 entries, `uninstall.php`'s
+    (option `dicha_skroutz_feed_product_field_log`, autoload off, passed on every write as `update_option( self::OPTION,
+    $log, false )`: on WordPress 6.6+ a new option under 150 KB is otherwise autoloaded; newest first, at most 50 entries, `uninstall.php`'s
     `dicha_skroutz_feed_%` deletes it) and the result returns its id. The settings change log (DCP-019) is not used: it
     keeps only registry options. Product screen saves are not logged (product data, as price and stock).
 33. `list-product-field-changes` (level `read`, readonly): input `product_id` (optional, `0` or `""`: all), `limit` (1 to
@@ -379,6 +380,8 @@ Restore and delete all you change.
       }` shows that entry with only 786's line. Then `{ "product_id": 786, "outlet": "same" }` deletes 786's meta, 784
       `"no"` deletes 784's, `"clear"` its date. Refused with nothing written: 786 with `expiration_date`, 784 with
       `"same"`, 51 items, a repeated id, the same input again with a used token. At access `read` the write is not listed.
+      After the apply, `php wp-cli option list --search=dicha_skroutz_feed_product_field_log --fields=option_name,autoload`
+      shows `off`.
 - [ ] `list-setting-values` `outlet` gives the Interfaces example; `get-status` `optional_fields`: `ok` "In use: Outlet (the
       product tag 80), ..." and `attention` with `tag` `999999`.
 - [ ] `get-skroutz-feed-rules`: 36 sections; `{ "sections": [ "outlet" ] }` ends with `Plugin checks: outlet.yes_no`.
