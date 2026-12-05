@@ -38,7 +38,6 @@ Usage-limit messages: 0. Estimated at API list prices. Supervisor minutes are se
 ## Suggestion for the dc-dev-team plugin
 - Ask about the browser and its login at kickoff, together with the browser QA question, so browser-qa does not stop with NEEDS HUMAN in round 1.
 - On this Windows checkout `git status` kept three committed files as modified with no content difference (`git diff HEAD` empty, `update-index --really-refresh` did not clear it); every reviewer and browser-qa reported them as uncommitted changes. A gate or agent note that checks `git diff HEAD --quiet` before calling the tree dirty would avoid the noise.
-- none
 
 ## What the human found in their own testing (filled in later)
 - 
