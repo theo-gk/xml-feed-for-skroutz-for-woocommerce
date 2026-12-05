@@ -25,6 +25,7 @@ class AvailabilityValidationTest extends Dicha_Skroutz_Feed_Test_Case {
 		Functions\when( 'sanitize_text_field' )->returnArg();
 		Functions\when( 'wp_verify_nonce' )->justReturn( 1 );
 		Functions\when( 'current_user_can' )->justReturn( true );
+		Functions\when( 'wp_get_post_parent_id' )->justReturn( 784 );
 		Functions\when( 'wc_string_to_bool' )->alias(
 			function ( $value ) {
 				return 'yes' === $value;

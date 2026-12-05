@@ -36,6 +36,7 @@ class EntryFieldInputsTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->inputs = new Dicha_Skroutz_Feed_Entry_Field_Inputs();
 
 		Functions\when( 'current_user_can' )->justReturn( true );
+		Functions\when( 'wp_get_post_parent_id' )->justReturn( 784 );
 		Functions\when( 'get_post_meta' )->alias(
 			function ( $id, $key ) {
 				return $this->meta[ $id ][ $key ] ?? '';
@@ -164,6 +165,21 @@ class EntryFieldInputsTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->assertSame( [], $this->inputs->save_product( 784, 'yes', '2027-05-30' ) );
 		$this->assertSame( [], $this->inputs->save_variation( 786, 'no' ) );
+		$this->assertSame( [], $this->writes );
+	}
+
+	/**
+	 * regression: a variation whose parent the user may not edit is refused (WooCommerce registers product_variation without map_meta_cap).
+	 */
+	public function test_variation_of_a_parent_the_user_cannot_edit_is_not_written(): void {
+
+		Functions\when( 'current_user_can' )->alias(
+			static function ( $capability, $id = 0 ) {
+				return 784 !== $id;
+			}
+		);
+
+		$this->assertSame( [], $this->inputs->save_variation( 786, 'yes' ) );
 		$this->assertSame( [], $this->writes );
 	}
 

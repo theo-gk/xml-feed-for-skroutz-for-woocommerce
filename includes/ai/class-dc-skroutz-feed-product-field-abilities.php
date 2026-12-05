@@ -432,11 +432,13 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 			return 'Not a simple product, variable product or variation.';
 		}
 
-		if ( ! current_user_can( 'edit_post', $id ) ) {
+		$variation = 'variation' === $type;
+
+		// WooCommerce registers `product_variation` without `map_meta_cap`: the parent is checked too.
+		if ( ! current_user_can( 'edit_post', $id ) || ( $variation && ! current_user_can( 'edit_post', $product->get_parent_id() ) ) ) {
 			return 'You may not edit it.';
 		}
 
-		$variation = 'variation' === $type;
 		$outlet    = $item['outlet'];
 		$date      = $item['expiration_date'];
 
@@ -580,7 +582,19 @@ class Dicha_Skroutz_Feed_Product_Field_Abilities {
 			return;
 		}
 
-		_prime_post_caches( $ids, false, false );
+		_prime_post_caches( $ids, true, false );
+
+		// The parents of the variations: wc_get_product() reads them too.
+		$parents = [];
+		foreach ( $ids as $id ) {
+			$parents[] = (int) wp_get_post_parent_id( $id );
+		}
+		$parents = array_values( array_diff( array_unique( array_filter( $parents ) ), $ids ) );
+		if ( ! empty( $parents ) ) {
+			_prime_post_caches( $parents, true, false );
+			$ids = array_merge( $ids, $parents );
+		}
+
 		update_meta_cache( 'post', $ids );
 	}
 

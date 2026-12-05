@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-05T14:45:31+00:00\n"
+"POT-Creation-Date: 2026-12-05T14:59:54+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: xml-feed-for-skroutz-for-woocommerce\n"
@@ -714,11 +714,11 @@ msgid "Set in the Export Feeds tab of each product."
 msgstr ""
 
 #: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:205
-msgid "Yes, Y, 1, true, on or Ναι marks an outlet product; No, N, 0, false, off or Όχι marks it as not outlet, in any case; any other value is ignored. A size variation gets its own Y or N."
+msgid "Yes, Y, 1, true, on or Ναι marks an outlet product; No, N, 0, false, off or Όχι marks it as not outlet, in any case; any other value is ignored. An entry (a group of variations) is outlet when all its variations say so, not outlet when all say not, else as its product."
 msgstr ""
 
 #: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:208
-msgid "Example: 2026-12-31 (YYYY-MM-DD). Also read: YYYYMMDD, YYYY-MM-DD HH:MM:SS, 31/12/2026 and 31.12.2026 (day first), and a Unix time. Any other value is written as it is, with a warning."
+msgid "Example: 2026-12-31 (YYYY-MM-DD). Also read: YYYYMMDD, YYYY/MM/DD, DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY, YYYY-MM-DD HH:MM:SS and a Unix time. Any other value is written as it is, with a warning."
 msgstr ""
 
 #: includes/fields/class-dc-skroutz-feed-optional-fields.php:114

@@ -12,34 +12,6 @@
  *   variations (WC_Product_Variation[]), variation_attributes (array)
  */
 
-if ( ! class_exists( 'WP_Error', false ) ) {
-	// Minimal stand-in for the WordPress class, which unit tests do not load.
-	class WP_Error {
-
-		public $code;
-		public $message;
-		public $data;
-
-		public function __construct( $code = '', $message = '', $data = '' ) {
-			$this->code    = $code;
-			$this->message = $message;
-			$this->data    = $data;
-		}
-
-		public function get_error_code() {
-			return $this->code;
-		}
-
-		public function get_error_message() {
-			return $this->message;
-		}
-
-		public function get_error_data() {
-			return $this->data;
-		}
-	}
-}
-
 if ( ! class_exists( 'WC_DateTime', false ) ) {
 	class WC_DateTime extends DateTime {
 	}

@@ -5,24 +5,6 @@
 
 use Brain\Monkey\Functions;
 
-if ( ! class_exists( 'WP_Error' ) ) {
-	// Minimal stand-in for the WordPress class, which unit tests do not load.
-	class WP_Error {
-
-		public $code;
-		public $message;
-
-		public function __construct( $code = '', $message = '' ) {
-			$this->code    = $code;
-			$this->message = $message;
-		}
-
-		public function get_error_code() {
-			return $this->code;
-		}
-	}
-}
-
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
 require_once dirname( __DIR__, 2 ) . '/includes/ai/class-dc-skroutz-feed-agent-access.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-change-log.php';

@@ -202,10 +202,10 @@ class Dicha_Skroutz_Feed_Optional_Fields_Form {
 	private function entry_description( string $field ): string {
 
 		if ( 'outlet' === $field ) {
-			return __( 'Yes, Y, 1, true, on or Ναι marks an outlet product; No, N, 0, false, off or Όχι marks it as not outlet, in any case; any other value is ignored. A size variation gets its own Y or N.', 'xml-feed-for-skroutz-for-woocommerce' );
+			return __( 'Yes, Y, 1, true, on or Ναι marks an outlet product; No, N, 0, false, off or Όχι marks it as not outlet, in any case; any other value is ignored. An entry (a group of variations) is outlet when all its variations say so, not outlet when all say not, else as its product.', 'xml-feed-for-skroutz-for-woocommerce' );
 		}
 
-		return __( 'Example: 2026-12-31 (YYYY-MM-DD). Also read: YYYYMMDD, YYYY-MM-DD HH:MM:SS, 31/12/2026 and 31.12.2026 (day first), and a Unix time. Any other value is written as it is, with a warning.', 'xml-feed-for-skroutz-for-woocommerce' );
+		return __( 'Example: 2026-12-31 (YYYY-MM-DD). Also read: YYYYMMDD, YYYY/MM/DD, DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY, YYYY-MM-DD HH:MM:SS and a Unix time. Any other value is written as it is, with a warning.', 'xml-feed-for-skroutz-for-woocommerce' );
 	}
 
 	/**

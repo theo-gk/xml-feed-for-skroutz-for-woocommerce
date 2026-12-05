@@ -118,7 +118,8 @@ class Dicha_Skroutz_Feed_Entry_Field_Inputs {
 	 */
 	public function save_variation( int $variation_id, ?string $outlet ): array {
 
-		if ( ! current_user_can( 'edit_post', $variation_id ) ) {
+		// WooCommerce registers `product_variation` without `map_meta_cap`: the parent is checked too.
+		if ( ! current_user_can( 'edit_post', $variation_id ) || ! current_user_can( 'edit_post', (int) wp_get_post_parent_id( $variation_id ) ) ) {
 			return [];
 		}
 

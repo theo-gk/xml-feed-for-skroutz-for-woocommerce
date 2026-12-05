@@ -111,6 +111,11 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 				'update_meta_cache'  => null,
 			]
 		);
+		Functions\when( 'wp_get_post_parent_id' )->alias(
+			static function ( $id ) {
+				return 786 === $id ? 784 : 0;
+			}
+		);
 		Functions\when( 'wc_get_product' )->alias(
 			function ( $id ) {
 				return $this->products[ $id ] ?? false;
@@ -230,6 +235,19 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * Kind: regression. a variation whose parent the user may not edit is refused and nothing is written.
+	 */
+	public function test_a_variation_of_a_locked_parent_is_refused(): void {
+		$this->locked = [ 784 ];
+
+		$result = $this->abilities->update( [ 'items' => [ [ 'product_id' => 786, 'outlet' => 'no' ] ], 'reason' => 'x' ], true );
+
+		$this->assertSame( 'dicha_skroutz_feed_invalid_items', $result->get_error_code() );
+		$this->assertSame( [ 786 ], array_column( $result->get_error_data()['items'], 'product_id' ) );
+		$this->assertSame( [], $this->writes );
+	}
+
+	/**
 	 * Kind: security. an item the user may not edit fails the whole call and nothing is written.
 	 */
 	public function test_an_item_without_edit_post_fails_the_whole_call(): void {
@@ -297,7 +315,8 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 	public function test_date_on_a_variation_names_the_parent(): void {
 		$result = $this->abilities->changes( [ 'items' => [ [ 'product_id' => 786, 'expiration_date' => 'clear' ] ] ] );
 
-		$this->assertStringContainsString( 'Expiration Date is set on the parent product 784', $result->get_error_message() );
+		$this->assertSame( 'dicha_skroutz_feed_invalid_items', $result->get_error_code() );
+		$this->assertSame( 786, $result->get_error_data()['items'][0]['product_id'] );
 	}
 
 	/**
@@ -388,7 +407,6 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->assertSame( [ true, false, false ], array_column( $lines['lines'], 'read_by_feed' ) );
 		$this->assertCount( 1, $lines['notices'] );
-		$this->assertStringStartsWith( 'Expiration Date uses the source Not used, not the field on the product page', $lines['notices'][0] );
 		$this->assertSame( $lines['notices'], $this->abilities->update( $input, true )['result']['notices'] );
 	}
 

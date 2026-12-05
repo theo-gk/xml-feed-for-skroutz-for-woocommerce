@@ -5,17 +5,6 @@
 
 use Brain\Monkey\Functions;
 
-if ( ! class_exists( 'WP_Error' ) ) {
-	class WP_Error {
-
-		public $code;
-
-		public function __construct( $code = '' ) {
-			$this->code = $code;
-		}
-	}
-}
-
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings-registry.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-setting-values.php';
