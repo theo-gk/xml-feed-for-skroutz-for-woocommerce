@@ -373,6 +373,18 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 		$applied = $this->abilities->update( $input, true );
 
 		$this->assertSame( 3, $applied['result']['count'] );
+
+		$keys     = [
+			'outlet'          => self::OUTLET,
+			'expiration_date' => self::DATE,
+		];
+		$expected = [];
+		foreach ( $preview['preview']['lines'] as $line ) {
+			$key        = $keys[ $line['field'] ];
+			$expected[] = '' === $line['after'] ? "delete {$line['product_id']} $key" : "update {$line['product_id']} $key {$line['after']}";
+			$this->assertSame( $line['after'], $this->meta[ $line['product_id'] ][ $key ] ?? '' );
+		}
+		$this->assertSame( $expected, $this->writes );
 	}
 
 	/**
