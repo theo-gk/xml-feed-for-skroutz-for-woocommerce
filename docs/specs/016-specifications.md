@@ -13,18 +13,19 @@ entry has becomes `<spec name="<attribute label>">terms joined with ", "</spec>`
 each entry the value of its own variations. An attribute whose value already goes to its own node in that entry
 (Manufacturer, Color, Size, Season, Size Fit, Author, Country of Origin) is not repeated. Nothing picked: the same feed
 byte for byte. Assistants change the setting with the existing abilities; `get-status`, `list-setting-values`, the
-warnings and the rules file know it. Optional task 4 frees the SimpleXML tree before the DOM is built, which cuts the
-peak memory of the XML stage by about 44 % for every shop.
+warnings and the rules file know it. At most 10 attributes can be chosen, and task 4 frees the SimpleXML tree before the
+DOM is built (about −44 % of the XML stage's peak memory for every shop), so the cost of the specs has a bound
+(Performance budget, open question 1).
 
 ## Out of scope
 - Custom (per-product, non-taxonomy) attributes; a name of our own per attribute; specs from custom fields; specs inside a
-  size `<variation>` (Skroutz has none); a cap on the number of specs; a warning that guesses whether Skroutz will ignore
-  a spec (the rules file tells the agent); Wholesale Price (015).
+  size `<variation>` (Skroutz has none); a warning that guesses whether Skroutz will ignore a spec (the rules file tells
+  the agent); Wholesale Price (015).
 - New hooks: `dicha_skroutz_feed_custom_options` gets the key `specifications` (slugs), `dicha_skroutz_feed_custom_node_data`
   sees the key `specifications`, `dicha_skroutz_feed_fields_in_cdata` gets `spec`.
-- Streaming the XML (F-UP-013-01). Task 4 does only the cheap part, and only if Theo says yes (open question 1).
-- `wpml-config.xml`: the setting holds slugs, no text. F-UP-013-05 (settings class size): the class grows by about 12 lines,
-  as 014 decided (decided 7 there).
+- Streaming the XML (F-UP-013-01). Task 4 does only the cheap part.
+- `wpml-config.xml`: the setting holds slugs, no text. F-UP-013-05 (settings class size): the class grows by about 25 lines
+  (the registration and `sanitize_specifications()`), as 014 decided (decided 7 there).
 
 ## External API facts
 Skroutz XML specification, the EN and EL files of spec 007 → External API facts, read 2026-12-05 with `gh api
@@ -68,6 +69,10 @@ Local code, read 2026-12-05 (WooCommerce 11.3.1, PHP 8.2.35, libxml 2.10.4):
   in `saveXML()`; peak working set by `getrusage()`): 0 specs 90 MB, 1 spec 244 MB, 5 specs 726 MB, so about 1.2 KB per
   spec and 0.34 KB per `<specifications>`; 500,000 specs added 2.0 s. With the SimpleXML tree freed before `loadXML()`:
   50 MB and 407 MB (−44 %), the output the same.
+- WooCommerce's selectWoo (`assets/js/selectWoo/selectWoo.full.js`) reads `data-*` attributes into its options before its
+  defaults (`Options`, lines 5052-5059 and 5133-5156), and `maximumSelectionLength > 0` turns the limit on (4731-4736):
+  `data-maximum-selection-length="10"` on the select needs no JS change.
+- `Dicha_Skroutz_Feed_Generation_Lock::STALE_AFTER` is 600 s; `saveXML()` writes a temporary file and renames it.
 
 ## Design notes (the "For the architect" points)
 1. **Name:** the attribute's label (Products → Attributes), `wc_attribute_label()`, read the first time a product has the
@@ -92,11 +97,15 @@ Local code, read 2026-12-05 (WooCommerce 11.3.1, PHP 8.2.35, libxml 2.10.4):
 8. **Hidden attributes** ("Visible on the product page" unticked) are read too, as in 013 (open question 6).
 9. No new ability; the registry entry gives the change log (DCP-019); the `optional_fields` check covers the status, so
    `Agent_Status` (594 lines, limit 600) changes one line.
+10. **Cap** (performance review, open question 1): at most 10 chosen attributes, so K (specs per entry) ≤ 10. Held in
+    `slugs()`, so what is stored is what is used whoever writes the option (the form, `update-setting`, a filter); the
+    select refuses an 11th choice. Theo's guidance named no cap; the libxml cost per spec (Performance budget) asks for one.
 
 ## Requirements
 Reader and writer (`Dicha_Skroutz_Feed_Specifications`)
 1. `slugs( $raw )`: a non-array gives `[]`; scalar items as trimmed strings; `''` dropped; duplicates by key (2) dropped, the
-   first kept; order kept. `stored_slugs()` = `slugs( get_option( OPTION, [] ) )`.
+   first kept; order kept; then the first `MAX_CHOSEN` (10) kept, a missing attribute counting like any other.
+   `stored_slugs()` = `slugs( get_option( OPTION, [] ) )`.
 2. Taxonomy of a slug: as is when it starts with `pa_`, else `pa_<slug>`; its key `sanitize_title( taxonomy )`.
    `own_nodes( array $options )`: key → node names, from the lists `$options['manufacturer']`, `['color']`, `['size']` →
    `manufacturer`, `color`, `size`, and from each config of `$options['optional_fields']` whose `source` is `attribute`
@@ -126,7 +135,8 @@ Reader and writer (`Dicha_Skroutz_Feed_Specifications`)
    with control characters to spaces and trimmed; a pair with an empty name or value is skipped; none left → nothing is
    written; else one `<specifications>` child of `$product_node` with a `<spec>` per pair, the value as CDATA when
    `$cdata`, else as text escaped with `htmlspecialchars( ENT_XML1 | ENT_QUOTES, 'UTF-8' )`, and the XML attribute `name`
-   set with `addAttribute()`.
+   set with `addAttribute()`. It keeps no reference to `$product_node`, a node it adds or their document after it returns
+   (no static, no property, nothing returned): one would keep the whole tree alive and task 4 would free nothing.
 
 Feed
 9. Creator, only added lines: `init_options()` adds `'specifications' => Dicha_Skroutz_Feed_Specifications::stored_slugs()`
@@ -156,13 +166,16 @@ Settings page
 16. Row "Specifications" after Expiration Date, `Optional_Fields_Form::render_specifications()`: a select, id and
     `name="dicha_skroutz_feed_specifications[]"`, class `select-woo-input`, `multiple`, one option per
     `wc_get_attribute_taxonomies()` row (value `attribute_name`, label `attribute_label`), the stored ones selected, and each
-    stored slug not in the list as an extra selected option "<slug> (not found)". Description: each chosen attribute is
+    stored slug not in the list as an extra selected option "<slug> (not found)", `data-maximum-selection-length="10"`.
+    Description: at most 10 attributes; each chosen attribute is
     written for the products that have it, its name as the name and its values joined with commas as the value, example
     `<spec name="Υλικό">Βαμβάκι</spec>`; not repeated where its value goes to its own field (Manufacturer, Color, Size or a
     field above); an attribute used for variations gives each entry its own value. All escaped; no JS change (the page's
     selectWoo init covers the class).
-17. `register_setting()` with `sanitize_attribute_list` (type `array`; a truncated save keeps the stored value); autoload off
-    through the registry; registry entry `specifications` (AI abilities).
+17. `register_setting()` (type `array`) with a new `sanitize_specifications( $input, string $option = '' ): array` =
+    `Dicha_Skroutz_Feed_Specifications::slugs( $this->sanitize_attribute_list( $input, $option ) )` (a truncated save keeps
+    the stored value; more than 10 → the first 10); autoload off through the registry; registry entry `specifications`
+    with `sanitize` `sanitize_specifications` (AI abilities).
 
 AI, status, release
 18. `Optional_Fields_Status::check( array $configs, array $specifications = [] )`; `Agent_Status::check_optional_fields()`
@@ -177,13 +190,16 @@ AI, status, release
     status line, the rule id, the node in `preview-product-entry`), developer guide (class, creator lines, node shape, CDATA
     entry, task 4).
 
-XML stage memory (task 4, only if open question 1 is yes)
+XML stage memory (task 4)
 22. `saveXML()`: `$dom->loadXML( $xml_data->asXML(), LIBXML_PARSEHUGE );` becomes `$xml_string = $xml_data->asXML();`,
     `unset( $xml_data );`, `$dom->loadXML( $xml_string, LIBXML_PARSEHUGE );`, `unset( $xml_string );`. Nothing else changes.
+    The `unset()` frees the tree only while nothing else holds it or one of its nodes: `$xml_data` is local to `saveXML()`,
+    `xmlProcess()`'s sub nodes are locals, `write_xml()` keeps none (requirement 8), and no task adds one.
 
 ## Interfaces
 - `includes/fields/class-dc-skroutz-feed-specifications.php` → `Dicha_Skroutz_Feed_Specifications` (new): `OPTION =
-  'dicha_skroutz_feed_specifications'`, `NODE = 'specifications'`, `SPEC = 'spec'`, `MAX_VALUE = 1024`; `public static slugs(
+  'dicha_skroutz_feed_specifications'`, `NODE = 'specifications'`, `SPEC = 'spec'`, `MAX_VALUE = 1024`, `MAX_CHOSEN = 10`;
+  `public static slugs(
   $raw ): array`; `public static stored_slugs(): array`; `public static own_nodes( array $options ): array`; `public
   __construct( array $slugs, array $own_nodes )`; `public values( WC_Product $product ): array`; `public nodes( array $values,
   array $node_data ): array`; `public for_node( WC_Product $product, array $node_data ): array`; `public for_group( array
@@ -204,12 +220,13 @@ XML stage memory (task 4, only if open question 1 is yes)
 - Changed: `Dicha_Skroutz_Feed_Creator` (private `?Dicha_Skroutz_Feed_Specifications $specifications = null`, the lines of
   requirements 9 to 11, task 4's line); `Dicha_Skroutz_Feed_Node_Warnings::check_node()`, `rule_ids()`;
   `Dicha_Skroutz_Feed_Optional_Fields_Form` (`public render_specifications( array $args ): void`, `print_section_info()`);
-  `Dicha_Skroutz_Feed_Settings::register_plugin_settings()`; `Dicha_Skroutz_Feed_Settings_Registry::entries()`;
+  `Dicha_Skroutz_Feed_Settings::register_plugin_settings()` and the new `public sanitize_specifications( $input, string
+  $option = '' ): array`; `Dicha_Skroutz_Feed_Settings_Registry::entries()`;
   `Dicha_Skroutz_Feed_Optional_Fields_Status::check( array $configs, array $specifications = [] ): array`;
   `Dicha_Skroutz_Feed_Agent_Status::check_optional_fields()`; `Dicha_Skroutz_Feed_Setting_Values::SETTINGS`; the
   `list-setting-values` description; `Dicha_Skroutz_Feed::load_dependencies()` (the new file after the 014 ones).
 - Option `dicha_skroutz_feed_specifications`: `[ "yliko", "availability" ]`, attribute slugs as in Products → Attributes
-  without `pa_`, `[]` or missing: none; autoload off; deleted by `uninstall.php`'s `dicha_skroutz_feed_%`. Creator options
+  without `pa_`, at most 10, `[]` or missing: none; autoload off; deleted by `uninstall.php`'s `dicha_skroutz_feed_%`. Creator options
   key `specifications` (the same list).
 - `get-status` row `optional_fields`: `{ "state": "ok", "message": "In use: Season (the attribute yliko), Specifications (2
   attributes)." }`; `attention`: "Specifications: the attribute nope does not exist.".
@@ -221,10 +238,10 @@ XML stage memory (task 4, only if open question 1 is yes)
 
 | Task | Kinds | Test class |
 |---|---|---|
-| 1 | logic: requirements 1 to 8 (slugs: non-array, non-scalar items, `pa_yliko` and `yliko` as one, order; `own_nodes()` from the three lists and the 013 configs, a config with another source ignored; `values()`: product order, an attribute not chosen or not on the product, a custom attribute ignored, names decoded and joined, a 2,000-character value cut to 1,024, a missing taxonomy dropped, nothing chosen calls no product method, `terms` only for a variation attribute of a variable product; `nodes()`: skipped when its own node has a value, kept when that node is empty or absent, two attributes with one label keep the later value; `for_group()`: the entry's own term, distinct values joined, Any → the parent's value, a slug not among the parent's terms gives no spec, other items unchanged; `write_xml()`: `&`, `"`, `<` in a name escaped, a CDATA value with `]]>` parses back intact, escaped text without CDATA, control characters, empty pairs skipped, nothing left writes no `<specifications>`) | `SpecificationsTest` |
+| 1 | logic: requirements 1 to 8 (slugs: non-array, non-scalar items, `pa_yliko` and `yliko` as one, order, 12 items with a duplicate → the first 10 distinct; `own_nodes()` from the three lists and the 013 configs, a config with another source ignored; `values()`: product order, an attribute not chosen or not on the product, a custom attribute ignored, names decoded and joined, a 2,000-character value cut to 1,024, a missing taxonomy dropped, nothing chosen calls no product method, `terms` only for a variation attribute of a variable product; `nodes()`: skipped when its own node has a value, kept when that node is empty or absent, two attributes with one label keep the later value; `for_group()`: the entry's own term, distinct values joined, Any → the parent's value, a slug not among the parent's terms gives no spec, other items unchanged; `write_xml()`: `&`, `"`, `<` in a name escaped, a CDATA value with `]]>` parses back intact, escaped text without CDATA, control characters, empty pairs skipped, nothing left writes no `<specifications>`) | `SpecificationsTest` |
 | 2 | regression: nothing chosen keeps today's keys (existing test); logic: a simple node ends with `specifications`; each group node of a variable product gets its own entry's value; an attribute set as Color is skipped where the group has `color` and kept where it has none; the CDATA list ends with `spec`; `specifications.html` on a name and on a value; 37 section ids in order | `CreatorPreviewTest`, `NodeWarningsTest`, `RulesFileTest` |
-| 3 | logic: `stored` of `specifications` lists each slug with its name, `exists` false for a deleted one; `value_kind` `attribute_slug` | `SettingValuesTest` |
-| 4 | none: output only; the byte-for-byte criterion and the cost check prove it | |
+| 3 | logic: `stored` of `specifications` lists each slug with its name, `exists` false for a deleted one; `value_kind` `attribute_slug`; `sanitize_specifications()`: 11 posted → the first 10, a nested item dropped, nothing posted → `[]`, a truncated save keeps the stored list (the cap that bounds the budget) | `SettingValuesTest`, `SettingsSanitizeTest` |
+| 4 | none: output only; the byte-for-byte criterion and the cost check (C) prove it | |
 | 5 | none: measurement, no code | |
 
 None for the status lines, the form row and the registry entry (status text, output, wiring: QA). Existing tests to change,
@@ -248,8 +265,8 @@ does not exist today: delete it at the end). Stored today: Manufacturer `brand`,
       `<specifications>` last in each product.
 - [ ] Also Season `{"source":"attribute","attribute":"yliko"}`: 370 and 776-* have `<season>` and no `Υλικό` spec; 804 and
       805 keep theirs (no `<season>`). Restore Season.
-- [ ] Access `read_changes` (precondition the human sets): `update-setting` `specifications` `["yliko"]` previews and applies
-      after the yes; `list-setting-changes` has it via `ability`; `list-setting-values` `specifications` gives the
+- [ ] Access `read_changes` (precondition the human sets): `update-setting` `specifications` with 11 slugs previews only
+      the first 10 (no apply); `["yliko"]` previews and applies after the yes; `list-setting-changes` has it via `ability`; `list-setting-values` `specifications` gives the
       Interfaces example; `get-status` `optional_fields` `ok` with "Specifications (1 attribute)", `attention` with
       `["nope"]`; `preview-product-entry` 370 shows `specifications`; `get-skroutz-feed-rules` 37 sections, `{ "sections": [
       "specifications" ] }` ends with `Plugin checks: specifications.html`.
@@ -270,38 +287,52 @@ does not exist today: delete it at the end). Stored today: Manufacturer `brand`,
    `includes/fields/class-dc-skroutz-feed-optional-fields-form.php`, `-optional-fields-status.php`,
    `admin/class-dc-skroutz-feed-settings.php`, `-settings-registry.php`, `includes/class-dc-skroutz-feed-agent-status.php`,
    `includes/class-dc-skroutz-feed-setting-values.php`, `includes/ai/class-dc-skroutz-feed-setting-values-abilities.php`,
-   `README.txt`, the `.pot`. Tests: `SettingValuesTest`.
-4. XML stage memory (requirement 22), only if open question 1 is yes. Files: `admin/class-dc-skroutz-feed-creator.php`.
-   No tests; byte for byte again.
-5. Cost check (Performance budget), one run after the last task, no code. No tests.
+   `README.txt`, the `.pot`, `tests/unit/SettingsSanitizeTest.php`. Tests: `SettingValuesTest`, `SettingsSanitizeTest`.
+4. XML stage memory (requirement 22). Files: `admin/class-dc-skroutz-feed-creator.php`. No tests; byte for byte again.
+5. Cost check (Performance budget), after the last task, no code. No tests.
 
 ## WooCommerce compatibility
 - HPOS: not affected (no order data). Block checkout: not affected.
 
 ## Performance budget
 Target: 50,000 products, 250,000 variations; worst case 290,000 entries (40,000 simple + 250,000 one-variation colour
-groups under 10,000 parents); up to 300 attribute taxonomies chosen, 20,000 terms per attribute (only a product's own terms
-are read); K specs per entry, K = 5 in the sums; shared hosting, no object cache; one run over the catalogue (spec 005).
+groups under 10,000 parents); 300 attribute taxonomies, 20,000 terms per attribute (only a product's own terms are read);
+K specs per entry, K ≤ 10 by the cap (requirement 1, open question 1); shared hosting, no object cache; one run over the
+catalogue (spec 005). Decimal units (1 MB = 1,000 KB).
 - Queries: +1 per run and per preview (the option, autoload off); labels from WooCommerce's cached list, at most 1 query per
   chosen attribute per run after a runtime cache flush (the label is then kept). Per product and per variation 0: terms from
   the object term cache that `read_attributes()` filled, variation slugs from the loaded variation, no `get_term_by()`.
   Storefront: 0 (the class file loads). No index needed: no new query.
 - Loops, all over data WooCommerce already loaded for the product: its attributes (membership by `isset` on the chosen
   keys, never a scan of the 300); one attribute's terms of that product; the variations of one group (already loaded by
-  `get_available_variations()`); one entry's map in `write_xml()`. Nothing grows with the catalogue but the existing loop.
-- CPU: reading ~40 µs per chosen attribute a product has (013's estimate for `get_the_terms()` and decoding): 50,000 × 5 ×
-  40 µs = 10 s; `nodes()` / `for_group()` ~10 µs per entry: 290,000 × 10 µs ≈ 3 s; writing, parsing and serializing 4 µs per
-  spec (measured): 1.45 M × 4 µs ≈ 6 s. ≈ 20 s at target with K = 5.
-- Memory, PHP (inside `memory_limit`, growth): a map of ≤ 8 pairs ≈ 384 B (zend_array 56 B, 8 buckets × 32 B, hash 64 B);
-  labels shared from the cache; a one-term value shares the term's name; a joined value ≈ 48 B. Simple 40,000 × (384 + 5 ×
-  48) ≈ 25 MB; parents with no variation attribute chosen: one map per parent shared by its entries (requirement 7), 10,000
-  × 624 B ≈ 6 MB; a variation attribute chosen, every entry its own map: 250,000 × (384 + 48) ≈ 108 MB. So ≈ 31 MB typical,
-  ≈ 133 MB worst. The node table stays at 32 slots (+0). More PHP memory makes the creator's runtime cache flush start
-  earlier on a catalogue near its limit.
-- Memory, libxml (outside `memory_limit`, measured, External API facts): 1.2 KB per spec + 0.34 KB per `<specifications>`,
-  about twice 013's 0.6 KB per value (an XML attribute and its text node). At target, K = 5: 290,000 × (0.34 + 6.0) KB ≈
-  1.8 GB more at the XML stage, over 013's and 014's ≈ 1.1 GB. With task 4: −44 % of the whole stage (measured), specs ≈ 1.0
-  GB and the rest of the feed's stage −44 % too. A shop of 20,000 entries with 4 specs: ≈ 100 MB (≈ 56 MB with task 4).
+  `get_available_variations()`); one entry's map in `write_xml()` (≤ 10 pairs). Nothing grows with the catalogue but the
+  existing loop.
+- Per entry with K specs (the per-spec numbers measured, External API facts):
+  - libxml, outside `memory_limit`: 0.34 + 1.2·K KB (an XML attribute and a text node per spec, twice 013's 0.6 KB per
+    value); with task 4, −44 % measured: 0.19 + 0.67·K KB. Task 4 cuts the rest of the stage (the feed without specs) by
+    44 % too.
+  - PHP, inside `memory_limit`: the map (zend_array 56 B + 32 B per bucket + 8 B of hash per bucket: 376 B for K ≤ 8, 696 B
+    for K ≤ 16, 1,336 B for K ≤ 32) + 48 B per joined value; labels shared from the cache, a one-term value shares the
+    term's name. Worst: every entry its own map (a variation attribute chosen), a simple entry with K values, a group entry
+    with 1 (the others share the parent's strings): 40,000 × (map + 48·K) + 250,000 × (map + 48). Typical (no variation
+    attribute chosen): one map per parent shared by its entries (requirement 7). The node table stays at 32 slots (+0).
+  - CPU: reading ~40 µs per chosen attribute a product has (013's estimate for `get_the_terms()` and decoding), `nodes()` /
+    `for_group()` ~10 µs per entry, writing, parsing and serializing 4 µs per spec (measured): 50,000·K·40 µs + 290,000 ×
+    10 µs + 290,000·K·4 µs.
+
+| K | libxml, 290,000 entries (without / with task 4) | libxml, 50,000 simple (without / with) | PHP worst | CPU |
+|---|---|---|---|---|
+| 5 | 1.84 GB / 1.03 GB | 317 / 178 MB | ≈ 131 MB | ≈ 19 s |
+| 10 (the cap) | 3.58 GB / 2.0 GB | 617 / 345 MB | ≈ 233 MB | ≈ 35 s |
+| 20 (no cap) | 7.06 GB / 3.94 GB | 1.22 / 0.68 GB | ≈ 438 MB | ≈ 66 s |
+
+  Check of the K = 10 row: 290,000 × (0.34 + 12) KB = 3.58 GB, 290,000 × (0.19 + 6.7) KB = 2.0 GB; 40,000 × (696 + 480) B
+  + 250,000 × (696 + 48) B = 47 + 186 MB; 20 + 2.9 + 11.6 s. A typical shop of 20,000 entries at K = 10: 247 MB of libxml,
+  138 MB with task 4. All of it comes on top of 013's and 014's ≈ 1.1 GB at the target.
+- Failure mode: the XML stage runs at the end of the run, in one process. Past the host's per-process memory limit (an LVE
+  on CloudLinux shared hosting, which counts libxml too) the process is killed with no PHP error; the generation lock stays
+  until it is stale (600 s) and the feed stays on the previous file (temporary file and rename). Past `memory_limit` the PHP
+  side ends with a fatal error, the feed the same. This is why the cap and task 4 ship with 016.
 - Settings page: one `wc_get_attribute_taxonomies()` (cached), one multi-select of ≤ 300 attributes (not terms): no AJAX.
   `get-status`: the option and `taxonomy_exists()` per chosen slug, in memory.
 - Cost check (task 5), commands named so that every run measures the same. Fixture `php wp-cli eval-file
@@ -309,20 +340,25 @@ are read); K specs per entry, K = 5 in the sums; shared hosting, no object cache
   (1,000 parents with `dcperffit` = 2 terms, 10,000 one-variation groups in `pa_color`); option `["dcperffit","color"]`.
   - Microbenchmark, branch: `php wp-cli eval '$s = new Dicha_Skroutz_Feed_Specifications( Dicha_Skroutz_Feed_Specifications::stored_slugs(), [] ); $tv = 0; $tg = 0; $np = 0; $ng = 0; foreach ( get_posts( [ "post_type" => "product", "post_status" => "any", "posts_per_page" => -1, "fields" => "ids", "meta_key" => "_dc_perf_fixture" ] ) as $id ) { $p = wc_get_product( $id ); $vars = $p->is_type( "variable" ) ? $p->get_available_variations( "objects" ) : []; $a = hrtime( true ); $v = $s->values( $p ); $tv += hrtime( true ) - $a; ++$np; foreach ( $vars as $var ) { $a = hrtime( true ); $s->for_group( $v, [ $var ], [] ); $tg += hrtime( true ) - $a; ++$ng; } wp_cache_flush_runtime(); } printf( "parents %d us_values %.1f groups %d us_group %.1f\n", $np, $tv / 1e3 / max( 1, $np ), $ng, $tg / 1e3 / max( 1, $ng ) );'`.
     Limits: `us_values` ≤ 150, `us_group` ≤ 20.
-  - Full runs: spec 013's command (Performance budget → "Full run"), 3 fresh processes on the base (`switch --detach
-    <merge-base>`) and 3 on the branch, same fixture and options, medians.
-    (A) Color `[]` (the colour attribute becomes a spec, every entry its own map): `grep -c '<spec '` 20,000; queries ≤ base
-    + 3, growth ≤ base + 8 MB (10,000 × ~0.45 KB ≈ 4.5 MB expected), maxrss ≤ base + 40 MB (≈ 27 MB expected).
-    (B) Color `["color"]` (the colour spec skipped, maps shared): `grep -c '<spec '` 10,000; queries ≤ base + 3, growth ≤
-    base + 3 MB, maxrss ≤ base + 25 MB (≈ 15 MB expected).
-    (C) With task 4, option `[]`: branch maxrss below the base's, both reported.
+  - Expected counts, before the fixture is created: on the task 3 commit, generate with (A)'s and with (B)'s options and
+    count `grep -o '<spec ' <feed> | wc -l` (not `grep -c`: with `dicha_skroutz_feed_format_output` false the feed is one
+    line, as in 014): D_A and D_B, the demo products' specs (776-21, 776-22 and the other `pa_color` entries in (A)).
+  - Full runs: spec 013's command (Performance budget → "Full run"), 3 fresh processes per side, same fixture and options,
+    medians. (A) and (B) measure the specs without task 4 (whose −44 % would hide them): the branch at the task 3 commit
+    (`switch --detach <task 3 sha>`) against the base (`switch --detach <merge-base>`).
+    (A) Color `[]` (the colour attribute becomes a spec, every entry its own map): count 20,000 + D_A; queries ≤ base + 3,
+    growth ≤ base + 8 MB (10,000 × ~0.45 KB ≈ 4.5 MB expected), maxrss ≤ base + 40 MB (10,000 × 2.74 KB ≈ 27 MB expected).
+    (B) Color `["color"]` (the colour spec skipped, maps shared): count 10,000 + D_B; queries ≤ base + 3, growth ≤ base + 3
+    MB, maxrss ≤ base + 25 MB (≈ 15 MB expected).
+    (C) Task 4: the branch at HEAD with (A)'s options against the base: branch maxrss ≤ base maxrss; both numbers and the
+    difference in the PR.
   - Then `delete` (marker count 0), restore Color `["color"]` and delete the option.
 - No external API (0 calls), no HTTP, no order read, no scheduled action.
 
 ## Security notes
 - No new entry point: one field on the existing form (`options.php`, the `settings_fields()` nonce, `manage_options` through
-  `option_page_capability_*`), sanitized by the existing `sanitize_attribute_list()` (scalars, `wc_clean()`), escaped on
-  output. No secret.
+  `option_page_capability_*`), sanitized by `sanitize_specifications()` (the existing `sanitize_attribute_list()`: scalars,
+  `wc_clean()`; then `slugs()`, at most 10), escaped on output. No secret.
 - Abilities: the existing `list-settings`, `update-setting` (preview, `preview_token`, the person's yes, change log) and
   `list-setting-values`, at their levels. An assistant at `read_changes` can add an attribute, hidden ones included, to the
   public feed only after the person's yes on a preview that names it (as F-UP-013-02 for meta keys).
@@ -333,9 +369,10 @@ are read); K specs per entry, K = 5 in the sums; shared hosting, no object cache
 - `get-status`: the check `optional_fields` covers Specifications (requirement 18). `get-last-errors`: no new area (an
   attribute without terms is no error).
 - Registry entry `specifications`: type `list`, key null, `secret` false, `agent` true (spec 005), label Specifications,
-  `sanitize` `sanitize_attribute_list`, description: 'Product attributes written as Skroutz specifications (node
+  `sanitize` `sanitize_specifications`, description: 'Product attributes written as Skroutz specifications (node
   specifications, one spec per attribute: its label as name, its terms joined with ", " as the value): the whole new list as
-  a JSON array of attribute slugs as in Products > Attributes, without pa_; [] writes none. Size and Color may be chosen: an
+  a JSON array of attribute slugs as in Products > Attributes, without pa_, at most 10 (only the first 10 are kept); []
+  writes none. Size and Color may be chosen: an
   attribute is not repeated in an entry whose own node already holds its value (manufacturer, color, size, season,
   size_fit, author, country_of_origin). An attribute used for variations gives each entry the value of its own variations.
   Names, and the slugs of attributes not stored yet: list-setting-values.'
@@ -350,7 +387,7 @@ are read); K specs per entry, K = 5 in the sums; shared hosting, no object cache
 Local site, admin logged in; no access level needed. Delete the option at the end.
 1. Settings page, "Optional product fields": the section text has the variations line; a seventh row "Specifications" after
    Expiration Date, a multi-select listing Brand, Color, Διαθεσιμότητα, Μέγεθος, Υλικό, Ελληνικό μέγεθος, Ελληνικό χρώμα;
-   the description shows `<spec name="Υλικό">Βαμβάκι</spec>`.
+   the description says at most 10 attributes and shows `<spec name="Υλικό">Βαμβάκι</spec>`.
 2. Choose Υλικό, Color and Διαθεσιμότητα, Save: "Settings saved.", the three still selected after reload.
 3. Generate with the page's button, open http://demo-wordpress.test/wp-content/uploads/dc-export-feeds/skroutz.xml: 370 has
    `<specifications>` with `Υλικό` then `Διαθεσιμότητα`; 776-21 only `Υλικό` (Color is in `<color>`); 804 `Υλικό` `Μέταλλο`;
@@ -361,9 +398,14 @@ Local site, admin logged in; no access level needed. Delete the option at the en
    dicha_skroutz_feed_specifications`.
 
 ## Open questions
-1. Task 4: free the SimpleXML tree before the DOM is built (4 lines in `saveXML()`, the feed byte for byte)? Recommended:
-   yes. A spec costs 1.2 KB at the XML stage, twice a 013 value, and this measured −44 % of the whole stage for every shop
-   pays for it; it is not the streaming that Theo put later (F-UP-013-01 stays open).
+1. (After the performance review.) Do you accept 016's cost at the XML stage (Performance budget, the table)? libxml memory,
+   outside PHP's `memory_limit`, grows by 1.2 KB per spec per entry, and a host that kills the process leaves the old feed
+   with no PHP error. 013 q8, 014 q9 and docs/decisions.md ("streaming later") were decided on ≈ 350 MB for 014, not on these
+   numbers. Recommended: yes, as written: task 4 in scope (4 lines in `saveXML()`, the feed byte for byte, −44 % of the
+   whole stage for every shop) and a cap of 10 chosen attributes (requirements 1, 16, 17; the K = 10 row: 2.0 GB at the
+   target, 138 MB for a shop of 20,000 entries), raised when streaming lands. Alternatives: no cap (the K = 20 row and
+   beyond: 3.94 GB at the target with task 4); another cap N (the budget is that row); or streaming with XMLWriter
+   (F-UP-013-01) before 016, which removes the tree and the DOM (not measured) but rewrites the whole writer and delays 016.
 2. The spec's `name` is the attribute's label (Products → Attributes, WPML's translation when the feed is in Greek)?
    Recommended: yes; a name of our own per attribute needs a mapping screen, later if a client asks.
 3. Several terms in one spec, joined with `, `? Recommended: yes; one spec per term would keep only the last (Skroutz).
