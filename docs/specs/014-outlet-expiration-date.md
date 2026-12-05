@@ -585,4 +585,12 @@ decides: fix now, new task, or reject. The requirements above never change becau
 Each one starts with its ID, `[F-UP-<spec number>-<n>]`, so that it can be named exactly. When one is fixed or rejected,
 its line is removed and its ID is never used again: the `Next:` line only goes up.
 
-Next: [F-UP-014-01]
+[F-UP-014-01] (minor, code-reviewer) `includes/ai/class-dc-skroutz-feed-abilities.php:387`: after an apply of
+`update-product-fields` the reply says "Applied and kept in the change log.", but the change goes to the product field
+log (`list-product-field-changes`), not to `list-setting-changes`. The text comes from the DCP-020 template: change it
+there (a message per definition) and take it in with the next repo-update.
+[F-UP-014-02] (low, browser-qa) When Outlet moves from Product tag to another source, the stored option keeps the old
+`tag` (e.g. `{"source":"",...,"tag":"999999"}`). The feed ignores it and the page does not show it; clear the keys
+the new source does not use, or keep them so a switch back restores them (decide for all the optional fields at once).
+
+Next: [F-UP-014-03]
