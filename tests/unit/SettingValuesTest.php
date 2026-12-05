@@ -332,6 +332,42 @@ class SettingValuesTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * logic: outlet stores one product tag id in its tag key, listed as stored with its name; empty gives none.
+	 */
+	public function test_outlet_stores_its_product_tag_id(): void {
+		$this->terms                              = [ 80 => [ 'product_tag', 'myapodixi', 0 ] ];
+		$this->options['dicha_skroutz_feed_outlet'] = [
+			'source'    => 'tag',
+			'attribute' => '',
+			'meta_key'  => '',
+			'text'      => '',
+			'tag'       => '80',
+		];
+
+		$outlet = $this->reader()->report( 'outlet', '', [], 0, 10 );
+
+		$this->assertSame( 'term_id', $outlet['value_kind'] );
+		$this->assertSame( 'product_tag', $outlet['taxonomy'] );
+		$this->assertSame( 1, $outlet['stored_count'] );
+		$this->assertSame(
+			[
+				[
+					'value'  => '80',
+					'name'   => 'myapodixi',
+					'path'   => null,
+					'exists' => true,
+				],
+			],
+			$outlet['stored']
+		);
+
+		$this->options['dicha_skroutz_feed_outlet'] = [ 'source' => 'tag' ];
+		$empty                                      = $this->reader()->report( 'outlet', '', [], 0, 10 );
+		$this->assertSame( [], $empty['stored'] );
+		$this->assertSame( 0, $empty['stored_count'] );
+	}
+
+	/**
 	 * logic: an unknown setting is an error.
 	 */
 	public function test_unknown_setting_is_an_error(): void {
