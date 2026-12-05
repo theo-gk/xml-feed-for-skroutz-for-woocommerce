@@ -1,6 +1,6 @@
 # Spec 014: Outlet and Expiration Date in the feed
 
-Status: draft · Size: M · Depends on: 013 (merged, PR #16) · Branch: feature/014-outlet-expiration-date
+Status: approved (Theo, 2026-12-05; one PR, open question 11 yes) · Size: M · Depends on: 013 (merged, PR #16) · Branch: feature/014-outlet-expiration-date
 
 Plan: `docs/decisions.md` → "Specs 013 to 016, the new Skroutz feed fields (Theo, 2026-12-04)", "014" and "Common to the
 four specs". Built on spec 013 (`Dicha_Skroutz_Feed_Value_Source`, nodes added after the merge, `docs/developer.md` →
@@ -571,8 +571,8 @@ Decided (Theo, 2026-12-05; also in `docs/decisions.md` → 014):
 - Expiration Date (Theo): only from the parent product (a simple product: itself), for both sources; no custom field
   read and no date field on variations.
 
-Still open:
-11. How an assistant's product change is recorded? Recommended: the plugin's own product field log (option
+Decided at approval (Theo, 2026-12-05):
+11. How an assistant's product change is recorded? Decided: yes, as recommended: the plugin's own product field log (option
     `dicha_skroutz_feed_product_field_log`, last 50 applies with user, time, reason, before and after) read with the new
     `list-product-field-changes` (requirements 32, 33). The settings change log of DCP-019 cannot hold it (it keeps only
     the options of the registry, and its file is copied from the catalogue and not edited), and without a record the
