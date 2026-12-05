@@ -255,7 +255,7 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 					[ 'product_id' => 370, 'outlet' => 'yes' ],
 					[ 'product_id' => 786, 'outlet' => 'no' ],
 				],
-				],
+			],
 			true
 		);
 
@@ -327,7 +327,7 @@ class ProductFieldAbilitiesTest extends Dicha_Skroutz_Feed_Test_Case {
 					[ 'product_id' => 784, 'outlet' => 'no', 'expiration_date' => 'clear' ],
 					[ 'product_id' => 370, 'outlet' => '', 'expiration_date' => '2027-05-30' ],
 				],
-				],
+			],
 			true
 		);
 
