@@ -371,4 +371,8 @@ Local site, admin logged in; no access level needed. Restore every setting chang
 - [F-UP-013-06] minor, docs-writer: `find-products-missing-data` reports only ean, image, category and price
   (`HIT_FIELDS`), so the new `<field>.max_length` warnings do not show there.
 
-Next: [F-UP-013-07]
+- [F-UP-013-07] minor, code-reviewer (delta of the input fix): `$label` of the field is overwritten by the
+  `foreach ( $attributes as $slug => $label )` loop (`includes/fields/class-dc-skroutz-feed-optional-fields-form.php:47,64`);
+  harmless today (the aria-labels are built before the loop), rename it `$field_label`.
+
+Next: [F-UP-013-08]
