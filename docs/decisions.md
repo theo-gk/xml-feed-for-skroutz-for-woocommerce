@@ -59,6 +59,12 @@ architect" lists what Theo left open.
     attribute, custom field, fixed text) and the nodes added with `+=` after the creator's
     `array_merge()` through a `for_node()` (`docs/developer.md`). Follow-ups F-UP-013-02 to 06 wait
     for Theo. Spec 014 starts in a new session, only after PR #16 is merged into `dev`.
+  - **Inputs under a source select (Theo, 2026-12-05, after testing PR #16):** the meta key input
+    goes on its own line directly below the select, as wide as the select, with no visible label,
+    the placeholder `Enter meta key…` and an aria-label, as in the plugin `dc-feed-google-meta`;
+    the word "name" is not used for it ("meta key" is clearer); no browser autocomplete or autofill
+    on focus (`autocomplete="off"`). Country's fixed text input follows the same style. Specs 014
+    to 016 use the same inputs.
 - **014, Outlet and Expiration Date.**
   - Guidance, Outlet, one setting with three sources: (a) a product tag chosen in the settings
     that marks the outlet products, at product level only, not on variations; (b) a custom field
