@@ -215,14 +215,14 @@ AI, status, release
     new field on the product page (Outlet also on each variation, and from a product tag); AI assistants can mark
     products outlet and set their dates." `.pot` regenerated.
 27. Docs (docs-writer): user guide (sources, the outlet values, the date formats, the variation rules), support agent guide
-    (configs, status, rule ids, meta names, the two new abilities and the log), developer guide (classes, the creator
-    lines, meta, the variation item key, the log option).
+    (configs, status, rule ids, meta names, the new write ability), developer guide (classes, the creator
+    lines, meta, the variation item key).
 
 Write ability (decided 8)
 28. `update-product-fields` (level `read_changes`, write, `destructive` false), in the custom shape of
     `Dicha_Skroutz_Feed_Abilities` (preview without `preview_token`, apply with it after the person's yes; the template
     checks the level and the rate limit, 20 writes a minute, and binds the token to `state()`). Input: `items` (1 to 50,
-    see 30; `minItems` 1 and `maxItems` 50 in the input schema, so the Abilities API refuses more before any read), each `{ product_id, outlet, expiration_date }`; `reason` (1 to 200 characters, kept in the log). `outlet`:
+    see 30; `minItems` 1 and `maxItems` 50 in the input schema, so the Abilities API refuses more before any read), each `{ product_id, outlet, expiration_date }` (no `reason`: nothing keeps it). `outlet`:
     `"yes"`; `"no"` (a product: deletes the meta; a variation: stores `no`); `"same"` (variations only: deletes the meta,
     "Same as the product"); `""` or left out: no change. `expiration_date`: `YYYY-MM-DD` (`is_date()`), `"clear"`
     (deletes), `""` or left out: no change; simple and variable products only.
@@ -233,21 +233,15 @@ Write ability (decided 8)
     `dicha_skroutz_feed_nothing_to_change` (422) when every value is the stored one. Values reach the meta only through
     `Entry_Field_Inputs::save_product()` / `save_variation()` (requirement 22), so the screen's rules hold.
 30. Cap 50 items per call: a person reads the whole preview before the yes (MAX_LIST of the change log is 50 too), one
-    call stays near 1 s on shared hosting (Performance budget), and one log entry stays under 16 KB (DCP-019's
-    MAX_ENTRY). The description points to the product tag source (`update-setting` `outlet`) for many products.
+    call stays near 1 s on shared hosting (Performance budget). The description points to the product tag source (`update-setting` `outlet`) for many products.
 31. Preview and result tell when the feed does not read the value: each preview line has `read_by_feed` (the field's
     source is `plugin_field` now), and `notices` (preview and result) names each such field once, e.g. "Outlet uses the source Product tag, not the field
     on the product page: the value is stored, but the feed does not use it until the source of Outlet is Field on the
     product page (update-setting outlet)." The write still happens.
-32. Recording (open question 11): on apply, `Dicha_Skroutz_Feed_Product_Field_Log::record( $reason, $changes )` keeps one entry
-    (option `dicha_skroutz_feed_product_field_log`, autoload off, passed on every write as `update_option( self::OPTION,
-    $log, false )`: on WordPress 6.6+ a new option under 150 KB is otherwise autoloaded; newest first, at most 50 entries, `uninstall.php`'s
-    `dicha_skroutz_feed_%` deletes it) and the result returns its id. The settings change log (DCP-019) is not used: it
-    keeps only registry options. Product screen saves are not logged (product data, as price and stock).
-33. `list-product-field-changes` (level `read`, readonly): input `product_id` (optional, `0` or `""`: all), `limit` (1 to
-    50, default 20); the entries newest first, with a `product_id` only the entries and change lines of that product.
-    Both abilities: `permission` `current_user_can( 'edit_products' )`, `capabilities` `[ 'edit_products' ]` (the product
-    screen's), plus `edit_post` per item in `update-product-fields`.
+32. No record (Theo, 2026-12-05, superseding open question 11): an apply keeps no log entry, as a save on the product
+    screen; the result has no `change_id`.
+33. Permissions: `permission` `current_user_can( 'edit_products' )`, `capabilities` `[ 'edit_products' ]` (the product
+    screen's), plus `edit_post` per item, and on the parent of a variation.
 
 ## Interfaces
 - `includes/fields/class-dc-skroutz-feed-value-source.php` → `Dicha_Skroutz_Feed_Value_Source` (changed): `TAG`, `PLUGIN_FIELD`;
@@ -283,14 +277,8 @@ Write ability (decided 8)
   without `edit_post`: `[ { "product_id": 786, "field": "outlet", "before": "", "after": "no" } ]`: `before`, `after`
   the stored meta, `""` absent. Stored meta: product `dicha_skroutz_feed_is_outlet` `"yes"` or absent; variation
   `"yes"`, `"no"` or absent; `dicha_skroutz_feed_expiry_date` `"2027-05-30"` or absent, products only.
-- `includes/fields/class-dc-skroutz-feed-product-field-log.php` → `Dicha_Skroutz_Feed_Product_Field_Log` (new, static):
-  `OPTION = 'dicha_skroutz_feed_product_field_log'`, `MAX_ENTRIES = 50`; `public static record( string $reason, array
-  $changes ): string` (the entry id, `""` when `$changes` is empty); `public static entries( int $product_id = 0, int
-  $limit = 20 ): array`. Entry: `{ "id": "1765000000-a1b2c3", "time": 1765000000, "user_id": 1, "user_login": "admin",
-  "via": "ability", "reason": "Winter sale", "changes": [ { "product_id": 784, "field": "outlet", "before": "", "after":
-  "yes" } ] }`: `time` Unix seconds; `reason` cut to 200 characters; `changes` the lines of `save_*()`, ≤ 100.
 - `includes/ai/class-dc-skroutz-feed-product-field-abilities.php` → `Dicha_Skroutz_Feed_Product_Field_Abilities` (new):
-  `public definitions(): array` (the two abilities, added to `custom_definitions()` of `Dicha_Skroutz_Feed_Abilities`);
+  `public definitions(): array` (the ability, added to `custom_definitions()` of `Dicha_Skroutz_Feed_Abilities`);
   `public static can_edit_products(): bool`; `public update( array $input, bool $apply )`; `public state( array $input ):
   array` (stored outlet and date meta of each item id, what the token is bound to); `public changes( array $input )`
   (the lines the input would change, or the `WP_Error` of requirement 29; the preview and the apply share it).
@@ -298,9 +286,7 @@ Write ability (decided 8)
   "name": "Jacket - M", "field": "outlet", "before": "", "after": "no", "read_by_feed": true } ], "count": 1, "notices":
   [], "effect": "The next feed generation writes these values." }, "preview_token": "…", "expires_in": 600, "message":
   "…" }`: `parent_id` int or null; `before` / `after` meta values, `""` absent; `count` int, lines. Apply: `{ "applied":
-  true, "result": { "change_id": "1765000000-a1b2c3", "count": 1, "notices": [] }, "message": "…" }` (`change_id` the
-  log entry's id; `notices` as in the preview).
-  `list-product-field-changes`: `{ "entries": [ <entry> ], "count": 1 }` (`count` int, entries returned).
+  true, "result": { "count": 1, "notices": [] }, "message": "…" }` (`notices` as in the preview).
 - `includes/fields/class-dc-skroutz-feed-optional-fields-status.php` → `Dicha_Skroutz_Feed_Optional_Fields_Status` (new):
   `const NAMES` (field → English name); `public static check( array $configs ): array` → `{ "state": "attention",
   "message": "Outlet: the product tag 999999 does not exist." }` (`state` `off`, `ok` or `attention`).
@@ -313,13 +299,13 @@ Write ability (decided 8)
   sanitize_expiration_date( $input ): array`); `Dicha_Skroutz_Feed_Product_Fields` (private `$entry_inputs`, four calls);
   `Dicha_Skroutz_Feed_Agent_Status::check_optional_fields()`; `Node_Warnings`, `Setting_Values`, the registry, the
   `list-setting-values` description; `load_dependencies()` (the six new files after the 013 ones); `wpml-config.xml`.
-- Options `dicha_skroutz_feed_outlet`, `dicha_skroutz_feed_expiration_date` (configs), `dicha_skroutz_feed_product_field_log`
-  (autoload off, deleted by `uninstall.php`'s `dicha_skroutz_feed_%`). Meta `dicha_skroutz_feed_is_outlet`,
+- Options `dicha_skroutz_feed_outlet`, `dicha_skroutz_feed_expiration_date` (configs, autoload off, deleted by
+  `uninstall.php`'s `dicha_skroutz_feed_%`). Meta `dicha_skroutz_feed_is_outlet`,
   `dicha_skroutz_feed_expiry_date` (kept).
 - `list-setting-values` `outlet`: `"value_kind": "term_id"`, `"taxonomy": "product_tag"`, `"stored": [ { "value": "80",
   "name": "myapodixi", "path": null, "exists": true } ]`, `"stored_count": 1`.
-- Rule ids `outlet.yes_no`, `expiration_date.max_length`, `expiration_date.date_format`, `variation_outlet.yes_no`. Abilities
-  `xml-feed-for-skroutz-for-woocommerce/update-product-fields` and `/list-product-field-changes`. No new table, hook,
+- Rule ids `outlet.yes_no`, `expiration_date.max_length`, `expiration_date.date_format`, `variation_outlet.yes_no`. Ability
+  `xml-feed-for-skroutz-for-woocommerce/update-product-fields`. No new table, hook,
   filter or Action Scheduler action. Error codes `dicha_skroutz_feed_invalid_items`, `dicha_skroutz_feed_nothing_to_change`.
 
 ## Tests
@@ -334,8 +320,7 @@ Write ability (decided 8)
 | 3 | logic: both sanitizers with the form shape (`tag`) and the object shape; a truncated save keeps the stored value | `SettingsSanitizeTest` |
 | 3 | security: `save_product()` / `save_variation()` without `edit_post` write no meta; `save_product_custom_fields()` without the nonce never saves; logic: the `outlet_input()` / `date_input()` table (a product's `no` changes nothing, a variation's `no` is stored, `''` deletes, `null` leaves the meta), the returned lines | `EntryFieldInputsTest` |
 | 4 | logic: `stored` of `outlet` is `[ tag ]`, `[]` when empty; `value_kind` `term_id`, `taxonomy` `product_tag` | `SettingValuesTest` |
-| 5 | security: `can_edit_products()` false without `edit_products`; an item without `edit_post` fails the whole call and writes nothing; the definitions declare `read_changes` for the write and `read` for the list, and at access `read` the write is refused (`dc_agent_access_denied`) with nothing written; logic: requirements 28 to 31 (each refusal of 29 with nothing written; the outlet and date mappings on a product and a variation; preview lines equal the applied lines; `read_by_feed` false and the notice when a source is not `plugin_field`; `state()` changes when a meta changes) | `ProductFieldAbilitiesTest` |
-| 5 | logic: `record()` newest first, at most 50 entries, reason cut to 200, `""` for no change; `entries()` by product and limit | `ProductFieldLogTest` |
+| 5 | security: `can_edit_products()` false without `edit_products`; an item without `edit_post` fails the whole call and writes nothing; the definition declares `read_changes`, and at access `read` the write is refused (`dc_agent_access_denied`) with nothing written; logic: requirements 28 to 31 (each refusal of 29 with nothing written; the outlet and date mappings on a product and a variation; preview lines equal the applied lines; `read_by_feed` false and the notice when a source is not `plugin_field`; `state()` changes when a meta changes) | `ProductFieldAbilitiesTest` |
 
 None for the status check, the form, the product inputs' HTML, the registry entries, the JS and the fixture (status text,
 output, data, wiring, a manual script: QA). Existing tests to change, with the spec as the reason:
@@ -374,14 +359,12 @@ Restore and delete all you change.
       `dicha_skroutz_feed_expiry_date`.
 - [ ] Access `read_changes`, Outlet `{"source":"plugin_field"}`, Expiration Not used, 784 and 786 without the two meta:
       `update-product-fields` `{ "items": [
-      { "product_id": 784, "outlet": "yes", "expiration_date": "2027-05-30" }, { "product_id": 786, "outlet": "no" } ],
-      "reason": "QA 014" }` previews three lines, `read_by_feed` false and one notice for the date; nothing stored yet.
-      Applied with the token: 784 meta `yes` and `2027-05-30`, 786 `no`; `list-product-field-changes` `{ "product_id": 786
-      }` shows that entry with only 786's line. Then `{ "product_id": 786, "outlet": "same" }` deletes 786's meta, 784
+      { "product_id": 784, "outlet": "yes", "expiration_date": "2027-05-30" }, { "product_id": 786, "outlet": "no" } ] }`
+      previews three lines, `read_by_feed` false and one notice for the date; nothing stored yet.
+      Applied with the token: 784 meta `yes` and `2027-05-30`, 786 `no`. Then `{ "product_id": 786, "outlet": "same" }` deletes 786's meta, 784
       `"no"` deletes 784's, `"clear"` its date. Refused with nothing written: 786 with `expiration_date`, 784 with
       `"same"`, 51 items, a repeated id, the same input again with a used token. At access `read` the write is not listed.
-      After the apply, `php wp-cli option list --search=dicha_skroutz_feed_product_field_log --fields=option_name,autoload`
-      shows `off`.
+      No option `dicha_skroutz_feed_product_field_log` exists.
 - [ ] `list-setting-values` `outlet` gives the Interfaces example; `get-status` `optional_fields`: `ok` "In use: Outlet (the
       product tag 80), ..." and `attention` with `tag` `999999`.
 - [ ] `get-skroutz-feed-rules`: 36 sections; `{ "sections": [ "outlet" ] }` ends with `Plugin checks: outlet.yes_no`.
@@ -413,12 +396,12 @@ Restore and delete all you change.
    `includes/fields/class-dc-skroutz-feed-optional-fields-status.php`, `includes/class-dc-skroutz-feed-agent-status.php`,
    `includes/class-dc-skroutz-feed-setting-values.php`, `includes/ai/class-dc-skroutz-feed-setting-values-abilities.php`.
    Tests: `SettingValuesTest`.
-5. Write ability, log and release (requirements 28 to 33, 26), a custom write ability in the shape of DCP-020's template
+5. Write ability and release (requirements 28 to 33, 26), a custom write ability in the shape of DCP-020's template
    (`patterns/DCP-020-ai-abilities/includes/ai/class-{{SLUG}}-abilities.php`; only `custom_definitions()` gains the new
-   class). Files: new `includes/ai/class-dc-skroutz-feed-product-field-abilities.php`, new
-   `includes/fields/class-dc-skroutz-feed-product-field-log.php`, `includes/ai/class-dc-skroutz-feed-abilities.php`
+   class). Files: new `includes/ai/class-dc-skroutz-feed-product-field-abilities.php`, 
+   `includes/ai/class-dc-skroutz-feed-abilities.php`
    (`custom_definitions()`), `includes/class-dc-skroutz-feed.php` (`load_dependencies()`), `README.txt`, the `.pot`.
-   Tests: `ProductFieldAbilitiesTest`, `ProductFieldLogTest`. Needs task 3 (`save_product()` / `save_variation()`).
+   Tests: `ProductFieldAbilitiesTest`. Needs task 3 (`save_product()` / `save_variation()`).
 
 ## WooCommerce compatibility
 - HPOS: not affected (no order data). Block checkout: not affected.
@@ -450,9 +433,8 @@ one run over the catalogue (spec 005).
   catalogue and outlet on a few products is far below. Accepted by Theo; streaming later (decided 9, 10; F-UP-013-01).
 - Write ability, per call (≤ 50 items, at most 20 write calls a minute per user): ids primed once (`_prime_post_caches()`,
   `update_meta_cache()`: 2 queries), ≤ 50 products loaded (~2 queries each, the parent's name for a variation from the
-  primed posts), ≤ 100 meta writes (~2 queries each), the log read and written once: ≈ 300 queries, ~1 s on shared
-  hosting; the preview call ≈ 100. Log option ≤ 50 entries × ≤ 100 lines × ~80 B ≈ 400 KB at worst (typically a few
-  KB), autoload off, read only by the two abilities; `list-product-field-changes` returns ≤ 50 entries.
+  primed posts), ≤ 100 meta writes (~2 queries each): ≈ 300 queries, ~1 s on shared
+  hosting; the preview call ≈ 100.
 - Settings page: the tag select prints one option (the stored tag, one `get_term()`); tags come from WooCommerce's term
   search, 50 names per request (`get_terms()` with `name__like`, `number`), only while the admin types, so the page does
   not grow with the tags. WooCommerce < 7.1.0 only: every tag, at most 20,000 (~1 MB HTML, built by selectWoo), from the
@@ -487,9 +469,8 @@ one run over the catalogue (spec 005).
   default, DCP-020) and checked again at call time; `edit_products` to call it, `edit_post` on every item (all or
   nothing); preview first, applied only with the single-use token bound to the user, the input and the stored meta;
   rate-limited; writes only `dicha_skroutz_feed_is_outlet` and `dicha_skroutz_feed_expiry_date` through the screen's
-  `save_*()`; every apply is in the product field log with the user and the reason. It cannot change a setting, a
-  price, stock or any other meta. `list-product-field-changes`: `read`, `edit_products`; it shows product ids, user
-  logins and reasons, which a product editor sees in wp-admin anyway.
+  `save_*()`; no record is kept (Theo, 2026-12-05), as for a save on the product screen. It cannot change a setting, a
+  price, stock or any other meta.
 - The tag select calls WooCommerce's existing `woocommerce_json_search_taxonomy_terms` (its nonce `search-taxonomy-terms`
   and `edit_products`, External API facts): it returns product tag names to users who can edit products, which they see
   anyway. The posted id is still `absint()`ed and checked by the status (requirement 24).
@@ -528,10 +509,7 @@ one run over the catalogue (spec 005).
     not outlet even when its product is), "same" (variations only: as the product); expiration_date: YYYY-MM-DD or
     "clear", on simple and variable products only (variations take the parent\'s). "" or left out: no change. The feed
     reads these fields only when the source of Outlet or Expiration Date is "plugin_field" (list-settings); the
-    preview says when it is not. For many products prefer a product tag (update-setting outlet). Every change is kept
-    in the product field log (list-product-field-changes).'
-  - `list-product-field-changes` (read, `edit_products`): what assistants changed with it, who, when and why
-    (requirement 33).
+    preview says when it is not. For many products prefer a product tag (update-setting outlet).'
   - Human-only stays: the access level, the settings page itself; no revert ability (DCP-020, decided); no ability
     deletes other data.
 
@@ -572,11 +550,10 @@ Decided (Theo, 2026-12-05; also in `docs/decisions.md` → 014):
   read and no date field on variations.
 
 Decided at approval (Theo, 2026-12-05):
-11. How an assistant's product change is recorded? Decided: yes, as recommended: the plugin's own product field log (option
-    `dicha_skroutz_feed_product_field_log`, last 50 applies with user, time, reason, before and after) read with the new
-    `list-product-field-changes` (requirements 32, 33). The settings change log of DCP-019 cannot hold it (it keeps only
-    the options of the registry, and its file is copied from the catalogue and not edited), and without a record the
-    standard's rule "every write is kept with the agent's reason" would not hold for these writes.
+11. How an assistant's product change is recorded? Decided at approval: the plugin's own product field log. Superseded
+    (Theo, 2026-12-05, after the review): no record at all, the log and `list-product-field-changes` are removed
+    (requirements 32, 33). Theo does not need a history of product changes. An intended difference from DCP-020's rule
+    "every write is kept with the agent's reason", for this ability only.
 
 ## Follow-ups
 Review findings that did not block (major, medium, minor, low) and what QA found. The supervisor writes them, a human
@@ -585,10 +562,6 @@ decides: fix now, new task, or reject. The requirements above never change becau
 Each one starts with its ID, `[F-UP-<spec number>-<n>]`, so that it can be named exactly. When one is fixed or rejected,
 its line is removed and its ID is never used again: the `Next:` line only goes up.
 
-[F-UP-014-01] (minor, code-reviewer) `includes/ai/class-dc-skroutz-feed-abilities.php:387`: after an apply of
-`update-product-fields` the reply says "Applied and kept in the change log.", but the change goes to the product field
-log (`list-product-field-changes`), not to `list-setting-changes`. The text comes from the DCP-020 template: change it
-there (a message per definition) and take it in with the next repo-update.
 [F-UP-014-02] (low, browser-qa) When Outlet moves from Product tag to another source, the stored option keeps the old
 `tag` (e.g. `{"source":"",...,"tag":"999999"}`). The feed ignores it and the page does not show it; clear the keys
 the new source does not use, or keep them so a switch back restores them (decide for all the optional fields at once).
