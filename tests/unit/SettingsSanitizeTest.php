@@ -239,11 +239,20 @@ class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 			'unknown source'           => [ 'author', [ 'source' => 'nope' ], [ 'source' => '', 'attribute' => '', 'meta_key' => '', 'text' => '' ] ],
 			'not an array'             => [ 'season', 'attribute:yliko', [ 'source' => '', 'attribute' => '', 'meta_key' => '', 'text' => '' ] ],
 			'not posted'               => [ 'country_of_origin', null, [ 'source' => '', 'attribute' => '', 'meta_key' => '', 'text' => '' ] ],
+			'outlet form shape'        => [ 'outlet', [ 'source' => 'tag', 'meta_key' => '', 'tag' => '80' ], [ 'source' => 'tag', 'attribute' => '', 'meta_key' => '', 'text' => '', 'tag' => '80' ] ],
+			'outlet object shape'      => [ 'outlet', [ 'source' => 'tag', 'tag' => 80 ], [ 'source' => 'tag', 'attribute' => '', 'meta_key' => '', 'text' => '', 'tag' => '80' ] ],
+			'outlet tag not a number'  => [ 'outlet', [ 'source' => 'tag', 'tag' => 'abc' ], [ 'source' => 'tag', 'attribute' => '', 'meta_key' => '', 'text' => '', 'tag' => '' ] ],
+			'outlet tag is an array'   => [ 'outlet', [ 'source' => 'tag', 'tag' => [ '80' ] ], [ 'source' => 'tag', 'attribute' => '', 'meta_key' => '', 'text' => '', 'tag' => '' ] ],
+			'outlet plugin field'      => [ 'outlet', [ 'source' => 'plugin_field' ], [ 'source' => 'plugin_field', 'attribute' => '', 'meta_key' => '', 'text' => '', 'tag' => '' ] ],
+			'outlet refuses attribute' => [ 'outlet', [ 'source' => 'attribute:yliko' ], [ 'source' => '', 'attribute' => '', 'meta_key' => '', 'text' => '', 'tag' => '' ] ],
+			'expiration custom field'  => [ 'expiration_date', [ 'source' => 'meta', 'meta_key' => ' dc_expiry ' ], [ 'source' => 'meta', 'attribute' => '', 'meta_key' => 'dc_expiry', 'text' => '' ] ],
+			'expiration plugin field'  => [ 'expiration_date', [ 'source' => 'plugin_field', 'tag' => '80' ], [ 'source' => 'plugin_field', 'attribute' => '', 'meta_key' => '', 'text' => '' ] ],
+			'expiration refuses a tag' => [ 'expiration_date', [ 'source' => 'tag', 'tag' => '80' ], [ 'source' => '', 'attribute' => '', 'meta_key' => '', 'text' => '' ] ],
 		];
 	}
 
 	/**
-	 * logic: the four optional field sanitizers take the form's shape and the stored object, and a second run gives the same result.
+	 * logic: the six optional field sanitizers take the form's shape and the stored object, and a second run gives the same result.
 	 *
 	 * @dataProvider optional_field_inputs
 	 */
@@ -281,6 +290,18 @@ class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertSame(
 			[ 'source' => '', 'attribute' => '', 'meta_key' => '', 'text' => '' ],
 			$this->run_for( 'dicha_skroutz_feed_author', 'sanitize_author', [ 'source' => 'meta', 'meta_key' => 'x' ] )
+		);
+
+		$this->stored['dicha_skroutz_feed_outlet']          = [ 'source' => 'tag', 'tag' => '80' ];
+		$this->stored['dicha_skroutz_feed_expiration_date'] = [ 'source' => 'plugin_field' ];
+
+		$this->assertSame(
+			[ 'source' => 'tag', 'attribute' => '', 'meta_key' => '', 'text' => '', 'tag' => '80' ],
+			$this->run_for( 'dicha_skroutz_feed_outlet', 'sanitize_outlet', [ 'source' => '', 'tag' => '' ] )
+		);
+		$this->assertSame(
+			[ 'source' => 'plugin_field', 'attribute' => '', 'meta_key' => '', 'text' => '' ],
+			$this->run_for( 'dicha_skroutz_feed_expiration_date', 'sanitize_expiration_date', null )
 		);
 	}
 }

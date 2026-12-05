@@ -34,16 +34,65 @@ class OptionalFieldsTest extends Dicha_Skroutz_Feed_Test_Case {
 	public function test_fields_are_in_node_order_with_their_options_limits_and_sources(): void {
 		$fields = Dicha_Skroutz_Feed_Optional_Fields::FIELDS;
 
-		$this->assertSame( [ 'season', 'size_fit', 'author', 'country_of_origin' ], array_keys( $fields ) );
+		$this->assertSame( [ 'season', 'size_fit', 'author', 'country_of_origin', 'outlet', 'expiration_date' ], array_keys( $fields ) );
 		$this->assertSame( 'dicha_skroutz_feed_season', $fields['season']['option'] );
 		$this->assertSame( 'dicha_skroutz_feed_size_fit', $fields['size_fit']['option'] );
 		$this->assertSame( 'dicha_skroutz_feed_author', $fields['author']['option'] );
 		$this->assertSame( 'dicha_skroutz_feed_country_of_origin', $fields['country_of_origin']['option'] );
-		$this->assertSame( [ 100, 100, 255, 255 ], array_column( $fields, 'max' ) );
+		$this->assertSame( 'dicha_skroutz_feed_outlet', $fields['outlet']['option'] );
+		$this->assertSame( 'dicha_skroutz_feed_expiration_date', $fields['expiration_date']['option'] );
+		$this->assertSame( [ 100, 100, 255, 255, 1, 255 ], array_column( $fields, 'max' ) );
 		$this->assertSame( [ '', 'attribute', 'meta' ], $fields['season']['sources'] );
 		$this->assertSame( [ '', 'attribute', 'meta' ], $fields['size_fit']['sources'] );
 		$this->assertSame( [ '', 'attribute', 'meta' ], $fields['author']['sources'] );
 		$this->assertSame( [ '', 'attribute', 'meta', 'text' ], $fields['country_of_origin']['sources'] );
+		$this->assertSame( [ '', 'tag', 'meta', 'plugin_field' ], $fields['outlet']['sources'] );
+		$this->assertSame( [ '', 'meta', 'plugin_field' ], $fields['expiration_date']['sources'] );
+		$this->assertSame( [ false, false, false, false, true, true ], array_column( $fields, 'entry' ) );
+		$this->assertSame( [ '', '', '', '', 'dicha_skroutz_feed_is_outlet', 'dicha_skroutz_feed_expiry_date' ], array_column( $fields, 'plugin_meta' ) );
+	}
+
+	/**
+	 * Kind: logic. The two entry fields are kept in the configs but for_node() never returns them.
+	 */
+	public function test_for_node_never_returns_the_two_entry_fields(): void {
+		$this->post_meta[370] = [ 'o' => 'yes', 'd' => '2027-05-30', 's' => 'SS26' ];
+		$fields               = new Dicha_Skroutz_Feed_Optional_Fields(
+			[
+				'season'          => $this->config( [ 'source' => 'meta', 'meta_key' => 's' ] ),
+				'outlet'          => $this->config( [ 'source' => 'meta', 'meta_key' => 'o' ] ) + [ 'tag' => '' ],
+				'expiration_date' => $this->config( [ 'source' => 'meta', 'meta_key' => 'd' ] ),
+			]
+		);
+
+		$this->assertSame( [ 'season' => 'SS26' ], $fields->for_node( $this->product_with_attributes() ) );
+		$this->assertSame( 'meta', $fields->configs()['outlet']['source'] );
+		$this->assertSame( 'meta', $fields->configs()['expiration_date']['source'] );
+	}
+
+	/**
+	 * Kind: data. A stored config of the four fields of spec 013 sanitizes to itself with its four keys and no tag.
+	 */
+	public function test_a_stored_013_config_sanitizes_to_itself_with_four_keys(): void {
+		$stored = $this->config( [ 'source' => 'attribute', 'attribute' => 'yliko' ] );
+
+		foreach ( [ 'season', 'size_fit', 'author', 'country_of_origin' ] as $field ) {
+			$once = Dicha_Skroutz_Feed_Optional_Fields::sanitize( $field, $stored + [ 'tag' => '80' ] );
+
+			$this->assertSame( $stored, $once, $field );
+			$this->assertSame( $once, Dicha_Skroutz_Feed_Optional_Fields::sanitize( $field, $once ), $field );
+		}
+	}
+
+	/**
+	 * Kind: logic. Outlet has the fifth key `tag`, Expiration Date has four keys, both blank the attribute.
+	 */
+	public function test_outlet_has_the_tag_key_and_expiration_date_does_not(): void {
+		$outlet = Dicha_Skroutz_Feed_Optional_Fields::sanitize( 'outlet', [ 'source' => 'tag', 'tag' => '80', 'attribute' => 'x' ] );
+		$date   = Dicha_Skroutz_Feed_Optional_Fields::sanitize( 'expiration_date', [ 'source' => 'tag', 'tag' => '80' ] );
+
+		$this->assertSame( $this->config( [ 'source' => 'tag' ] ) + [ 'tag' => '80' ], $outlet );
+		$this->assertSame( self::EMPTY_CONFIG, $date );
 	}
 
 	/**
@@ -88,14 +137,18 @@ class OptionalFieldsTest extends Dicha_Skroutz_Feed_Test_Case {
 	/**
 	 * Kind: logic. stored_configs() reads the four options and sanitizes each.
 	 */
-	public function test_stored_configs_reads_and_sanitizes_the_four_options(): void {
+	public function test_stored_configs_reads_and_sanitizes_the_six_options(): void {
 		$this->options['dicha_skroutz_feed_season']            = [ 'source' => 'attribute', 'attribute' => 'yliko' ];
 		$this->options['dicha_skroutz_feed_author']            = [ 'source' => 'meta', 'meta_key' => 'dc_author' ];
 		$this->options['dicha_skroutz_feed_country_of_origin'] = [ 'source' => 'text', 'text' => 'Ελλάδα' ];
+		$this->options['dicha_skroutz_feed_outlet']            = [ 'source' => 'tag', 'tag' => '80' ];
+		$this->options['dicha_skroutz_feed_expiration_date']   = [ 'source' => 'plugin_field' ];
 
 		$configs = Dicha_Skroutz_Feed_Optional_Fields::stored_configs();
 
-		$this->assertSame( [ 'season', 'size_fit', 'author', 'country_of_origin' ], array_keys( $configs ) );
+		$this->assertSame( [ 'season', 'size_fit', 'author', 'country_of_origin', 'outlet', 'expiration_date' ], array_keys( $configs ) );
+		$this->assertSame( $this->config( [ 'source' => 'tag' ] ) + [ 'tag' => '80' ], $configs['outlet'] );
+		$this->assertSame( $this->config( [ 'source' => 'plugin_field' ] ), $configs['expiration_date'] );
 		$this->assertSame( $this->config( [ 'source' => 'attribute', 'attribute' => 'yliko' ] ), $configs['season'] );
 		$this->assertSame( self::EMPTY_CONFIG, $configs['size_fit'] );
 		$this->assertSame( $this->config( [ 'source' => 'meta', 'meta_key' => 'dc_author' ] ), $configs['author'] );
@@ -111,9 +164,10 @@ class OptionalFieldsTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$configs = Dicha_Skroutz_Feed_Optional_Fields::stored_configs();
 
-		foreach ( [ 'season', 'size_fit', 'author', 'country_of_origin' ] as $field ) {
+		foreach ( [ 'season', 'size_fit', 'author', 'country_of_origin', 'expiration_date' ] as $field ) {
 			$this->assertSame( self::EMPTY_CONFIG, $configs[ $field ] );
 		}
+		$this->assertSame( self::EMPTY_CONFIG + [ 'tag' => '' ], $configs['outlet'] );
 	}
 
 	/**

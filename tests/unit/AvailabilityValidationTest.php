@@ -6,6 +6,7 @@
 use Brain\Monkey\Functions;
 
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-entry-field-inputs.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-product-fields.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-product-list.php';
 
@@ -24,6 +25,7 @@ class AvailabilityValidationTest extends Dicha_Skroutz_Feed_Test_Case {
 		Functions\when( 'sanitize_text_field' )->returnArg();
 		Functions\when( 'wp_verify_nonce' )->justReturn( 1 );
 		Functions\when( 'current_user_can' )->justReturn( true );
+		Functions\when( 'wp_get_post_parent_id' )->justReturn( 784 );
 		Functions\when( 'wc_string_to_bool' )->alias(
 			function ( $value ) {
 				return 'yes' === $value;

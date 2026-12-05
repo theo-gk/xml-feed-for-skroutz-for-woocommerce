@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-05T09:34:27+00:00\n"
+"POT-Creation-Date: 2026-12-05T16:46:56+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: xml-feed-for-skroutz-for-woocommerce\n"
@@ -39,47 +39,47 @@ msgstr ""
 msgid "https://www.dicha.gr/plugins"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-creator.php:590
+#: admin/class-dc-skroutz-feed-creator.php:610
 msgid "You are not allowed to generate the XML feed."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:57
+#: admin/class-dc-skroutz-feed-product-fields.php:65
 msgid "Export Feeds"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:88
-#: admin/class-dc-skroutz-feed-product-fields.php:208
+#: admin/class-dc-skroutz-feed-product-fields.php:96
+#: admin/class-dc-skroutz-feed-product-fields.php:224
 msgid "Skroutz/BestPrice Availability"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:91
-#: admin/class-dc-skroutz-feed-product-fields.php:210
+#: admin/class-dc-skroutz-feed-product-fields.php:99
+#: admin/class-dc-skroutz-feed-product-fields.php:226
 msgid "The availability to show in XML feed for Skroutz/BestPrice. If you select the \"Default availability\" option, the default availability from the plugin's settings will be used."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:120
-#: admin/class-dc-skroutz-feed-product-fields.php:232
+#: admin/class-dc-skroutz-feed-product-fields.php:130
+#: admin/class-dc-skroutz-feed-product-fields.php:248
 msgid "EAN/Barcode"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:123
+#: admin/class-dc-skroutz-feed-product-fields.php:133
 msgid "The product's official EAN code or Barcode. A unique EAN/Barcode is allocated to each separate retail product."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:138
-#: admin/class-dc-skroutz-feed-product-fields.php:221
+#: admin/class-dc-skroutz-feed-product-fields.php:148
+#: admin/class-dc-skroutz-feed-product-fields.php:237
 msgid "Skroutz Price"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:140
+#: admin/class-dc-skroutz-feed-product-fields.php:150
 msgid "This price will be the product price in the Skroutz feed."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:223
+#: admin/class-dc-skroutz-feed-product-fields.php:239
 msgid "This price will be the variation price in the Skroutz feed."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-product-fields.php:235
+#: admin/class-dc-skroutz-feed-product-fields.php:251
 msgid "The variation's official EAN code or Barcode. A unique EAN/Barcode is allocated to each separate retail product."
 msgstr ""
 
@@ -199,85 +199,85 @@ msgstr ""
 msgid "The email address that the alert will be sent to. Enter only one email address."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:49
+#: admin/class-dc-skroutz-feed-settings-fields.php:56
 msgid "Settings to control the product data for the XML feed."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:51
+#: admin/class-dc-skroutz-feed-settings-fields.php:58
 msgid "Do NOT use the same attribute in multiple fields, for example in both Color and Size."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:81
-#: admin/class-dc-skroutz-feed-settings-fields.php:113
-#: admin/class-dc-skroutz-feed-settings-fields.php:136
-#: admin/class-dc-skroutz-feed-settings-fields.php:231
+#: admin/class-dc-skroutz-feed-settings-fields.php:88
+#: admin/class-dc-skroutz-feed-settings-fields.php:120
+#: admin/class-dc-skroutz-feed-settings-fields.php:143
+#: admin/class-dc-skroutz-feed-settings-fields.php:238
 msgid "Available product attributes:"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:89
+#: admin/class-dc-skroutz-feed-settings-fields.php:96
 msgid "Other brand taxonomies:"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:145
+#: admin/class-dc-skroutz-feed-settings-fields.php:152
 msgid "Select only the size attributes that will create size variations, <u><strong>not</strong></u> all sizes. This depends on Skroutz <a href=\"https://partnersupport.skroutz.gr/hc/en-us/sections/34841019047057-Technical-Specifications-by-Category\" target=\"_blank\">Technical Specifications by Category</a>."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:160
+#: admin/class-dc-skroutz-feed-settings-fields.php:167
 msgid "Show \"One Size\" for products that are missing size information."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:183
+#: admin/class-dc-skroutz-feed-settings-fields.php:190
 msgid "If you are not sure what to choose, consult <a href=\"https://developer.skroutz.gr/el/feedspec/#availability\" target=\"_blank\">Skroutz instructions</a>."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:198
+#: admin/class-dc-skroutz-feed-settings-fields.php:205
 msgid "Include products on backorder in XML."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:240
+#: admin/class-dc-skroutz-feed-settings-fields.php:247
 msgid "Other taxonomies:"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:250
+#: admin/class-dc-skroutz-feed-settings-fields.php:257
 msgid "These attributes will be added to XML product name (if not included already)."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:267
+#: admin/class-dc-skroutz-feed-settings-fields.php:274
 msgid "Short description"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:273
+#: admin/class-dc-skroutz-feed-settings-fields.php:280
 msgid "Description"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:290
+#: admin/class-dc-skroutz-feed-settings-fields.php:297
 msgid "The product prices in the XML feed will be increased by this percentage."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:292
+#: admin/class-dc-skroutz-feed-settings-fields.php:299
 msgid "Note: The products with an assigned \"Skroutz Price\" in their product data will not be affected by this increase."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:308
+#: admin/class-dc-skroutz-feed-settings-fields.php:315
 msgid "Add new field for inserting the EAN/Barcode info. The field will appear under WooCommerce SKU field."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:310
+#: admin/class-dc-skroutz-feed-settings-fields.php:317
 msgid "We suggest keeping this unchecked. Use the new native WooCommerce field called \"GTIN, UPC, EAN, or ISBN\" which is located under the \"SKU\" field."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:330
-#: admin/class-dc-skroutz-feed-settings-fields.php:365
+#: admin/class-dc-skroutz-feed-settings-fields.php:337
+#: admin/class-dc-skroutz-feed-settings-fields.php:372
 msgid "Include/Exclude mode"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:332
-#: admin/class-dc-skroutz-feed-settings-fields.php:367
+#: admin/class-dc-skroutz-feed-settings-fields.php:339
+#: admin/class-dc-skroutz-feed-settings-fields.php:374
 msgid "Exclude"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings-fields.php:335
-#: admin/class-dc-skroutz-feed-settings-fields.php:370
+#: admin/class-dc-skroutz-feed-settings-fields.php:342
+#: admin/class-dc-skroutz-feed-settings-fields.php:377
 msgid "Include"
 msgstr ""
 
@@ -440,12 +440,12 @@ msgid "Email Address to Notify"
 msgstr ""
 
 #. translators: %s: the value of the max_input_vars PHP setting.
-#: admin/class-dc-skroutz-feed-settings.php:826
+#: admin/class-dc-skroutz-feed-settings.php:852
 #, php-format
 msgid "Nothing was saved: the form has more fields than the server accepts in one request (max_input_vars is %s). Ask your host to raise max_input_vars, or select fewer categories and tags."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:897
+#: admin/class-dc-skroutz-feed-settings.php:923
 msgid "Settings"
 msgstr ""
 
@@ -592,78 +592,155 @@ msgstr ""
 msgid "Change it on the page the link points to."
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:26
+#: includes/fields/class-dc-skroutz-feed-entry-field-inputs.php:42
+#: includes/fields/class-dc-skroutz-feed-entry-field-inputs.php:77
+msgid "Skroutz outlet"
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-entry-field-inputs.php:43
+msgid "The product is an outlet product: the feed writes Outlet Y."
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-entry-field-inputs.php:52
+msgid "Expiration date"
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-entry-field-inputs.php:56
+msgid "The date the product expires, for the feed (Expiration Date)."
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-entry-field-inputs.php:79
+msgid "Same as the product"
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-entry-field-inputs.php:80
+msgid "Yes"
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-entry-field-inputs.php:81
+msgid "No"
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:40
 msgid "A field is written in the feed only for the products that have a value for it. The value is read from the product (for a variable product from the parent product, never from its variations)."
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:28
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:42
 msgid "Use an attribute that no other field uses, and not one that is used for variations."
 msgstr ""
 
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:44
+msgid "Outlet is also read from each variation, whose own value comes first; Expiration Date only from the product."
+msgstr ""
+
 #. translators: %s: the label of the field, e.g. Season.
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:49
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:65
 #, php-format
 msgid "Meta key of the custom field for %s"
 msgstr ""
 
 #. translators: %s: the label of the field, e.g. Country of Origin.
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:51
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:67
 #, php-format
 msgid "Fixed text for %s"
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:62
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:82
 msgid "Not used"
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:63
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:84
 msgid "Product attributes"
 msgstr ""
 
 #. translators: %s: the slug of a product attribute that no longer exists.
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:71
+#. translators: %s: the id of a product tag that no longer exists.
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:92
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:166
 #, php-format
 msgid "%s (not found)"
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:76
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:99
+msgid "Product tag"
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:101
 msgid "Custom field"
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:78
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:103
+msgid "Field on the product page"
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:106
 msgid "Fixed text"
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:82
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:115
 msgid "Enter meta key…"
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:86
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:124
 msgid "Fixed text, e.g. Greece"
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:87
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:125
 msgid "Written for every product when the source is Fixed text, and for the products that have no value from the attribute or the custom field otherwise."
 msgstr ""
 
 #. translators: 1: the maximum number of characters Skroutz accepts, 2: an example value.
-#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:94
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:135
 #, php-format
 msgid "Up to %1$s characters. Example: %2$s"
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields.php:91
+#. translators: %s: the label of the field, e.g. Outlet.
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:159
+#, php-format
+msgid "Product tag for %s"
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:173
+msgid "Choose a tag…"
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:191
+msgid "Set in the Export Feeds tab of each product, and of each variation."
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:194
+msgid "Set in the Export Feeds tab of each product."
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:205
+msgid "Yes, Y, 1, true, on or Ναι marks an outlet product; No, N, 0, false, off or Όχι marks it as not outlet, in any case; any other value is ignored. An entry (a group of variations) is outlet when all its variations say so, not outlet when all say not, else as its product."
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-optional-fields-form.php:208
+msgid "Example: 2026-12-31 (YYYY-MM-DD). Also read: YYYYMMDD, YYYY/MM/DD, DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY, YYYY-MM-DD HH:MM:SS and a Unix time. Any other value is written as it is, with a warning."
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-optional-fields.php:114
 msgid "Season"
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields.php:93
+#: includes/fields/class-dc-skroutz-feed-optional-fields.php:116
 msgid "Size Fit"
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields.php:95
+#: includes/fields/class-dc-skroutz-feed-optional-fields.php:118
 msgid "Author"
 msgstr ""
 
-#: includes/fields/class-dc-skroutz-feed-optional-fields.php:97
+#: includes/fields/class-dc-skroutz-feed-optional-fields.php:120
 msgid "Country of Origin"
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-optional-fields.php:122
+msgid "Outlet"
+msgstr ""
+
+#: includes/fields/class-dc-skroutz-feed-optional-fields.php:124
+msgid "Expiration Date"
 msgstr ""

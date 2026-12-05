@@ -18,13 +18,21 @@ class Dicha_Skroutz_Feed_Product_Fields {
 	 */
 	private string $woo_version;
 
+	/**
+	 * The inputs and the saving of Outlet and Expiration Date.
+	 *
+	 * @var Dicha_Skroutz_Feed_Entry_Field_Inputs
+	 */
+	private Dicha_Skroutz_Feed_Entry_Field_Inputs $entry_inputs;
+
 
 	/**
 	 * Initialize the class and set its properties.
 	 */
 	public function __construct() {
 
-		$this->woo_version = defined( 'WC_VERSION' ) ? WC_VERSION : '6.5.0';
+		$this->woo_version  = defined( 'WC_VERSION' ) ? WC_VERSION : '6.5.0';
+		$this->entry_inputs = new Dicha_Skroutz_Feed_Entry_Field_Inputs();
 	}
 
 
@@ -92,6 +100,8 @@ class Dicha_Skroutz_Feed_Product_Fields {
 					'options'     => Dicha_Skroutz_Feed_Availability::get_options( true, true ),
 					'value'       => get_post_meta( $post->ID, 'dicha_skroutz_feed_custom_availability', true ),
 				] );
+
+				$this->entry_inputs->render_product( (int) $post->ID );
 
 				// Do not remove: All DC feed plugins inject their own fields in this hook
 				do_action( 'dicha_export_feeds_settings_tab_fields_inside' );
@@ -188,6 +198,12 @@ class Dicha_Skroutz_Feed_Product_Fields {
 		else {
 			delete_post_meta( $post_id, 'dicha_skroutz_feed_price' );
 		}
+
+		// null when not posted (the field is not on the screen): the saved value stays
+		$outlet = isset( $_POST['dicha_skroutz_feed_is_outlet'] ) && is_string( $_POST['dicha_skroutz_feed_is_outlet'] ) ? (string) wc_clean( wp_unslash( $_POST['dicha_skroutz_feed_is_outlet'] ) ) : null;
+		$date   = isset( $_POST['dicha_skroutz_feed_expiry_date'] ) && is_string( $_POST['dicha_skroutz_feed_expiry_date'] ) ? (string) wc_clean( wp_unslash( $_POST['dicha_skroutz_feed_expiry_date'] ) ) : null;
+
+		$this->entry_inputs->save_product( (int) $post_id, $outlet, $date );
 	}
 
 
@@ -236,6 +252,8 @@ class Dicha_Skroutz_Feed_Product_Fields {
 				'wrapper_class' => 'form-row form-row-form-row-full',
 			] );
 		}
+
+		$this->entry_inputs->render_variation( $loop, $variation->ID );
 
 		echo '</div>';
 
@@ -289,5 +307,9 @@ class Dicha_Skroutz_Feed_Product_Fields {
 		else {
 			delete_post_meta( $variation_id, 'dicha_skroutz_feed_price' );
 		}
+
+		$outlet = isset( $_POST['variable_dicha_skroutz_feed_is_outlet'][ $i ] ) && is_string( $_POST['variable_dicha_skroutz_feed_is_outlet'][ $i ] ) ? (string) wc_clean( wp_unslash( $_POST['variable_dicha_skroutz_feed_is_outlet'][ $i ] ) ) : null;
+
+		$this->entry_inputs->save_variation( $variation_id, $outlet );
 	}
 }

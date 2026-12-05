@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Resolves the stored lists of the ten filter and attribute settings to names, searches the values
+ * Resolves the stored lists of the eleven filter and attribute settings to names, searches the values
  * a setting accepts and resolves a proposed list. Reads only: nothing is written.
  */
 class Dicha_Skroutz_Feed_Setting_Values {
@@ -41,12 +41,19 @@ class Dicha_Skroutz_Feed_Setting_Values {
 		'size_fit'          => '',
 		'author'            => '',
 		'country_of_origin' => '',
+		'outlet'            => 'product_tag',
 	];
 
 	/**
-	 * The settings whose option is an object with one attribute slug in its attribute key (spec 013).
+	 * The settings whose option is an object with one value in one key: setting => key (specs 013, 014).
 	 */
-	const OBJECT_SETTINGS = [ 'season', 'size_fit', 'author', 'country_of_origin' ];
+	const OBJECT_SETTINGS = [
+		'season'            => 'attribute',
+		'size_fit'          => 'attribute',
+		'author'            => 'attribute',
+		'country_of_origin' => 'attribute',
+		'outlet'            => 'tag',
+	];
 
 	/**
 	 * Brand taxonomy => [ value, name ] (the settings form offers them for the manufacturer and the title).
@@ -149,10 +156,10 @@ class Dicha_Skroutz_Feed_Setting_Values {
 			return [];
 		}
 
-		if ( in_array( $setting, self::OBJECT_SETTINGS, true ) ) {
-			$attribute = $stored['attribute'] ?? '';
+		if ( isset( self::OBJECT_SETTINGS[ $setting ] ) ) {
+			$value = $stored[ self::OBJECT_SETTINGS[ $setting ] ] ?? '';
 
-			return is_scalar( $attribute ) && '' !== (string) $attribute ? [ (string) $attribute ] : [];
+			return is_scalar( $value ) && '' !== (string) $value ? [ (string) $value ] : [];
 		}
 
 		return $stored;

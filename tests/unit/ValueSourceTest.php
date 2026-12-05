@@ -1,8 +1,10 @@
 <?php
 /**
- * Tests for the value source of the optional fields (spec 013, requirements 1 to 4): how a config is
- * sanitized and how a product's value is read.
+ * Tests for the value source of the optional fields (spec 013, requirements 1 to 4; spec 014, requirements 1 to 3):
+ * how a config is sanitized and how a product's value is read.
  */
+
+use Brain\Monkey\Filters;
 
 require_once dirname( __DIR__ ) . '/support/trait-field-stubs.php';
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-value-source.php';
@@ -370,5 +372,165 @@ class ValueSourceTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->assertSame( 'meta', $source->source() );
 		$this->assertSame( $config, $source->config() );
+	}
+
+	private const TAG_SOURCES = [ '', 'tag', 'meta', 'plugin_field' ];
+
+	/**
+	 * Kind: logic. With `tag` among the sources the config has a fifth key, `tag`, after the four.
+	 */
+	public function test_sanitize_with_tag_among_the_sources_adds_the_tag_key(): void {
+		$result = $this->sanitize( [ 'source' => 'tag', 'tag' => '80' ], self::TAG_SOURCES );
+
+		$this->assertSame(
+			[
+				'source'    => 'tag',
+				'attribute' => '',
+				'meta_key'  => '',
+				'text'      => '',
+				'tag'       => '80',
+			],
+			$result
+		);
+	}
+
+	/**
+	 * Kind: logic. Without `tag` among the sources the config has exactly the four keys, so a stored 013 config is itself.
+	 */
+	public function test_sanitize_without_tag_among_the_sources_has_four_keys(): void {
+		$stored = [
+			'source'    => 'meta',
+			'attribute' => '',
+			'meta_key'  => 'k',
+			'text'      => '',
+		];
+
+		$this->assertSame( $stored, $this->sanitize( $stored + [ 'tag' => '80' ], [ '', 'attribute', 'meta' ] ) );
+		$this->assertSame( $stored, $this->sanitize( $stored, [ '', 'attribute', 'meta' ] ) );
+	}
+
+	/**
+	 * Kind: logic. The tag is the absolute integer as a string; zero and a non-scalar are empty.
+	 */
+	public function test_sanitize_tag_is_absint_as_a_string(): void {
+		foreach ( [ [ '80', '80' ], [ 80, '80' ], [ '-80', '80' ], [ ' 80 ', '80' ], [ '80abc', '80' ], [ '0', '' ], [ 0, '' ], [ 'abc', '' ], [ '', '' ], [ [ '80' ], '' ], [ new stdClass(), '' ], [ null, '' ] ] as [ $input, $expected ] ) {
+			$this->assertSame( $expected, $this->sanitize( [ 'source' => 'tag', 'tag' => $input ], self::TAG_SOURCES )['tag'] );
+		}
+		$this->assertSame( '', $this->sanitize( [ 'source' => 'tag' ], self::TAG_SOURCES )['tag'] );
+	}
+
+	/**
+	 * Kind: logic. The attribute is empty when `attribute` is not among the sources.
+	 */
+	public function test_sanitize_blanks_the_attribute_where_attribute_is_not_a_source(): void {
+		$result = $this->sanitize( [ 'source' => 'meta', 'attribute' => 'yliko', 'meta_key' => 'k' ], self::TAG_SOURCES );
+
+		$this->assertSame( '', $result['attribute'] );
+		$this->assertSame( 'k', $result['meta_key'] );
+		$this->assertSame( '', $this->sanitize( [ 'source' => 'attribute:yliko' ], self::TAG_SOURCES )['attribute'] );
+	}
+
+	/**
+	 * Kind: logic. The form shape of a tag and a config with the new sources sanitize to themselves.
+	 */
+	public function test_sanitize_with_the_new_sources_is_idempotent(): void {
+		foreach (
+			[
+				[ 'source' => 'tag', 'tag' => '80' ],
+				[ 'source' => 'plugin_field', 'attribute' => 'x', 'tag' => '-5' ],
+				[ 'source' => 'bogus', 'tag' => [ 1 ] ],
+				null,
+			] as $input
+		) {
+			$once = $this->sanitize( $input, self::TAG_SOURCES );
+
+			$this->assertSame( $once, $this->sanitize( $once, self::TAG_SOURCES ) );
+		}
+		$this->assertSame( 'plugin_field', $this->sanitize( [ 'source' => 'plugin_field' ], self::TAG_SOURCES )['source'] );
+	}
+
+	private function tag_source( string $tag, string $plugin_meta_key = '' ): Dicha_Skroutz_Feed_Value_Source {
+		return new Dicha_Skroutz_Feed_Value_Source( [ 'source' => 'tag', 'tag' => $tag ] + self::EMPTY_CONFIG, $plugin_meta_key );
+	}
+
+	/**
+	 * Kind: logic. A product with the chosen tag reads `yes`, one without it reads empty.
+	 */
+	public function test_read_tag_is_yes_for_a_product_with_the_tag(): void {
+		$source = $this->tag_source( '80' );
+
+		$this->assertSame( 'yes', $source->read( $this->make_product( 'simple', [ 'id' => 370, 'tag_ids' => [ 12, 80 ] ] ) ) );
+		$this->assertSame( '', $source->read( $this->make_product( 'simple', [ 'id' => 371, 'tag_ids' => [ 12, 81 ] ] ) ) );
+		$this->assertSame( '', $source->read( $this->make_product( 'simple', [ 'id' => 372, 'tag_ids' => [] ] ) ) );
+		$this->assertSame( 'yes', $source->read( $this->make_product( 'variable', [ 'id' => 776, 'tag_ids' => [ 80 ] ] ) ) );
+		$this->assertSame( [], $this->meta_calls );
+	}
+
+	/**
+	 * Kind: logic. The tag of the Greek translation (WPML) matches too, the filter asked once per source.
+	 */
+	public function test_read_tag_matches_the_wpml_translation_id_and_asks_once(): void {
+		Filters\expectApplied( 'wpml_object_id' )->once()->with( 80, 'product_tag', true, 'el' )->andReturn( 180 );
+		$source = $this->tag_source( '80' );
+
+		$this->assertSame( 'yes', $source->read( $this->make_product( 'simple', [ 'id' => 370, 'tag_ids' => [ 180 ] ] ) ) );
+		$this->assertSame( 'yes', $source->read( $this->make_product( 'simple', [ 'id' => 371, 'tag_ids' => [ 80 ] ] ) ) );
+		$this->assertSame( '', $source->read( $this->make_product( 'simple', [ 'id' => 372, 'tag_ids' => [ 81 ] ] ) ) );
+	}
+
+	/**
+	 * Kind: logic. A variation never matches a tag, whatever its tag ids.
+	 */
+	public function test_read_tag_of_a_variation_is_empty(): void {
+		$variation = $this->make_product( 'variation', [ 'id' => 786, 'parent_id' => 784, 'tag_ids' => [ 80 ] ] );
+
+		$this->assertSame( '', $this->tag_source( '80' )->read( $variation ) );
+	}
+
+	/**
+	 * Kind: logic. A tag source without a tag matches nothing and asks the product nothing.
+	 */
+	public function test_read_tag_without_a_tag_is_empty_and_calls_nothing_on_the_product(): void {
+		$this->assertSame( '', $this->tag_source( '' )->read( $this->untouchable_product() ) );
+	}
+
+	/**
+	 * Kind: logic. `plugin_field` reads the plugin's meta key, as `meta` reads its own.
+	 */
+	public function test_read_plugin_field_reads_the_plugin_meta_key(): void {
+		$this->post_meta[370]['dicha_skroutz_feed_is_outlet'] = 'yes';
+		$this->post_meta[370]['other']                        = 'no';
+		$source = new Dicha_Skroutz_Feed_Value_Source( [ 'source' => 'plugin_field', 'meta_key' => 'other' ] + self::EMPTY_CONFIG, 'dicha_skroutz_feed_is_outlet' );
+
+		$this->assertSame( 'yes', $source->read( $this->product_without_get_meta() ) );
+		$this->assertSame( [ [ 370, 'dicha_skroutz_feed_is_outlet', true ] ], $this->meta_calls );
+	}
+
+	/**
+	 * Kind: logic. `plugin_field` without a plugin meta key reads nothing.
+	 */
+	public function test_read_plugin_field_without_a_meta_key_is_empty(): void {
+		$this->post_meta[370]['k'] = 'yes';
+		$source                    = new Dicha_Skroutz_Feed_Value_Source( [ 'source' => 'plugin_field', 'meta_key' => 'k' ] + self::EMPTY_CONFIG );
+
+		$this->assertSame( '', $source->read( $this->product_with_attributes() ) );
+		$this->assertSame( [], $this->meta_calls );
+	}
+
+	/**
+	 * Kind: logic. `meta` and `plugin_field` read the variation given, by its own id.
+	 */
+	public function test_read_meta_and_plugin_field_read_the_variation_itself(): void {
+		$this->post_meta[786]['dc_qa_outlet']                 = 'no';
+		$this->post_meta[786]['dicha_skroutz_feed_is_outlet'] = 'yes';
+		$this->post_meta[784]['dc_qa_outlet']                 = 'yes';
+		$variation = $this->make_product( 'variation', [ 'id' => 786, 'parent_id' => 784 ] );
+
+		$meta   = $this->source( [ 'source' => 'meta', 'meta_key' => 'dc_qa_outlet' ] );
+		$plugin = new Dicha_Skroutz_Feed_Value_Source( [ 'source' => 'plugin_field' ] + self::EMPTY_CONFIG, 'dicha_skroutz_feed_is_outlet' );
+
+		$this->assertSame( 'no', $meta->read( $variation ) );
+		$this->assertSame( 'yes', $plugin->read( $variation ) );
+		$this->assertSame( [ [ 786, 'dc_qa_outlet', true ], [ 786, 'dicha_skroutz_feed_is_outlet', true ] ], $this->meta_calls );
 	}
 }

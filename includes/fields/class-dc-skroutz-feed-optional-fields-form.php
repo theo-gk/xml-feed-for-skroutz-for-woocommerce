@@ -1,6 +1,6 @@
 <?php
 /**
- * The settings form of the optional Skroutz fields (season, size_fit, author, country_of_origin).
+ * The settings form of the optional Skroutz fields (season, size_fit, author, country_of_origin, outlet, expiration_date).
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -20,12 +20,28 @@ class Dicha_Skroutz_Feed_Optional_Fields_Form {
 	private $attributes = null;
 
 	/**
+	 * The settings fields of the page, which keep the tree of each taxonomy for the request.
+	 *
+	 * @var Dicha_Skroutz_Feed_Settings_Fields
+	 */
+	private $data_fields;
+
+	/**
+	 * @param Dicha_Skroutz_Feed_Settings_Fields $data_fields The settings fields of the page.
+	 */
+	public function __construct( Dicha_Skroutz_Feed_Settings_Fields $data_fields ) {
+		$this->data_fields = $data_fields;
+	}
+
+	/**
 	 * Prints the description of the section.
 	 */
 	public function print_section_info(): void {
 		esc_html_e( 'A field is written in the feed only for the products that have a value for it. The value is read from the product (for a variable product from the parent product, never from its variations).', 'xml-feed-for-skroutz-for-woocommerce' );
 		echo '<br>';
 		esc_html_e( 'Use an attribute that no other field uses, and not one that is used for variations.', 'xml-feed-for-skroutz-for-woocommerce' );
+		echo '<br>';
+		esc_html_e( 'Outlet is also read from each variation, whose own value comes first; Expiration Date only from the product.', 'xml-feed-for-skroutz-for-woocommerce' );
 	}
 
 	/**
@@ -41,17 +57,21 @@ class Dicha_Skroutz_Feed_Optional_Fields_Form {
 			return;
 		}
 
-		$definition = Dicha_Skroutz_Feed_Optional_Fields::FIELDS[ $field ];
-		$option     = $definition['option'];
-		$config     = Dicha_Skroutz_Feed_Optional_Fields::sanitize( $field, get_option( $option, [] ) );
-		$label      = Dicha_Skroutz_Feed_Optional_Fields::label( $field );
+		$definition  = Dicha_Skroutz_Feed_Optional_Fields::FIELDS[ $field ];
+		$option      = $definition['option'];
+		$config      = Dicha_Skroutz_Feed_Optional_Fields::sanitize( $field, get_option( $option, [] ) );
+		$field_label = Dicha_Skroutz_Feed_Optional_Fields::label( $field );
 		/* translators: %s: the label of the field, e.g. Season. */
-		$meta_aria  = sprintf( __( 'Meta key of the custom field for %s', 'xml-feed-for-skroutz-for-woocommerce' ), $label );
+		$meta_aria   = sprintf( __( 'Meta key of the custom field for %s', 'xml-feed-for-skroutz-for-woocommerce' ), $field_label );
 		/* translators: %s: the label of the field, e.g. Country of Origin. */
-		$text_aria  = sprintf( __( 'Fixed text for %s', 'xml-feed-for-skroutz-for-woocommerce' ), $label );
-		$has_text   = in_array( Dicha_Skroutz_Feed_Value_Source::TEXT, $definition['sources'], true );
-		$attributes = $this->attributes();
-		$selected   = Dicha_Skroutz_Feed_Value_Source::ATTRIBUTE === $config['source'] && '' !== $config['attribute']
+		$text_aria   = sprintf( __( 'Fixed text for %s', 'xml-feed-for-skroutz-for-woocommerce' ), $field_label );
+		$sources     = $definition['sources'];
+		$has_text    = in_array( Dicha_Skroutz_Feed_Value_Source::TEXT, $sources, true );
+		$has_attr    = in_array( Dicha_Skroutz_Feed_Value_Source::ATTRIBUTE, $sources, true );
+		$has_tag     = in_array( Dicha_Skroutz_Feed_Value_Source::TAG, $sources, true );
+		$has_plugin  = in_array( Dicha_Skroutz_Feed_Value_Source::PLUGIN_FIELD, $sources, true );
+		$attributes  = $has_attr ? $this->attributes() : [];
+		$selected    = Dicha_Skroutz_Feed_Value_Source::ATTRIBUTE === $config['source'] && '' !== $config['attribute']
 			? Dicha_Skroutz_Feed_Value_Source::FORM_ATTRIBUTE_PREFIX . $config['attribute']
 			: $config['source'];
 
@@ -60,27 +80,45 @@ class Dicha_Skroutz_Feed_Optional_Fields_Form {
 			<!--suppress HtmlFormInputWithoutLabel -->
 			<select id="<?php echo esc_attr( $option ); ?>" name="<?php echo esc_attr( $option ); ?>[source]" class="select-woo-input dicha-skroutz-optional-source">
 				<option value=""<?php selected( '', $selected ); ?>><?php esc_html_e( 'Not used', 'xml-feed-for-skroutz-for-woocommerce' ); ?></option>
-				<optgroup label="<?php esc_attr_e( 'Product attributes', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
-					<?php foreach ( $attributes as $slug => $label ) : ?>
-						<option value="<?php echo esc_attr( Dicha_Skroutz_Feed_Value_Source::FORM_ATTRIBUTE_PREFIX . $slug ); ?>"<?php selected( Dicha_Skroutz_Feed_Value_Source::FORM_ATTRIBUTE_PREFIX . $slug, $selected ); ?>><?php echo esc_html( $label ); ?></option>
-					<?php endforeach; ?>
-					<?php if ( Dicha_Skroutz_Feed_Value_Source::ATTRIBUTE === $config['source'] && '' !== $config['attribute'] && ! isset( $attributes[ $config['attribute'] ] ) ) : ?>
-						<option value="<?php echo esc_attr( $selected ); ?>" selected="selected">
-							<?php
-							/* translators: %s: the slug of a product attribute that no longer exists. */
-							echo esc_html( sprintf( __( '%s (not found)', 'xml-feed-for-skroutz-for-woocommerce' ), $config['attribute'] ) );
-							?>
-						</option>
-					<?php endif; ?>
-				</optgroup>
+				<?php if ( $has_attr ) : ?>
+					<optgroup label="<?php esc_attr_e( 'Product attributes', 'xml-feed-for-skroutz-for-woocommerce' ); ?>">
+						<?php foreach ( $attributes as $slug => $label ) : ?>
+							<option value="<?php echo esc_attr( Dicha_Skroutz_Feed_Value_Source::FORM_ATTRIBUTE_PREFIX . $slug ); ?>"<?php selected( Dicha_Skroutz_Feed_Value_Source::FORM_ATTRIBUTE_PREFIX . $slug, $selected ); ?>><?php echo esc_html( $label ); ?></option>
+						<?php endforeach; ?>
+						<?php if ( Dicha_Skroutz_Feed_Value_Source::ATTRIBUTE === $config['source'] && '' !== $config['attribute'] && ! isset( $attributes[ $config['attribute'] ] ) ) : ?>
+							<option value="<?php echo esc_attr( $selected ); ?>" selected="selected">
+								<?php
+								/* translators: %s: the slug of a product attribute that no longer exists. */
+								echo esc_html( sprintf( __( '%s (not found)', 'xml-feed-for-skroutz-for-woocommerce' ), $config['attribute'] ) );
+								?>
+							</option>
+						<?php endif; ?>
+					</optgroup>
+				<?php endif; ?>
+				<?php if ( $has_tag ) : ?>
+					<option value="<?php echo esc_attr( Dicha_Skroutz_Feed_Value_Source::TAG ); ?>"<?php selected( Dicha_Skroutz_Feed_Value_Source::TAG, $selected ); ?>><?php esc_html_e( 'Product tag', 'xml-feed-for-skroutz-for-woocommerce' ); ?></option>
+				<?php endif; ?>
 				<option value="<?php echo esc_attr( Dicha_Skroutz_Feed_Value_Source::META ); ?>"<?php selected( Dicha_Skroutz_Feed_Value_Source::META, $selected ); ?>><?php esc_html_e( 'Custom field', 'xml-feed-for-skroutz-for-woocommerce' ); ?></option>
+				<?php if ( $has_plugin ) : ?>
+					<option value="<?php echo esc_attr( Dicha_Skroutz_Feed_Value_Source::PLUGIN_FIELD ); ?>"<?php selected( Dicha_Skroutz_Feed_Value_Source::PLUGIN_FIELD, $selected ); ?>><?php esc_html_e( 'Field on the product page', 'xml-feed-for-skroutz-for-woocommerce' ); ?></option>
+				<?php endif; ?>
 				<?php if ( $has_text ) : ?>
 					<option value="<?php echo esc_attr( Dicha_Skroutz_Feed_Value_Source::TEXT ); ?>"<?php selected( Dicha_Skroutz_Feed_Value_Source::TEXT, $selected ); ?>><?php esc_html_e( 'Fixed text', 'xml-feed-for-skroutz-for-woocommerce' ); ?></option>
 				<?php endif; ?>
 			</select>
+			<?php if ( $has_tag ) : ?>
+				<p class="dicha-skroutz-optional-tag">
+					<?php $this->print_tag_select( $option, (string) ( $config['tag'] ?? '' ), $field_label ); ?>
+				</p>
+			<?php endif; ?>
 			<p class="dicha-skroutz-optional-meta">
 				<input type="text" id="<?php echo esc_attr( $option ); ?>_meta_key" name="<?php echo esc_attr( $option ); ?>[meta_key]" value="<?php echo esc_attr( $config['meta_key'] ); ?>" maxlength="<?php echo esc_attr( (string) Dicha_Skroutz_Feed_Value_Source::MAX_KEY ); ?>" class="dicha-skroutz-optional-input" placeholder="<?php esc_attr_e( 'Enter meta key…', 'xml-feed-for-skroutz-for-woocommerce' ); ?>" aria-label="<?php echo esc_attr( $meta_aria ); ?>" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore>
 			</p>
+			<?php if ( $has_plugin ) : ?>
+				<p class="dicha-skroutz-optional-plugin description">
+					<?php echo esc_html( $this->plugin_field_line( $field ) ); ?>
+				</p>
+			<?php endif; ?>
 			<?php if ( $has_text ) : ?>
 				<p class="dicha-skroutz-optional-text">
 					<input type="text" id="<?php echo esc_attr( $option ); ?>_text" name="<?php echo esc_attr( $option ); ?>[text]" value="<?php echo esc_attr( $config['text'] ); ?>" maxlength="<?php echo esc_attr( (string) $definition['max'] ); ?>" class="dicha-skroutz-optional-input" placeholder="<?php esc_attr_e( 'Fixed text, e.g. Greece', 'xml-feed-for-skroutz-for-woocommerce' ); ?>" aria-label="<?php echo esc_attr( $text_aria ); ?>" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore>
@@ -89,16 +127,85 @@ class Dicha_Skroutz_Feed_Optional_Fields_Form {
 			<?php endif; ?>
 			<p class="desc">
 				<?php
-				printf(
-					/* translators: 1: the maximum number of characters Skroutz accepts, 2: an example value. */
-					esc_html__( 'Up to %1$s characters. Example: %2$s', 'xml-feed-for-skroutz-for-woocommerce' ),
-					esc_html( (string) $definition['max'] ),
-					esc_html( $this->example( $field ) )
-				);
+				if ( $definition['entry'] ) {
+					echo esc_html( $this->entry_description( $field ) );
+				} else {
+					printf(
+						/* translators: 1: the maximum number of characters Skroutz accepts, 2: an example value. */
+						esc_html__( 'Up to %1$s characters. Example: %2$s', 'xml-feed-for-skroutz-for-woocommerce' ),
+						esc_html( (string) $definition['max'] ),
+						esc_html( $this->example( $field ) )
+					);
+				}
 				?>
 			</p>
 		</div>
 		<?php
+	}
+
+	/**
+	 * Prints the product tag select of a field: WooCommerce's term search with the stored tag as its only option
+	 * (WooCommerce 7.1.0 and later), else every tag of the shop.
+	 *
+	 * @param string $option      The option of the field.
+	 * @param string $stored      The stored tag id, `''` for none.
+	 * @param string $field_label The label of the field.
+	 */
+	private function print_tag_select( string $option, string $stored, string $field_label ): void {
+
+		$search = version_compare( defined( 'WC_VERSION' ) ? WC_VERSION : '6.5.0', '7.1.0', '>=' );
+		$tags   = $search ? [] : $this->data_fields->get_taxonomy_list_tree( 'product_tag' );
+		/* translators: %s: the label of the field, e.g. Outlet. */
+		$aria = sprintf( __( 'Product tag for %s', 'xml-feed-for-skroutz-for-woocommerce' ), $field_label );
+
+		// The stored tag is printed once: inside the list when it is there, else alone.
+		if ( '' !== $stored && ! isset( $tags[ (int) $stored ] ) ) {
+			$term = get_term( (int) $stored, 'product_tag' );
+
+			/* translators: %s: the id of a product tag that no longer exists. */
+			$tags[ (int) $stored ] = $term instanceof WP_Term ? $term->name : sprintf( __( '%s (not found)', 'xml-feed-for-skroutz-for-woocommerce' ), $stored );
+		}
+
+		?>
+		<!--suppress HtmlFormInputWithoutLabel -->
+		<select id="<?php echo esc_attr( $option ); ?>_tag" name="<?php echo esc_attr( $option ); ?>[tag]" class="<?php echo esc_attr( $search ? 'wc-taxonomy-term-search' : 'select-woo-input' ); ?>" aria-label="<?php echo esc_attr( $aria ); ?>"
+			<?php if ( $search ) : ?>
+				data-taxonomy="product_tag" data-return_id="true" data-limit="50" data-minimum_input_length="1" data-allow_clear="true" data-placeholder="<?php esc_attr_e( 'Choose a tag…', 'xml-feed-for-skroutz-for-woocommerce' ); ?>"
+			<?php endif; ?>>
+			<option value=""></option>
+			<?php foreach ( $tags as $tag_id => $tag_name ) : ?>
+				<option value="<?php echo (int) $tag_id; ?>"<?php selected( (string) $tag_id, $stored ); ?>><?php echo esc_html( $tag_name ); ?></option>
+			<?php endforeach; ?>
+		</select>
+		<?php
+	}
+
+	/**
+	 * The line that points to the product screen when the source is the field on the product page.
+	 *
+	 * @param string $field The field.
+	 */
+	private function plugin_field_line( string $field ): string {
+
+		if ( 'outlet' === $field ) {
+			return __( 'Set in the Export Feeds tab of each product, and of each variation.', 'xml-feed-for-skroutz-for-woocommerce' );
+		}
+
+		return __( 'Set in the Export Feeds tab of each product.', 'xml-feed-for-skroutz-for-woocommerce' );
+	}
+
+	/**
+	 * The description under the inputs of an entry field (Outlet, Expiration Date).
+	 *
+	 * @param string $field The field.
+	 */
+	private function entry_description( string $field ): string {
+
+		if ( 'outlet' === $field ) {
+			return __( 'Yes, Y, 1, true, on or Ναι marks an outlet product; No, N, 0, false, off or Όχι marks it as not outlet, in any case; any other value is ignored. An entry (a group of variations) is outlet when all its variations say so, not outlet when all say not, else as its product.', 'xml-feed-for-skroutz-for-woocommerce' );
+		}
+
+		return __( 'Example: 2026-12-31 (YYYY-MM-DD). Also read: YYYYMMDD, YYYY/MM/DD, DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY, YYYY-MM-DD HH:MM:SS and a Unix time. Any other value is written as it is, with a warning.', 'xml-feed-for-skroutz-for-woocommerce' );
 	}
 
 	/**

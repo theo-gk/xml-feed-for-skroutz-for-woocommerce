@@ -2,7 +2,7 @@
 /**
  * Fixture (spec 009), local site only: many published products, to measure the missing-data scan.
  *
- * php wp-cli eval-file wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/tests/manual/many-products.php create [n] [variable <v>] [fields]
+ * php wp-cli eval-file wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/tests/manual/many-products.php create [n] [variable <v>] [fields] [entry] [size]
  * php wp-cli eval-file wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/tests/manual/many-products.php delete
  *
  * `create` makes n (100 by default) published simple products, or with `variable <v>` variable products of v
@@ -12,6 +12,11 @@
  * With `fields` (spec 013) every product (not its variations) also gets the non-variation attribute `dcperffit`
  * (created when missing, terms `DC fit A` and `DC fit B`, both on every product) and the meta `dc_perf_author` =
  * `DC perf author`; the attribute and terms are recorded and marked too, so `delete` removes them.
+ * With `entry` (spec 014) every odd product gets the meta `dc_perf_expiry` = `1830254400` (a Unix time, 2027-12-31
+ * 12:00 UTC) and every even one `31/12/2027`; without `size` every product gets `dc_perf_outlet` = `yes` and every
+ * even variation `no`; with `size` (variable products) the variations are on the first attribute of the option
+ * `dicha_skroutz_feed_size` (the script stops when none is set), the parents get no `dc_perf_outlet` and every
+ * variation gets `yes`. The meta is removed with the posts by `delete`.
  * `delete` removes only what carries the marker and prints the marker count (0).
  */
 
@@ -95,7 +100,7 @@ if ( 'delete' === $dc_action ) {
 }
 
 if ( 'create' !== $dc_action ) {
-	WP_CLI::error( 'Usage: eval-file many-products.php create [n] [variable <v>] [fields] | delete' );
+	WP_CLI::error( 'Usage: eval-file many-products.php create [n] [variable <v>] [fields] [entry] [size] | delete' );
 }
 
 if ( dc_many_posts( $dc_marker ) ) {
@@ -111,10 +116,17 @@ $dc_term_ids  = [];
 $dc_fields    = in_array( 'fields', array_slice( $args, 1 ), true );
 $dc_fit_ids   = [];
 $dc_all       = [];
+$dc_entry     = in_array( 'entry', array_slice( $args, 1 ), true );
+$dc_size      = $dc_entry && $dc_variable && in_array( 'size', array_slice( $args, 1 ), true );
 
 if ( $dc_variable ) {
-	$dc_slugs = (array) get_option( 'dicha_skroutz_feed_color', [] );
+	$dc_slugs = (array) get_option( $dc_size ? 'dicha_skroutz_feed_size' : 'dicha_skroutz_feed_color', [] );
 	$dc_slug  = sanitize_title( (string) reset( $dc_slugs ) );
+
+	if ( $dc_size && '' === $dc_slug ) {
+		WP_CLI::error( 'No size attribute is set in dicha_skroutz_feed_size.' );
+	}
+
 	$dc_slug  = '' === $dc_slug ? 'color' : $dc_slug;
 	$dc_color = wc_attribute_taxonomy_name( $dc_slug );
 
@@ -307,6 +319,14 @@ for ( $dc_p = 1; $dc_p <= $dc_n; $dc_p++ ) {
 		update_post_meta( $dc_id, 'dc_perf_author', 'DC perf author' );
 	}
 
+	if ( $dc_entry ) {
+		update_post_meta( $dc_id, 'dc_perf_expiry', 0 !== $dc_p % 2 ? '1830254400' : '31/12/2027' );
+
+		if ( ! $dc_size ) {
+			update_post_meta( $dc_id, 'dc_perf_outlet', 'yes' );
+		}
+	}
+
 	$dc_first = $dc_first ? $dc_first : $dc_id;
 
 	for ( $dc_v = 1; $dc_v <= $dc_variation; $dc_v++ ) {
@@ -316,7 +336,12 @@ for ( $dc_p = 1; $dc_p <= $dc_n; $dc_p++ ) {
 		$dc_child->set_regular_price( '10' );
 		$dc_child->set_stock_status( 'instock' );
 		$dc_child->set_attributes( [ $dc_color => 'dcperf-' . $dc_v ] );
-		update_post_meta( $dc_child->save(), $dc_marker, 1 );
+		$dc_child_id = $dc_child->save();
+		update_post_meta( $dc_child_id, $dc_marker, 1 );
+
+		if ( $dc_entry ) {
+			update_post_meta( $dc_child_id, 'dc_perf_outlet', ! $dc_size && 0 === $dc_v % 2 ? 'no' : 'yes' );
+		}
 	}
 
 	if ( $dc_variable ) {

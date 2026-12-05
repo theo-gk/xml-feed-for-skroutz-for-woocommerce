@@ -7,38 +7,10 @@
  *
  *   id, name, parent_id, permalink, image_id, gallery (int[]), short_description, description,
  *   meta (array), sku, weight, price, backorder (bool), managing_stock (bool), stock_quantity,
- *   in_stock (bool), stock_status, attributes (array), taxable (bool), tax_class, category_ids (int[]),
+ *   in_stock (bool), stock_status, attributes (array), taxable (bool), tax_class, category_ids (int[]), tag_ids (int[]),
  *   global_unique_id, date_modified (UTC timestamp or null), children (int[]),
  *   variations (WC_Product_Variation[]), variation_attributes (array)
  */
-
-if ( ! class_exists( 'WP_Error', false ) ) {
-	// Minimal stand-in for the WordPress class, which unit tests do not load.
-	class WP_Error {
-
-		public $code;
-		public $message;
-		public $data;
-
-		public function __construct( $code = '', $message = '', $data = '' ) {
-			$this->code    = $code;
-			$this->message = $message;
-			$this->data    = $data;
-		}
-
-		public function get_error_code() {
-			return $this->code;
-		}
-
-		public function get_error_message() {
-			return $this->message;
-		}
-
-		public function get_error_data() {
-			return $this->data;
-		}
-	}
-}
 
 if ( ! class_exists( 'WC_DateTime', false ) ) {
 	class WC_DateTime extends DateTime {
@@ -179,6 +151,10 @@ if ( ! class_exists( 'WC_Product', false ) ) {
 
 		public function get_category_ids() {
 			return $this->props['category_ids'];
+		}
+
+		public function get_tag_ids( $context = 'view' ) {
+			return $this->props['tag_ids'];
 		}
 
 		public function get_global_unique_id() {

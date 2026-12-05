@@ -10,7 +10,7 @@ what the plugin does not check itself. Each section starts with `## <Skroutz fie
 - Sources:
   - English: https://github.com/skroutz/developer.skroutz.gr/blob/master/source/localizable/products/xml_feed/index.en.html.md.erb
   - Greek: https://github.com/skroutz/developer.skroutz.gr/blob/master/source/localizable/products/xml_feed/index.el.html.md.erb
-- Read on 2026-12-04 (last commit of the sources 2026-11-13).
+- Read on 2026-12-05 (last commit of the sources 2026-11-13).
 - How to update: keep the section ids, update the date above, and update `Dicha_Skroutz_Feed_Node_Warnings` when a checked limit changes.
 
 ## General rules {#general}
@@ -241,6 +241,27 @@ Node: `country_of_origin`. Required: no. Max: 255 characters.
 
 Plugin checks: country_of_origin.max_length
 
+## Outlet {#outlet}
+
+Node: `outlet`. Required: no. Max: 1 character (the table's value).
+
+- Indicates whether the product is an outlet item. Allowed values: `Y`, `N`, `Yes`, `No`. Example: `Y`.
+- The length 1 and the values `Yes` and `No` contradict each other; the plugin writes `Y` (and `N` only inside a size
+  variation), which meets both.
+- It can also be set per size variation (see Variation Outlet).
+
+Plugin checks: outlet.yes_no
+
+## Expiration Date {#expiration_date}
+
+Node: `expiration_date`. Required: no. Max: 255 characters.
+
+- The expiration date of the product. Useful for perishable goods, cosmetics, and supplements. Recommended format:
+  `YYYY-MM-DD`. Example: `2026-12-31`.
+- Product level only: a size variation has no such node.
+
+Plugin checks: expiration_date.max_length, expiration_date.date_format
+
 ## Size Variations {#size_variations}
 
 Node: `variations`. Required: no (footnote 4: recommended where sizes are required). Max: none stated.
@@ -316,13 +337,21 @@ Node: `variations.ean`. Required: no (beta). Max: 80 characters (the table's val
 
 Plugin checks: variation_ean.max_length, variation_ean.digits
 
+## Variation Outlet {#variation_outlet}
+
+Node: `variations.outlet`. Required: no (not beta). Max: 1 character (the table's value).
+
+- Indicates whether this specific variation is an outlet item. It overrides the product-level outlet value for the
+  given variation. Allowed values: `Y`, `N`, `Yes`, `No`. Example: `Y`.
+- The plugin writes it only when the variation differs from its entry: `Y` under a product that is not outlet, `N` under one that is.
+
+Plugin checks: variation_outlet.yes_no
+
 ## Other fields {#other_fields}
 
 Not written by the plugin. Required: no.
 
 - Wholesale Price: 2 decimals, `>= 0`, without VAT.
-- Outlet: max 1; `Y`, `N`, `Yes`, `No` (also per variation).
-- Expiration Date: max 255, format `YYYY-MM-DD`.
 - Specifications (`<spec name>`): no HTML, not for fields that already exist.
 - InStock: deprecated.
 

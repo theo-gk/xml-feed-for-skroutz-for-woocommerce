@@ -128,6 +128,7 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 == Changelog ==
 
 = Unreleased =
+* Feature: The feed can include Outlet and Expiration Date, from a custom field or a new field on the product page (Outlet also on each variation, and from a product tag); AI assistants can mark products outlet and set their dates.
 * Feature: The feed can include Season, Size Fit, Author and Country of Origin, from a product attribute or a custom field; Country of Origin also from a fixed text.
 * Feature: AI assistants can read the names of the categories, tags and attributes used by the feed filters, find the id of one by name, and check a proposed list before it is saved.
 * Feature: The plugin keeps the duration, peak memory and product counts of the last 10 feed generations, and AI assistants can read them with averages and maximums.

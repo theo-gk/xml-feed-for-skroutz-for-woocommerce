@@ -7,6 +7,7 @@ use Brain\Monkey\Functions;
 
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-rules-file.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-field-formats.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-node-warnings.php';
 
 class NodeWarningsTest extends Dicha_Skroutz_Feed_Test_Case {
@@ -189,6 +190,36 @@ class NodeWarningsTest extends Dicha_Skroutz_Feed_Test_Case {
 		}
 
 		$this->assertSame( [ 'general.html' ], $this->rules( $this->node( [ 'author' => 'a <b>b</b>' ] ) ) );
+	}
+
+	/**
+	 * Kind: logic. outlet takes Y, N, Yes and No only (also in a size item); expiration_date warns above 255 characters and
+	 * for a value that is not YYYY-MM-DD.
+	 */
+	public function test_outlet_and_expiration_date_rules(): void {
+		foreach ( [ 'Y', 'N', 'Yes', 'No' ] as $value ) {
+			$this->assertSame( [], $this->rules( $this->node( [ 'outlet' => $value ] ) ), $value );
+		}
+		$this->assertSame( [ 'outlet.yes_no' ], $this->rules( $this->node( [ 'outlet' => 'yes' ] ) ) );
+
+		$item = [
+			'variationid'  => '11',
+			'availability' => 'Άμεσα διαθέσιμο',
+			'size'         => 'M',
+			'quantity'     => '1',
+			'outlet'       => 'N',
+		];
+		$this->assertSame( [], $this->rules( $this->node( [ 'variations' => [ $item ] ] ) ) );
+		$item['outlet'] = 'maybe';
+		$this->assertSame( [ 'variation_outlet.yes_no' ], $this->rules( $this->node( [ 'variations' => [ $item ] ] ) ) );
+
+		$this->assertSame( [], $this->rules( $this->node( [ 'expiration_date' => '2027-05-30' ] ) ) );
+		$this->assertSame( [ 'expiration_date.date_format' ], $this->rules( $this->node( [ 'expiration_date' => 'next spring' ] ) ) );
+		$this->assertSame( [ 'expiration_date.date_format' ], $this->rules( $this->node( [ 'expiration_date' => '2027-02-31' ] ) ) );
+
+		$long = '2027-05-30' . str_repeat( 'x', 245 );
+		$this->assertSame( [ 'expiration_date.max_length', 'expiration_date.date_format' ], $this->rules( $this->node( [ 'expiration_date' => $long . 'x' ] ) ) );
+		$this->assertSame( [ 'expiration_date.date_format' ], $this->rules( $this->node( [ 'expiration_date' => $long ] ) ) );
 	}
 
 	/**

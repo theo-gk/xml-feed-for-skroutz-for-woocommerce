@@ -78,6 +78,32 @@ architect" lists what Theo left open.
     `variation > outlet`; colour groups: the entry's own node); the names of the new meta (prefix
     `dicha_skroutz_feed_`, kept at uninstall, AGENTS.md → Uninstall). Quick and bulk edit were not
     asked for.
+  - **Kickoff and answers (Theo, 2026-12-05; spec 014 → Open questions):**
+    - Browser QA yes, in Theo's own Chrome (Claude in Chrome); parallel specs not asked (one spec,
+      the order is sequential).
+    - Expiration Date comes only from the parent product (a simple product: itself), for both
+      sources: the custom field is never read on variations and variations get no date field.
+    - Checkbox fields store `yes` or nothing: an unticked outlet box deletes the meta, never `no`.
+      A variation stores `yes`, `no`, or nothing for "Same as the product" (the default), so its
+      `no` can override an outlet product.
+    - The settings class split (F-UP-013-05) is not done before 016: it stays a follow-up with no
+      place in the order, and 014 adds its sanitizers to the class as it is.
+    - Streaming the XML (F-UP-013-01) comes later, not before 015/016: the order stays 013 → 014 →
+      016 → 015. The memory cost of 014 at the XML stage is accepted.
+    - A write ability for assistants to mark products outlet and set Expiration Dates is part of
+      014 (not later).
+    - Standing instruction for this spec: a small problem found in review that is fixed in a few
+      lines, adds no complexity and needs no decision of Theo's is fixed in the PR, not written to
+      Follow-ups.
+  - **Done (2026-12-05, PR #17, a human merges it):**
+    - New pieces that 015 and 016 can reuse: `Value_Source::TAG` and `PLUGIN_FIELD`, `Field_Formats`
+      (`outlet()`, `date()`), `Entry_Fields` (entry-level nodes and the group rule), `Entry_Field_Inputs`
+      (fields on the product page), `Optional_Fields_Status`, and the write ability `update-product-fields`.
+    - Follow-up F-UP-014-02 waits for Theo.
+    - No record of product changes (Theo, 2026-12-05, after the review). The product field log and
+      `list-product-field-changes` are removed, together with F-UP-014-01. `update-product-fields` keeps nothing, as a
+      save on the product screen (spec 014, open question 11).
+    - Spec 016 starts in a new session, only after PR #17 is merged into `dev`.
 - **016, Specifications.**
   - Guidance: the user picks specific attributes in a setting, among all the attributes, Size and
     Color included. Nothing is loaded automatically: no attribute chosen, no `<specifications>`.
@@ -565,9 +591,9 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 | DCP-013 | not-applicable | 2026-11-30 | | Updates from wordpress.org, not from dicha.gr. |
 | DCP-014 | applied | 2026-11-30 | #1 | `Dicha_Skroutz_Feed::get_assets_version()` used by both enqueue methods; `defer` and selectWoo kept. |
 | DCP-015 | applied | 2026-11-30 | #1 | Commit 83164ef; no `@return void` added, as the pattern says. |
-| DCP-016 | applied | 2026-12-05 | #16 | Old version: menu, tab and settings inside the admin class, custom `admin_post_save_settings` handler (`includes/class-dc-skroutz-feed.php:123`), untranslated tab labels, no `settings_errors()`. Together with the admin class split (above). Applied in #4; spec 013 (#16) added the section "Optional product fields" (four array settings, their sanitizers in the settings class, as the template). |
+| DCP-016 | applied | 2026-12-05 | #17 | Old version: menu, tab and settings inside the admin class, custom `admin_post_save_settings` handler (`includes/class-dc-skroutz-feed.php:123`), untranslated tab labels, no `settings_errors()`. Together with the admin class split (above). Applied in #4; spec 013 (#16) added the section "Optional product fields" (four array settings, their sanitizers in the settings class, as the template); spec 014 (#17) added Outlet and Expiration Date to it (a tag select with WooCommerce's term search). |
 | DCP-017 | applied | 2026-11-30 | #1 | Greek link text now English; no `-el.po` in the repo (translations from wordpress.org), so the Greek is not moved; `.pot` updated by hand. |
 | DCP-018 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `CLAUDE.md` or `.junie/` in the repo before. |
-| DCP-019 | applied | 2026-12-05 | #16 | Change log option `dicha_skroutz_feed_change_log`, 20 watched options from the settings registry (spec 004). Applied in #5; spec 013 (#16) added its four settings to the registry, so the change log watches them with no other change. |
-| DCP-020 | applied | 2026-12-05 | #16 | Refreshed from 0.10.0 (spec 005) to 1.2.0 (spec 008); moved to includes/ai/ for 1.3.0 (spec 012): access class, abilities class (contract() reads includes/ai/), contract JSON byte for byte, includes/ai/index.php. Spec 010 (#12) added the custom ability get-generation-stats after "Rules for every ability". Spec 011 (#13) added list-setting-values; list_settings() stays as the template. Intended differences from the pattern: the five own *-abilities.php classes are in includes/ai/ too, their helpers in includes/ (Theo, 2026-12-04, "Spec 012"). Intended differences from the template: Agent_Status ($agent_status and its resets), no failed_jobs(), no license check. The 1.3.1 update of the pattern (custom abilities classes in includes/ai/ too) is in since #14: repo-update 1.3.1 found every class of abilities there and none outside it (2026-12-04). Spec 013 (#16) added the four object settings to the registry and list-setting-values, and the get-status check optional_fields. |
+| DCP-019 | applied | 2026-12-05 | #17 | Change log option `dicha_skroutz_feed_change_log`, 20 watched options from the settings registry (spec 004). Applied in #5; spec 013 (#16) added its four settings to the registry, so the change log watches them with no other change; spec 014 (#17) added two more the same way. Product meta written by `update-product-fields` is not recorded (Theo, 2026-12-05). |
+| DCP-020 | applied | 2026-12-05 | #17 | Refreshed from 0.10.0 (spec 005) to 1.2.0 (spec 008); moved to includes/ai/ for 1.3.0 (spec 012): access class, abilities class (contract() reads includes/ai/), contract JSON byte for byte, includes/ai/index.php. Spec 010 (#12) added the custom ability get-generation-stats after "Rules for every ability". Spec 011 (#13) added list-setting-values; list_settings() stays as the template. Intended differences from the pattern: the five own *-abilities.php classes are in includes/ai/ too, their helpers in includes/ (Theo, 2026-12-04, "Spec 012"). Intended differences from the template: Agent_Status ($agent_status and its resets), no failed_jobs(), no license check. The 1.3.1 update of the pattern (custom abilities classes in includes/ai/ too) is in since #14: repo-update 1.3.1 found every class of abilities there and none outside it (2026-12-04). Spec 013 (#16) added the four object settings to the registry and list-setting-values, and the get-status check optional_fields. Spec 014 (#17) added the custom write ability update-product-fields (level read_changes, preview and token as the template) in includes/ai/class-dc-skroutz-feed-product-field-abilities.php; only custom_definitions() changed. Intended difference (Theo, 2026-12-05): its writes are not recorded, against the rule "every write is kept with the agent's reason"; the template's apply message still says "kept in the change log". |
 | DCP-023 | applied | 2026-12-03 | chore/dc-repo-update-1.2.0 | `dev` created from `main` and made the default branch by Theo before this run (no open PRs to move). AGENTS.md has the Work/Release branch lines; the release-branch job is added to the repo's own `.github/workflows/release.yml` (DCP-006 stays skipped). |

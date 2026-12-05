@@ -5,17 +5,6 @@
 
 use Brain\Monkey\Functions;
 
-if ( ! class_exists( 'WP_Error' ) ) {
-	class WP_Error {
-
-		public $code;
-
-		public function __construct( $code = '' ) {
-			$this->code = $code;
-		}
-	}
-}
-
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings-registry.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-setting-values.php';
@@ -329,6 +318,42 @@ class SettingValuesTest extends Dicha_Skroutz_Feed_Test_Case {
 		$author                                     = $this->reader()->report( 'author', '', [], 0, 10 );
 		$this->assertSame( [], $author['stored'] );
 		$this->assertSame( 0, $author['stored_count'] );
+	}
+
+	/**
+	 * logic: outlet stores one product tag id in its tag key, listed as stored with its name; empty gives none.
+	 */
+	public function test_outlet_stores_its_product_tag_id(): void {
+		$this->terms                              = [ 80 => [ 'product_tag', 'myapodixi', 0 ] ];
+		$this->options['dicha_skroutz_feed_outlet'] = [
+			'source'    => 'tag',
+			'attribute' => '',
+			'meta_key'  => '',
+			'text'      => '',
+			'tag'       => '80',
+		];
+
+		$outlet = $this->reader()->report( 'outlet', '', [], 0, 10 );
+
+		$this->assertSame( 'term_id', $outlet['value_kind'] );
+		$this->assertSame( 'product_tag', $outlet['taxonomy'] );
+		$this->assertSame( 1, $outlet['stored_count'] );
+		$this->assertSame(
+			[
+				[
+					'value'  => '80',
+					'name'   => 'myapodixi',
+					'path'   => null,
+					'exists' => true,
+				],
+			],
+			$outlet['stored']
+		);
+
+		$this->options['dicha_skroutz_feed_outlet'] = [ 'source' => 'tag' ];
+		$empty                                      = $this->reader()->report( 'outlet', '', [], 0, 10 );
+		$this->assertSame( [], $empty['stored'] );
+		$this->assertSame( 0, $empty['stored_count'] );
 	}
 
 	/**
