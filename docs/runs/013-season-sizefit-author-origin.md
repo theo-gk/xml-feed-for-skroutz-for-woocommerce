@@ -19,15 +19,16 @@ Kickoff: parallel specs = not asked (specs 013 to 016 depend on each other), bro
 Usage-limit messages: 0. Estimated at API list prices. Supervisor minutes are session length (including the plan of specs 013 to 016, the wait for the spec approval and a context compaction), not working time.
 
 ## Flow
-- Tasks in the spec: 4 · implementer runs: 4 (fixes among them: 0) · test-engineer runs: 1
+- Tasks in the spec: 4 · implementer runs: 5 (fixes among them: 1, the inputs Theo asked for after his own test) · test-engineer runs: 1
 - Questions from the test-engineer: 0 · acceptance tests the implementer changed: 1 (OptionalFieldsTest built its expected configs with `+`, so the key order differed from requirement 1; only the helper changed to `array_replace()`, every assertion kept)
 - Returns from the quality gate: 0
 - Spec review: performance BLOCK in round 1 (1 blocker, 2 major), PASS in round 2 after one architect revision
 - Review round 1: code PASS, security PASS, performance PASS
-- Round 2: not needed · Blockers: 0 · Follow-ups: 5 (F-UP-013-02 to 06; F-UP-013-01 came from the spec review)
+- Round 2: not needed · Blockers: 0 · Follow-ups: 6 (F-UP-013-02 to 07; F-UP-013-01 came from the spec review)
+- Fix after the PR was ready: delta code PASS (1 minor, F-UP-013-07), delta security PASS, browser QA re-check PASS
 - Browser QA: PASS, steps 5/5, fix needed: no (first run NEEDS HUMAN: the built-in browser was not logged in; re-run in Claude in Chrome)
 - Docs writer: ran, spec/code differences found: 0
-- Human interventions beyond the spec approval: 1 (Theo asked to run the browser QA in his own Chrome, already logged in)
+- Human interventions beyond the spec approval: 2 (Theo asked to run the browser QA in his own Chrome, already logged in; Theo's own test found the meta key input misaligned, labelled "Name" and autofilled by Chrome)
 - Usage-limit messages: 0
 
 ## What slowed us down
@@ -40,4 +41,4 @@ Usage-limit messages: 0. Estimated at API list prices. Supervisor minutes are se
 - On this Windows checkout `git status` kept three committed files as modified with no content difference (`git diff HEAD` empty, `update-index --really-refresh` did not clear it); every reviewer and browser-qa reported them as uncommitted changes. A gate or agent note that checks `git diff HEAD --quiet` before calling the tree dirty would avoid the noise.
 
 ## What the human found in their own testing (filled in later)
-- 
+- 2026-12-05, settings page: the meta key input sat inline after a "Name of the custom field:" label, taller than and misaligned with the select, and Chrome offered saved names and addresses on focus. Fixed in 44db63e (input below the select like dc-feed-google-meta, placeholder, autocomplete off). Neither the reviews nor browser-qa had flagged the look or the autofill.

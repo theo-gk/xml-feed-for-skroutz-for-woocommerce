@@ -43,3 +43,7 @@ console errors, site restored). Marked "NEEDS HUMAN": not run by any agent. WP-C
 19. WP-CLI feed generation runs: `wp dicha-skroutz-xml generate --type=skroutz` (or the server cron entry point) finishes without errors;
     the feed file is written to `uploads/dc-export-feeds/`.
 20. Translations: `languages/xml-feed-for-skroutz-for-woocommerce.pot` is current; the Greek comes from translate.wordpress.org.
+21. Inputs of the optional fields (fix 44db63e, Theo's request): in your own Chrome, choose Custom field on Season and
+    Fixed text on Country, click into each input and type a letter: no autofill dropdown of saved names, addresses or
+    emails. browser-qa saw none, but its screenshots may not capture Chrome's native popup (NEEDS HUMAN). The inputs sit
+    below the select, as wide as it, placeholders `Enter meta key…` and `Fixed text, e.g. Greece` (browser-qa PASS).
