@@ -319,7 +319,7 @@ class Dicha_Skroutz_Feed_Settings {
 			self::SECTIONS_PAGE
 		);
 
-		$optional_form = new Dicha_Skroutz_Feed_Optional_Fields_Form();
+		$optional_form = new Dicha_Skroutz_Feed_Optional_Fields_Form( $data_fields );
 
 		add_settings_section(
 			'dicha_skroutz_feed_optional_fields_section',
@@ -424,6 +424,8 @@ class Dicha_Skroutz_Feed_Settings {
 			'sanitize_size_fit'      => [ 'array', [ 'dicha_skroutz_feed_size_fit' ] ],
 			'sanitize_author'        => [ 'array', [ 'dicha_skroutz_feed_author' ] ],
 			'sanitize_country_of_origin' => [ 'array', [ 'dicha_skroutz_feed_country_of_origin' ] ],
+			'sanitize_outlet'        => [ 'array', [ 'dicha_skroutz_feed_outlet' ] ],
+			'sanitize_expiration_date' => [ 'array', [ 'dicha_skroutz_feed_expiration_date' ] ],
 		];
 
 		foreach ( $sanitizers as $sanitizer => $registration ) {
@@ -761,12 +763,36 @@ class Dicha_Skroutz_Feed_Settings {
 
 
 	/**
+	 * Sanitizes the Outlet setting: the form's shape (with `tag`) or the stored object (see sanitize_optional_field()).
+	 *
+	 * @param mixed $input The posted value.
+	 *
+	 * @return array{source: string, attribute: string, meta_key: string, text: string, tag?: string}
+	 */
+	public function sanitize_outlet( $input ): array {
+		return $this->sanitize_optional_field( $input, 'outlet' );
+	}
+
+
+	/**
+	 * Sanitizes the Expiration Date setting: the form's shape or the stored object (see sanitize_optional_field()).
+	 *
+	 * @param mixed $input The posted value.
+	 *
+	 * @return array{source: string, attribute: string, meta_key: string, text: string}
+	 */
+	public function sanitize_expiration_date( $input ): array {
+		return $this->sanitize_optional_field( $input, 'expiration_date' );
+	}
+
+
+	/**
 	 * Sanitizes one optional field; on a truncated save the stored value, sanitized.
 	 *
 	 * @param mixed  $input The posted value.
 	 * @param string $field The field (a key of Dicha_Skroutz_Feed_Optional_Fields::FIELDS).
 	 *
-	 * @return array{source: string, attribute: string, meta_key: string, text: string}
+	 * @return array{source: string, attribute: string, meta_key: string, text: string, tag?: string}
 	 */
 	private function sanitize_optional_field( $input, string $field ): array {
 

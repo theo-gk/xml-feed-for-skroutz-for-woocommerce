@@ -6,6 +6,7 @@
 use Brain\Monkey\Functions;
 
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-entry-field-inputs.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-product-fields.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-product-list.php';
 

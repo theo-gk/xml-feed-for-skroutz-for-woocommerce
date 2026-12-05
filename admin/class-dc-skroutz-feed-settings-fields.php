@@ -29,6 +29,13 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 	private array $fetched_terms_count = [];
 
 	/**
+	 * The tree of each taxonomy, built once per request (the tags filter and the Outlet tag select share it).
+	 *
+	 * @var array<string, array<int, string>> $taxonomy_trees
+	 */
+	private array $taxonomy_trees = [];
+
+	/**
 	 * Maximum terms per taxonomy in the filter lists.
 	 */
 	private const TERMS_CAP = 20000;
@@ -466,6 +473,8 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 	 */
 	public function get_taxonomy_list_tree( string $taxonomy ): array {
 
+		if ( isset( $this->taxonomy_trees[ $taxonomy ] ) ) return $this->taxonomy_trees[ $taxonomy ];
+
 		$terms = get_terms( [
 			'taxonomy'               => $taxonomy,
 			'hide_empty'             => false,
@@ -485,6 +494,8 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 
 		$tree = [];
 		$this->add_terms_to_list( $tree, $children, 0, 0 );
+
+		$this->taxonomy_trees[ $taxonomy ] = $tree;
 
 		return $tree;
 	}
