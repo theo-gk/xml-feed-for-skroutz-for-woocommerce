@@ -5,41 +5,64 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The four optional Skroutz fields (season, size_fit, author, country_of_origin): their settings and the values
- * written to a product's node.
+ * The optional Skroutz fields (season, size_fit, author, country_of_origin, outlet, expiration_date): their settings,
+ * and the values written to a product's node for the four of `entry` false (the others: Dicha_Skroutz_Feed_Entry_Fields).
  */
 class Dicha_Skroutz_Feed_Optional_Fields {
 
 	/**
-	 * Field (= node name), in node order: its option, the Skroutz limit in characters and the sources it allows.
+	 * Field (= node name), in node order: its option, the Skroutz limit in characters, the sources it allows, whether
+	 * it is an entry field (read from variations too) and the meta key of its field on the product page.
 	 */
 	const FIELDS = [
 		'season'            => [
-			'option'  => 'dicha_skroutz_feed_season',
-			'max'     => 100,
-			'sources' => [ '', 'attribute', 'meta' ],
+			'option'      => 'dicha_skroutz_feed_season',
+			'max'         => 100,
+			'sources'     => [ '', 'attribute', 'meta' ],
+			'entry'       => false,
+			'plugin_meta' => '',
 		],
 		'size_fit'          => [
-			'option'  => 'dicha_skroutz_feed_size_fit',
-			'max'     => 100,
-			'sources' => [ '', 'attribute', 'meta' ],
+			'option'      => 'dicha_skroutz_feed_size_fit',
+			'max'         => 100,
+			'sources'     => [ '', 'attribute', 'meta' ],
+			'entry'       => false,
+			'plugin_meta' => '',
 		],
 		'author'            => [
-			'option'  => 'dicha_skroutz_feed_author',
-			'max'     => 255,
-			'sources' => [ '', 'attribute', 'meta' ],
+			'option'      => 'dicha_skroutz_feed_author',
+			'max'         => 255,
+			'sources'     => [ '', 'attribute', 'meta' ],
+			'entry'       => false,
+			'plugin_meta' => '',
 		],
 		'country_of_origin' => [
-			'option'  => 'dicha_skroutz_feed_country_of_origin',
-			'max'     => 255,
-			'sources' => [ '', 'attribute', 'meta', 'text' ],
+			'option'      => 'dicha_skroutz_feed_country_of_origin',
+			'max'         => 255,
+			'sources'     => [ '', 'attribute', 'meta', 'text' ],
+			'entry'       => false,
+			'plugin_meta' => '',
+		],
+		'outlet'            => [
+			'option'      => 'dicha_skroutz_feed_outlet',
+			'max'         => 1,
+			'sources'     => [ '', 'tag', 'meta', 'plugin_field' ],
+			'entry'       => true,
+			'plugin_meta' => 'dicha_skroutz_feed_is_outlet',
+		],
+		'expiration_date'   => [
+			'option'      => 'dicha_skroutz_feed_expiration_date',
+			'max'         => 255,
+			'sources'     => [ '', 'meta', 'plugin_field' ],
+			'entry'       => true,
+			'plugin_meta' => 'dicha_skroutz_feed_expiry_date',
 		],
 	];
 
 	/**
 	 * The sanitized config of each field.
 	 *
-	 * @var array<string, array{source: string, attribute: string, meta_key: string, text: string}>
+	 * @var array<string, array{source: string, attribute: string, meta_key: string, text: string, tag?: string}>
 	 */
 	private $configs = [];
 
@@ -56,7 +79,7 @@ class Dicha_Skroutz_Feed_Optional_Fields {
 	 * @param string $field The field.
 	 * @param mixed  $input The input.
 	 *
-	 * @return array{source: string, attribute: string, meta_key: string, text: string}
+	 * @return array{source: string, attribute: string, meta_key: string, text: string, tag?: string}
 	 */
 	public static function sanitize( string $field, $input ): array {
 		if ( ! isset( self::FIELDS[ $field ] ) ) {
@@ -67,9 +90,9 @@ class Dicha_Skroutz_Feed_Optional_Fields {
 	}
 
 	/**
-	 * The stored configs of the four fields, sanitized.
+	 * The stored configs of the six fields, sanitized.
 	 *
-	 * @return array<string, array{source: string, attribute: string, meta_key: string, text: string}>
+	 * @return array<string, array{source: string, attribute: string, meta_key: string, text: string, tag?: string}>
 	 */
 	public static function stored_configs(): array {
 		$configs = [];
@@ -95,6 +118,10 @@ class Dicha_Skroutz_Feed_Optional_Fields {
 				return __( 'Author', 'xml-feed-for-skroutz-for-woocommerce' );
 			case 'country_of_origin':
 				return __( 'Country of Origin', 'xml-feed-for-skroutz-for-woocommerce' );
+			case 'outlet':
+				return __( 'Outlet', 'xml-feed-for-skroutz-for-woocommerce' );
+			case 'expiration_date':
+				return __( 'Expiration Date', 'xml-feed-for-skroutz-for-woocommerce' );
 		}
 
 		return '';
@@ -107,7 +134,7 @@ class Dicha_Skroutz_Feed_Optional_Fields {
 		foreach ( self::FIELDS as $field => $definition ) {
 			$this->configs[ $field ] = self::sanitize( $field, $configs[ $field ] ?? [] );
 
-			if ( Dicha_Skroutz_Feed_Value_Source::NONE !== $this->configs[ $field ]['source'] ) {
+			if ( ! $definition['entry'] && Dicha_Skroutz_Feed_Value_Source::NONE !== $this->configs[ $field ]['source'] ) {
 				$this->sources[ $field ] = new Dicha_Skroutz_Feed_Value_Source( $this->configs[ $field ] );
 			}
 		}
@@ -116,14 +143,14 @@ class Dicha_Skroutz_Feed_Optional_Fields {
 	/**
 	 * The sanitized config of each field.
 	 *
-	 * @return array<string, array{source: string, attribute: string, meta_key: string, text: string}>
+	 * @return array<string, array{source: string, attribute: string, meta_key: string, text: string, tag?: string}>
 	 */
 	public function configs(): array {
 		return $this->configs;
 	}
 
 	/**
-	 * The values to write to a product's node, only the fields that have one, keyed by node name.
+	 * The values to write to a product's node, only the fields that have one, keyed by node name (the four of 013).
 	 *
 	 * @param WC_Product $product A simple product, or a variable product's parent.
 	 *
