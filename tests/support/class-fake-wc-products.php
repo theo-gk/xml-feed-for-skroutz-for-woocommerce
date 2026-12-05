@@ -7,7 +7,7 @@
  *
  *   id, name, parent_id, permalink, image_id, gallery (int[]), short_description, description,
  *   meta (array), sku, weight, price, backorder (bool), managing_stock (bool), stock_quantity,
- *   in_stock (bool), stock_status, attributes (array), taxable (bool), tax_class, category_ids (int[]),
+ *   in_stock (bool), stock_status, attributes (array), taxable (bool), tax_class, category_ids (int[]), tag_ids (int[]),
  *   global_unique_id, date_modified (UTC timestamp or null), children (int[]),
  *   variations (WC_Product_Variation[]), variation_attributes (array)
  */
@@ -179,6 +179,10 @@ if ( ! class_exists( 'WC_Product', false ) ) {
 
 		public function get_category_ids() {
 			return $this->props['category_ids'];
+		}
+
+		public function get_tag_ids( $context = 'view' ) {
+			return $this->props['tag_ids'];
 		}
 
 		public function get_global_unique_id() {

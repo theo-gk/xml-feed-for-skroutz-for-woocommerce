@@ -122,6 +122,10 @@ trait Dicha_Skroutz_Feed_Field_Stubs {
 	}
 
 	protected function make_product( string $type, array $props ): WC_Product {
+		if ( 'variation' === $type ) {
+			return new WC_Product_Variation( $props );
+		}
+
 		return 'variable' === $type ? new WC_Product_Variable( $props ) : new WC_Product_Simple( $props );
 	}
 
