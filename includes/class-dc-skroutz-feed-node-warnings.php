@@ -72,6 +72,10 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 			'color'               => [ 'color', 100, [] ],
 			'description'         => [ 'description', 10000, [ 'required' ] ],
 			'quantity'            => [ 'quantity', 0, [ 'required', 'range' ] ],
+			'season'              => [ 'season', 100, [] ],
+			'size_fit'            => [ 'size_fit', 100, [] ],
+			'author'              => [ 'author', 255, [] ],
+			'country_of_origin'   => [ 'country_of_origin', 255, [] ],
 		];
 	}
 

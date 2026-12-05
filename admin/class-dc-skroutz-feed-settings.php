@@ -319,6 +319,15 @@ class Dicha_Skroutz_Feed_Settings {
 			self::SECTIONS_PAGE
 		);
 
+		$optional_form = new Dicha_Skroutz_Feed_Optional_Fields_Form();
+
+		add_settings_section(
+			'dicha_skroutz_feed_optional_fields_section',
+			__( 'Optional product fields', 'xml-feed-for-skroutz-for-woocommerce' ),
+			[ $optional_form, 'print_section_info' ],
+			self::SECTIONS_PAGE
+		);
+
 		add_settings_section(
 			'dicha_skroutz_feed_logs_section',
 			__( 'Log settings', 'xml-feed-for-skroutz-for-woocommerce' ),
@@ -382,6 +391,21 @@ class Dicha_Skroutz_Feed_Settings {
 			}
 		}
 
+		foreach ( Dicha_Skroutz_Feed_Optional_Fields::FIELDS as $field => $definition ) {
+			add_settings_field(
+				$definition['option'],
+				Dicha_Skroutz_Feed_Optional_Fields::label( $field ),
+				[ $optional_form, 'render_field' ],
+				self::SECTIONS_PAGE,
+				'dicha_skroutz_feed_optional_fields_section',
+				[
+					'class'     => $definition['option'],
+					'label_for' => $definition['option'],
+					'field'     => $field,
+				]
+			);
+		}
+
 		// Register the settings so options.php saves them, each with its sanitizer. No `default`: it would change what get_option() returns.
 		$sanitizers = [
 			'sanitize_attribute_list' => [ 'array', [ 'dicha_skroutz_feed_manufacturer', 'dicha_skroutz_feed_color', 'dicha_skroutz_feed_size', 'dicha_skroutz_feed_title_attributes', 'dicha_skroutz_feed_filter_categories', 'dicha_skroutz_feed_filter_tags' ] ],
@@ -396,6 +420,10 @@ class Dicha_Skroutz_Feed_Settings {
 			'sanitize_free_shipping'  => [ 'string', [ 'dicha_skroutz_feed_free_shipping' ] ],
 			'sanitize_monitor_email'  => [ 'string', [ 'dicha_skroutz_feed_monitor_email' ] ],
 			'sanitize_cron'           => [ 'array', [ 'dicha_skroutz_feed_cron' ] ],
+			'sanitize_season'        => [ 'array', [ 'dicha_skroutz_feed_season' ] ],
+			'sanitize_size_fit'      => [ 'array', [ 'dicha_skroutz_feed_size_fit' ] ],
+			'sanitize_author'        => [ 'array', [ 'dicha_skroutz_feed_author' ] ],
+			'sanitize_country_of_origin' => [ 'array', [ 'dicha_skroutz_feed_country_of_origin' ] ],
 		];
 
 		foreach ( $sanitizers as $sanitizer => $registration ) {
@@ -681,6 +709,74 @@ class Dicha_Skroutz_Feed_Settings {
 			'h' => is_numeric( $hour ) && $hour > 0 && $hour <= 24 ? (int) $hour : '',
 			'm' => is_numeric( $minute ) && $minute >= 0 && $minute < 60 ? (int) $minute : 0,
 		];
+	}
+
+
+	/**
+	 * Sanitizes the Season setting: the form's shape or the stored object (see sanitize_optional_field()).
+	 *
+	 * @param mixed $input The posted value.
+	 *
+	 * @return array{source: string, attribute: string, meta_key: string, text: string}
+	 */
+	public function sanitize_season( $input ): array {
+		return $this->sanitize_optional_field( $input, 'season' );
+	}
+
+
+	/**
+	 * Sanitizes the Size Fit setting: the form's shape or the stored object (see sanitize_optional_field()).
+	 *
+	 * @param mixed $input The posted value.
+	 *
+	 * @return array{source: string, attribute: string, meta_key: string, text: string}
+	 */
+	public function sanitize_size_fit( $input ): array {
+		return $this->sanitize_optional_field( $input, 'size_fit' );
+	}
+
+
+	/**
+	 * Sanitizes the Author setting: the form's shape or the stored object (see sanitize_optional_field()).
+	 *
+	 * @param mixed $input The posted value.
+	 *
+	 * @return array{source: string, attribute: string, meta_key: string, text: string}
+	 */
+	public function sanitize_author( $input ): array {
+		return $this->sanitize_optional_field( $input, 'author' );
+	}
+
+
+	/**
+	 * Sanitizes the Country of Origin setting: the form's shape or the stored object (see sanitize_optional_field()).
+	 *
+	 * @param mixed $input The posted value.
+	 *
+	 * @return array{source: string, attribute: string, meta_key: string, text: string}
+	 */
+	public function sanitize_country_of_origin( $input ): array {
+		return $this->sanitize_optional_field( $input, 'country_of_origin' );
+	}
+
+
+	/**
+	 * Sanitizes one optional field; on a truncated save the stored value, sanitized.
+	 *
+	 * @param mixed  $input The posted value.
+	 * @param string $field The field (a key of Dicha_Skroutz_Feed_Optional_Fields::FIELDS).
+	 *
+	 * @return array{source: string, attribute: string, meta_key: string, text: string}
+	 */
+	private function sanitize_optional_field( $input, string $field ): array {
+
+		if ( $this->refuse_truncated_save() ) {
+			$option = Dicha_Skroutz_Feed_Optional_Fields::FIELDS[ $field ]['option'] ?? '';
+
+			return Dicha_Skroutz_Feed_Optional_Fields::sanitize( $field, $this->stored_value( [], $option ) );
+		}
+
+		return Dicha_Skroutz_Feed_Optional_Fields::sanitize( $field, $input );
 	}
 
 

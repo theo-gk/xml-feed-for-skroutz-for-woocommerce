@@ -50,6 +50,7 @@ class Dicha_Skroutz_Feed_Agent_Status {
 			$this->check_generation_running(),
 			$this->check_monitor(),
 			$this->check_log_level(),
+			$this->check_optional_fields(),
 		];
 	}
 
@@ -396,6 +397,56 @@ class Dicha_Skroutz_Feed_Agent_Status {
 		}
 
 		return $this->check( 'log_level', 'Log level', 'ok', 'Problems are logged to WooCommerce → Status → Logs.' );
+	}
+
+
+	/**
+	 * Check optional_fields.
+	 *
+	 * @return array<string, string>
+	 */
+	private function check_optional_fields(): array {
+		$label   = 'Optional Skroutz fields';
+		$used    = [];
+		$problem = [];
+
+		foreach ( Dicha_Skroutz_Feed_Optional_Fields::stored_configs() as $field => $config ) {
+			$name = Dicha_Skroutz_Feed_Optional_Fields::label( $field );
+			if ( '' === $config['source'] ) {
+				continue;
+			}
+
+			if ( 'attribute' === $config['source'] ) {
+				$detail = 'the attribute ' . $config['attribute'];
+				$wrong  = '' === $config['attribute'] || ! taxonomy_exists( 'pa_' . $config['attribute'] );
+				$issue  = 'the attribute ' . $config['attribute'] . ' does not exist.';
+				if ( '' === $config['attribute'] ) {
+					$issue = 'no attribute is chosen.';
+				}
+			} elseif ( 'meta' === $config['source'] ) {
+				$detail = 'the custom field ' . $config['meta_key'];
+				$wrong  = '' === $config['meta_key'];
+				$issue  = 'no custom field is named.';
+			} else {
+				$detail = 'a fixed text';
+				$wrong  = '' === $config['text'];
+				$issue  = 'the fixed text is empty.';
+			}
+
+			$used[] = $name . ' (' . $detail . ')';
+			if ( $wrong ) {
+				$problem[] = $name . ': ' . $issue;
+			}
+		}
+
+		if ( [] === $used ) {
+			return $this->check( 'optional_fields', $label, 'off', 'No optional field is used.' );
+		}
+		if ( [] !== $problem ) {
+			return $this->check( 'optional_fields', $label, 'attention', implode( ' ', $problem ) );
+		}
+
+		return $this->check( 'optional_fields', $label, 'ok', 'In use: ' . implode( ', ', $used ) . '.' );
 	}
 
 

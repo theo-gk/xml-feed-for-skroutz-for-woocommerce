@@ -6,10 +6,15 @@
 use Brain\Monkey\Functions;
 
 require_once dirname( __DIR__ ) . '/support/class-fake-wc-products.php';
+require_once dirname( __DIR__ ) . '/support/trait-field-stubs.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-value-source.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-optional-fields.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-creator.php';
 
 class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
+
+	use Dicha_Skroutz_Feed_Field_Stubs;
 
 	private const QUERY_TAG = 'dicha_skroutz_feed_product_query_args';
 	private const RP_TAG    = 'rp_wcdpd_request_is_product_feed';
@@ -56,6 +61,7 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 
 	protected function set_up(): void {
 		parent::set_up();
+		$this->stub_field_functions();
 
 		$this->filters      = [];
 		$this->ever_added   = [];
@@ -87,7 +93,7 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 		);
 		Functions\when( 'get_option' )->alias(
 			function ( $name, $default_value = false ) {
-				return [ 'dicha_skroutz_feed_availability' => '1' ][ $name ] ?? $default_value;
+				return ( $this->options + [ 'dicha_skroutz_feed_availability' => '1' ] )[ $name ] ?? $default_value;
 			}
 		);
 		Functions\when( 'sanitize_title' )->returnArg();
@@ -327,6 +333,86 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertSame( 7, $result['nodes'][7]['id'] );
 		$this->assertSame( '10.00', $result['nodes'][7]['price_with_vat'] );
 		$this->assertSame( [ 'https://example.test/image-12.jpg' ], $result['nodes'][7]['additional_imageurl'] );
+	}
+
+	/**
+	 * Kind: logic. With Season set, its value is the last key of a simple node, after the merge; the others stay absent.
+	 */
+	public function test_simple_node_ends_with_the_optional_field_value(): void {
+
+		$this->stub_cache( false, true );
+		$this->taxonomies                                = [ 'pa_yliko' ];
+		$this->options['dicha_skroutz_feed_season']      = [ 'source' => 'attribute', 'attribute' => 'yliko' ];
+		$this->terms[7]['pa_yliko']                      = [ 'Wood', 'Metal' ];
+		$product                                         = $this->simple_product(
+			7,
+			[ 'attributes' => [ 'pa_yliko' => new WC_Product_Attribute( [ 'name' => 'pa_yliko' ] ) ] ]
+		);
+
+		$node = $this->creator()->preview_product( 7 )['nodes'][7];
+
+		$this->assertSame( 'season', array_key_last( $node ) );
+		$this->assertSame( 'Wood, Metal', $node['season'] );
+		$this->assertArrayNotHasKey( 'author', $node );
+		$this->assertSame( 'quantity', array_keys( $node )[ count( $node ) - 2 ] );
+	}
+
+	/**
+	 * Kind: logic. Every group node of a variable product ends with the optional value of the parent.
+	 */
+	public function test_variable_group_nodes_end_with_the_parent_value(): void {
+
+		$this->stub_cache( false, true );
+		$this->options['dicha_skroutz_feed_author'] = [ 'source' => 'meta', 'meta_key' => 'dc_author' ];
+		$this->post_meta[7]['dc_author']            = 'Parent author';
+		$this->post_meta[8]['dc_author']            = 'Variation author';
+		Functions\when( 'taxonomy_exists' )->justReturn( false );
+		Functions\when( 'get_term_by' )->justReturn( false );
+		$variations = [];
+		foreach ( [ 8 => 'red', 9 => 'blue' ] as $id => $color ) {
+			$variations[] = new class( [ 'id' => $id, 'parent_id' => 7, 'price' => '10', 'image_id' => 11, 'variation_attributes' => [ 'color' => $color ] ] ) extends WC_Product_Variation {
+				public function get_manage_stock( $context = 'view' ) {
+					return 'parent';
+				}
+			};
+		}
+		$this->products[7] = new WC_Product_Variable(
+			[
+				'id'                   => 7,
+				'name'                 => 'Shirt',
+				'permalink'            => 'https://example.test/?p=7',
+				'image_id'             => 11,
+				'children'             => [ 8, 9 ],
+				'variations'           => $variations,
+				'variation_attributes' => [ 'color' => [ 'red', 'blue' ] ],
+			]
+		);
+
+		$result = $this->creator()->preview_product( 7 );
+
+		$this->assertCount( 2, $result['nodes'] );
+		foreach ( $result['nodes'] as $node ) {
+			$this->assertSame( 'author', array_key_last( $node ) );
+			$this->assertSame( 'Parent author', $node['author'] );
+		}
+	}
+
+	/**
+	 * Kind: logic. The default CDATA list holds the four optional nodes, after the ones of today.
+	 */
+	public function test_cdata_list_holds_the_four_optional_nodes(): void {
+
+		$creator = $this->creator();
+		$method  = new ReflectionMethod( $creator, 'decide_nodes_for_cdata' );
+		$method->setAccessible( true );
+		$method->invoke( $creator );
+		$property = new ReflectionProperty( $creator, 'fields_in_cdata' );
+		$property->setAccessible( true );
+
+		$this->assertSame(
+			[ 'additional_imageurl', 'season', 'size_fit', 'author', 'country_of_origin' ],
+			array_slice( $property->getValue( $creator ), -5 )
+		);
 	}
 
 	/**

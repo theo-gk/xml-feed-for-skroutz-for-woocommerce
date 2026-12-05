@@ -293,6 +293,45 @@ class SettingValuesTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * logic: an optional field stores one attribute slug in the attribute key of its object, listed as stored; empty gives none.
+	 */
+	public function test_optional_field_stores_its_attribute_slug(): void {
+		$this->options['dicha_skroutz_feed_season'] = [
+			'source'    => 'attribute',
+			'attribute' => 'color',
+			'meta_key'  => '',
+			'text'      => '',
+		];
+
+		$season = $this->reader()->report( 'season', '', [], 0, 10 );
+
+		$this->assertSame( 'attribute_slug', $season['value_kind'] );
+		$this->assertNull( $season['taxonomy'] );
+		$this->assertSame( 1, $season['stored_count'] );
+		$this->assertSame(
+			[
+				[
+					'value'  => 'color',
+					'name'   => 'Χρώμα',
+					'path'   => null,
+					'exists' => true,
+				],
+			],
+			$season['stored']
+		);
+
+		$this->options['dicha_skroutz_feed_author'] = [
+			'source'    => 'meta',
+			'attribute' => '',
+			'meta_key'  => 'x',
+			'text'      => '',
+		];
+		$author                                     = $this->reader()->report( 'author', '', [], 0, 10 );
+		$this->assertSame( [], $author['stored'] );
+		$this->assertSame( 0, $author['stored_count'] );
+	}
+
+	/**
 	 * logic: an unknown setting is an error.
 	 */
 	public function test_unknown_setting_is_an_error(): void {

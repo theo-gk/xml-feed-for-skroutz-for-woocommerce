@@ -179,6 +179,19 @@ class NodeWarningsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * Kind: logic. season and size_fit warn above 100 characters, author and country_of_origin above 255, and
+	 * HTML in author is reported.
+	 */
+	public function test_optional_field_limits_in_characters_and_html(): void {
+		foreach ( [ 'season' => 100, 'size_fit' => 100, 'author' => 255, 'country_of_origin' => 255 ] as $node => $max ) {
+			$this->assertSame( [], $this->rules( $this->node( [ $node => str_repeat( 'α', $max ) ] ) ), $node );
+			$this->assertSame( [ $node . '.max_length' ], $this->rules( $this->node( [ $node => str_repeat( 'α', $max + 1 ) ] ) ), $node );
+		}
+
+		$this->assertSame( [ 'general.html' ], $this->rules( $this->node( [ 'author' => 'a <b>b</b>' ] ) ) );
+	}
+
+	/**
 	 * Kind: logic. a missing field is required, and an item skipped by variation id.
 	 */
 	public function test_required_and_only_variation(): void {
