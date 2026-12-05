@@ -27,7 +27,7 @@ Marked "NEEDS HUMAN": not run by any agent. WP-CLI on the local site is
 
 ## AI abilities (NEEDS HUMAN where the access level matters)
 10. [browser-qa PASS] `update-setting` outlet, `list-setting-values`, `get-status` (optional_fields), `get-skroutz-feed-rules` (outlet section).
-11. `update-product-fields` preview, apply with the token, `list-product-field-changes` (checked live by the implementer).
+11. `update-product-fields` preview, apply with the token (checked live by the implementer).
 12. NEEDS HUMAN: at access "Read only" `update-product-fields` is not listed (covered by a unit test only).
 
 ## DC regression basics

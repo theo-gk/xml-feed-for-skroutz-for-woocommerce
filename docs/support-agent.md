@@ -276,7 +276,7 @@ Autoload: το φίλτρο `wp_default_autoload_value` (WordPress 6.6+) δίν�
 | AI assistant access (σελίδα Digital Challenge → AI assistant) | `dicha_skroutz_feed_agent_access` | `off`, `read`, `read_changes` | `off` | Επίπεδο πρόσβασης βοηθού AI. Δεν αλλάζει από ability. Δεν είναι στη σελίδα του πρόσθετου. |
 | AI assistant access until | `dicha_skroutz_feed_agent_access_until` | Unix time ή `permanent` | κενό | Λήξη των αλλαγών (24 ώρες ή μόνιμα). Γράφεται μόνο από τη φόρμα της πρόσβασης. |
 
-Εσωτερικές options (όχι από οθόνη): `dicha_skroutz_feed_product_field_log` (το log των αλλαγών του `update-product-fields`, χωρίς autoload, έως 50 εγγραφές), `dicha_skroutz_feed_last_run` (UTC timestamp τελευταίας επιτυχίας), `dicha_skroutz_feed_last_alert_time`, `dicha_skroutz_feed_generation_lock_<feed_type>`.
+Εσωτερικές options (όχι από οθόνη): `dicha_skroutz_feed_last_run` (UTC timestamp τελευταίας επιτυχίας), `dicha_skroutz_feed_last_alert_time`, `dicha_skroutz_feed_generation_lock_<feed_type>`.
 
 Meta ανά προϊόν ή παραλλαγή: `dicha_skroutz_feed_custom_availability` (πεδίο "Skroutz/BestPrice Availability" στην καρτέλα "Export Feeds"), `dicha_skroutz_feed_ean_barcode` ("EAN/Barcode"), `dicha_skroutz_feed_price` ("Skroutz Price"). Spec 014: `dicha_skroutz_feed_is_outlet` ("Skroutz outlet": σε προϊόν `yes` ή απών, σε παραλλαγή `yes`, `no` ή απών) και `dicha_skroutz_feed_expiry_date` ("Expiration date", `YYYY-MM-DD`, μόνο σε simple και variable προϊόντα). Αντιγράφονται από το WPML.
 
@@ -292,7 +292,7 @@ Meta ανά προϊόν ή παραλλαγή: `dicha_skroutz_feed_custom_avail
 - Τα φίλτρα κατηγοριών και ετικετών τυπώνουν στη σελίδα όλους τους όρους (έως 20000 ανά ταξινομία, 2 queries). Όροι αποθηκευμένοι πάνω από το όριο εμφανίζονται επιπλέον ως επιλεγμένοι. Με χιλιάδες όρους η σελίδα ανοίγει αργά (η αναζήτηση AJAX εκκρεμεί, βλ. Follow-ups του spec 003).
 - Το πρόσθετο κρατά τις 10 τελευταίες δημιουργίες feed (option `dicha_skroutz_feed_generation_stats`), κοινές για όλους τους τύπους. Δημιουργίες που κόπηκαν δεν καταγράφονται.
 - Το WP Cron δεν είναι αξιόπιστο σε χαμηλή επισκεψιμότητα.
-- Απεγκατάσταση: σβήνει όλες τις options του πρόσθετου (το change log, το product field log, τα στατιστικά δημιουργιών και τις δύο options πρόσβασης AI), τα transients των abilities (`dicha_skroutz_feed_ab_tok_*`, `dicha_skroutz_feed_ab_rate_*`) και τα προγραμματισμένα actions. Δεν σβήνει meta προϊόντων (EAN, διαθεσιμότητα, Skroutz Price, Skroutz outlet, Expiration date) ούτε τα αρχεία feed στο `uploads/dc-export-feeds/`. Δεν υπάρχει ρύθμιση "Delete all data".
+- Απεγκατάσταση: σβήνει όλες τις options του πρόσθετου (το change log, τα στατιστικά δημιουργιών και τις δύο options πρόσβασης AI), τα transients των abilities (`dicha_skroutz_feed_ab_tok_*`, `dicha_skroutz_feed_ab_rate_*`) και τα προγραμματισμένα actions. Δεν σβήνει meta προϊόντων (EAN, διαθεσιμότητα, Skroutz Price, Skroutz outlet, Expiration date) ούτε τα αρχεία feed στο `uploads/dc-export-feeds/`. Δεν υπάρχει ρύθμιση "Delete all data".
 - Το feed έχει δημόσιο URL (το χρειάζεται το Skroutz).
 - Δεν υπάρχει ελληνική μετάφραση στον κώδικα.
 
@@ -321,7 +321,7 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 | Επίπεδο | Στην οθόνη | Τι επιτρέπει |
 |---|---|---|
 | `off` | Off | Δεν καταχωρίζεται καμία ability του πρόσθετου. |
-| `read` | Read only | `get-status`, `get-last-errors`, `list-settings`, `list-setting-changes`, `explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`, `find-products-missing-data`, `get-generation-stats`, `list-setting-values`, `list-product-field-changes`. |
+| `read` | Read only | `get-status`, `get-last-errors`, `list-settings`, `list-setting-changes`, `explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`, `find-products-missing-data`, `get-generation-stats`, `list-setting-values`. |
 | `read_changes` | Read and change settings | Και τα `update-setting` και `update-product-fields`. Για 24 ώρες (For 24 hours) ή `permanent` (Permanently, με τσεκαρισμένη επιβεβαίωση). |
 
 - Ποιος το ορίζει: μόνο άνθρωπος με `manage_options`, στο wp-admin, **Digital Challenge → AI assistant** (ελληνικά "Βοηθός AI"), ενότητα **Skroutz/BestPrice XML**. Η σελίδα είναι κοινή (`includes/shared/class-dc-ai-assistant.php`, δεν αλλάζει εδώ).
@@ -670,7 +670,7 @@ Spec: `docs/specs/014-outlet-expiration-date.md`. Οθόνη: **Digital Challeng
 
 **Meta προϊόντος.** `dicha_skroutz_feed_is_outlet`: σε προϊόν `yes` ή απών (το ξε-τσεκάρισμα σβήνει το meta, ποτέ `no`)· σε παραλλαγή `yes`, `no` ή απών ("Same as the product", προεπιλογή). `dicha_skroutz_feed_expiry_date`: `YYYY-MM-DD`, μόνο σε simple και variable προϊόντα, απών όταν δεν υπάρχει. Δεν σβήνονται στην απεγκατάσταση. Δεν υπάρχει πεδίο ημερομηνίας σε παραλλαγή.
 
-**Καρτέλα Export Feeds του προϊόντος** (μόνο για πεδίο με `source` `plugin_field`): τετραγωνάκι **Skroutz outlet**, επιλογέας ημερομηνίας **Expiration date**, και σε κάθε παραλλαγή λίστα **Skroutz outlet** (**Same as the product**, **Yes**, **No**). Οι αποθηκεύσεις από την οθόνη του προϊόντος **δεν** μπαίνουν στο product field log.
+**Καρτέλα Export Feeds του προϊόντος** (μόνο για πεδίο με `source` `plugin_field`): τετραγωνάκι **Skroutz outlet**, επιλογέας ημερομηνίας **Expiration date**, και σε κάθε παραλλαγή λίστα **Skroutz outlet** (**Same as the product**, **Yes**, **No**). Το πρόσθετο δεν κρατά ιστορικό αλλαγών των πεδίων προϊόντος, ούτε για αποθήκευση από την οθόνη ούτε από βοηθό.
 
 **`get-status`, check `optional_fields`:** μηνύματα στον πίνακα των ελέγχων παραπάνω. Ο πελάτης διορθώνει την πηγή ή βάζει Not used.
 
@@ -691,22 +691,14 @@ Spec: `docs/specs/014-outlet-expiration-date.md`. Οθόνη: **Digital Challeng
 
 - Σημειώνει προϊόντα ή παραλλαγές outlet και βάζει ή σβήνει ημερομηνίες, στα πεδία της καρτέλας Export Feeds. Δεν αλλάζει ρύθμιση, τιμή, απόθεμα ή άλλο meta. Δύο βήματα: πρώτα preview (χωρίς `preview_token`), μετά **ακριβώς η ίδια είσοδος** με το `preview_token`, μόνο αφού ο άνθρωπος είπε ρητά ναι. Το token ισχύει 10 λεπτά, μία φορά, και δένεται με τον χρήστη, την είσοδο και τα αποθηκευμένα meta των προϊόντων. 20 εγγραφές το λεπτό.
 - Δικαιώματα: `edit_products` για την κλήση και `edit_post` σε κάθε στοιχείο.
-- Είσοδος: `items` (1 έως 50, το schema δεν δέχεται περισσότερα· κάθε στοιχείο `{ product_id, outlet, expiration_date }`, το κάθε id μία φορά) και `reason` (1 έως 200 χαρακτήρες, γράφεται στο log), `preview_token`.
+- Είσοδος: `items` (1 έως 50, το schema δεν δέχεται περισσότερα· κάθε στοιχείο `{ product_id, outlet, expiration_date }`, το κάθε id μία φορά) και `preview_token`. Δεν υπάρχει `reason`.
   - `outlet`: `"yes"`· `"no"` (προϊόν: σβήνει το meta· παραλλαγή: αποθηκεύει `no`)· `"same"` (μόνο παραλλαγές: σβήνει το meta, "Same as the product")· `""` ή παραλειπόμενο: καμία αλλαγή.
   - `expiration_date`: `YYYY-MM-DD`, `"clear"` (σβήνει), `""` ή παραλειπόμενο: καμία αλλαγή. Μόνο simple και variable προϊόντα.
 - Όλα ή τίποτα: αν έστω ένα στοιχείο είναι άκυρο, `dicha_skroutz_feed_invalid_items` (400) με έναν λόγο ανά στοιχείο και τίποτα δεν αλλάζει. Αν κάθε τιμή είναι ήδη η αποθηκευμένη, `dicha_skroutz_feed_nothing_to_change` (422).
 - Preview: `{ "applied": false, "preview": { "lines": [ { product_id, parent_id, name, field, before, after, read_by_feed } ], "count", "notices", "effect": "The next feed generation writes these values." }, "preview_token", "expires_in": 600, "message" }`. `before`, `after` είναι οι τιμές του meta (`""` = απών). `parent_id` είναι ο γονέας για παραλλαγή, αλλιώς `null`.
 - **`read_by_feed`** είναι `true` μόνο όταν η πηγή του πεδίου είναι τώρα `plugin_field`. Όταν δεν είναι, το preview και το αποτέλεσμα έχουν ένα notice ανά πεδίο, π.χ. `Outlet uses the source Product tag, not the field on the product page: the value is stored, but the feed does not use it until the source of Outlet is Field on the product page (update-setting outlet).` Η εγγραφή γίνεται παρ' όλα αυτά. Ο agent το λέει στον άνθρωπο πριν πάρει το ναι, και ζητά αλλαγή της πηγής με `update-setting` (με δική του συγκατάθεση) αν χρειάζεται.
-- Apply: `{ "applied": true, "result": { "change_id", "count", "notices" }, "message" }`. Το `change_id` είναι το id της εγγραφής στο product field log.
+- Apply: `{ "applied": true, "result": { "count", "notices" }, "message" }`. Η αλλαγή δεν καταγράφεται πουθενά: το πρόσθετο δεν κρατά ιστορικό αλλαγών των πεδίων προϊόντος (ούτε `change_id`). Για να αναιρεθεί, ξανακαλείται το `update-product-fields` με τις παλιές τιμές.
 - Επαλήθευση: `php wp-cli post meta get <id> dicha_skroutz_feed_is_outlet`. Η ability δεν ξεκινά δημιουργία του feed: το αρχείο αλλάζει στην επόμενη δημιουργία.
-
-#### `list-product-field-changes` (read, μόνο ανάγνωση)
-
-- Τι άλλαξαν οι βοηθοί με το `update-product-fields`: ποιος, πότε, γιατί και κάθε γραμμή. Δικαίωμα: `edit_products`.
-- Είσοδος: `product_id` (προαιρετικό· `0` ή `""`: όλα· αλλιώς μόνο οι εγγραφές και οι γραμμές αυτού του προϊόντος ή της παραλλαγής), `limit` (1 έως 50, προεπιλογή 20).
-- Έξοδος: `{ "entries": [ ... ], "count": <πλήθος εγγραφών που επιστράφηκαν> }`, νεότερες πρώτα. Εγγραφή: `{ "id": "1765000000-a1b2c3", "time": <Unix>, "user_id", "user_login", "via": "ability", "reason", "changes": [ { "product_id", "field": "outlet" | "expiration_date", "before", "after" } ] }`.
-
-**Product field log.** Option `dicha_skroutz_feed_product_field_log` (χωρίς autoload, νεότερες πρώτα, έως 50 εγγραφές: οι παλαιότερες φεύγουν). Κάθε εγγραφή: έως 100 γραμμές, `reason` κομμένο στους 200 χαρακτήρες. Σβήνεται στην απεγκατάσταση. Ελέγχεται και χωρίς AI: `php wp-cli option get dicha_skroutz_feed_product_field_log --format=json`. Δεν περιέχει αλλαγές από την οθόνη του προϊόντος (όπως δεν υπάρχει log για τιμή και απόθεμα). Δεν είναι το change log των ρυθμίσεων (`list-setting-changes`): οι αλλαγές των ρυθμίσεων `outlet` και `expiration_date` είναι εκεί, με `setting` `outlet` / `expiration_date` και `before` / `after` ολόκληρα τα αντικείμενα. Δεν υπάρχει ability αναίρεσης.
 
 **Όρια:**
 
@@ -719,7 +711,7 @@ Spec: `docs/specs/014-outlet-expiration-date.md`. Οθόνη: **Digital Challeng
 
 - **Δεν μπορεί να ξεκινήσει δημιουργία του feed.** Δεν υπάρχει ability `generate-feed` (απόφαση: η δημιουργία είναι βαριά και δεν ξεκινά από MCP). Το κουμπί **Update XML feed**, το WP-CLI και το πρόγραμμα παραμένουν οι τρόποι.
 - Δεν αλλάζει το επίπεδο πρόσβασης ούτε το `..._until` (`dc_not_changeable`), πεδία προϊόντων (EAN, διαθεσιμότητα, Skroutz Price) ή δεδομένα. Εξαίρεση: το `update-product-fields` (επίπεδο `read_changes`) αλλάζει μόνο το Skroutz outlet και το Expiration date προϊόντων και παραλλαγών.
-- Δεν διορθώνει προϊόντα με άλλον τρόπο: οι custom abilities (`explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`, `find-products-missing-data`, `get-generation-stats`, `list-setting-values`, `list-product-field-changes`) μόνο διαβάζουν και λένε πού διορθώνεται κάθε πρόβλημα. Δεν ξεκινούν δημιουργία και δεν αλλάζουν το αρχείο feed.
+- Δεν διορθώνει προϊόντα με άλλον τρόπο: οι custom abilities (`explain-product`, `preview-product-entry`, `get-skroutz-feed-rules`, `find-products-missing-data`, `get-generation-stats`, `list-setting-values`) μόνο διαβάζουν και λένε πού διορθώνεται κάθε πρόβλημα. Δεν ξεκινούν δημιουργία και δεν αλλάζουν το αρχείο feed.
 
 ### Τι δεν κάνει ο agent χωρίς άνθρωπο
 
@@ -730,7 +722,6 @@ Spec: `docs/specs/014-outlet-expiration-date.md`. Οθόνη: **Digital Challeng
 - Δεν αλλάζει χωρίς ρητό ναι τα `outlet` και `expiration_date` (ρυθμίσεις): η πηγή `meta` με `meta_key` βγάζει περιεχόμενο προϊόντος στο δημόσιο feed.
 - Δεν καλεί το `update-product-fields` με `preview_token` πριν ο άνθρωπος δει το preview (γραμμές, `read_by_feed`, notices) και πει ρητά ναι, και δεν ξαναχρησιμοποιεί token. Αν το `read_by_feed` είναι `false`, το λέει: η τιμή αποθηκεύεται αλλά το feed δεν τη διαβάζει.
 - Δεν χρησιμοποιεί το `update-product-fields` για εκατοντάδες προϊόντα (όριο 50 ανά κλήση): προτείνει ετικέτα και πηγή Product tag.
-- Δεν γράφει στο `reason` προσωπικά δεδομένα του πελάτη.
 - Με `explain-product` και `preview-product-entry` λέει μόνο τι βρήκε και πού διορθώνεται. Δεν υπόσχεται ότι το feed άλλαξε: το αρχείο αλλάζει μόνο στην επόμενη δημιουργία, που ξεκινά άνθρωπος.
 - Δεν παρουσιάζει μια προειδοποίηση ως λόγο που το προϊόν λείπει από το feed, ούτε τη γνώμη του για όνομα, κατηγορία, κατασκευαστή, χρώμα ή περιγραφή ως κανόνα του Skroutz. Δεν διορθώνει μόνος του τα πεδία του προϊόντος: το κάνει άνθρωπος.
 
