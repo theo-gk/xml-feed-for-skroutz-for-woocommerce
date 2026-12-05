@@ -78,6 +78,23 @@ architect" lists what Theo left open.
     `variation > outlet`; colour groups: the entry's own node); the names of the new meta (prefix
     `dicha_skroutz_feed_`, kept at uninstall, AGENTS.md → Uninstall). Quick and bulk edit were not
     asked for.
+  - **Kickoff and answers (Theo, 2026-12-05; spec 014 → Open questions):**
+    - Browser QA yes, in Theo's own Chrome (Claude in Chrome); parallel specs not asked (one spec,
+      the order is sequential).
+    - Expiration Date comes only from the parent product (a simple product: itself), for both
+      sources: the custom field is never read on variations and variations get no date field.
+    - Checkbox fields store `yes` or nothing: an unticked outlet box deletes the meta, never `no`.
+      A variation stores `yes`, `no`, or nothing for "Same as the product" (the default), so its
+      `no` can override an outlet product.
+    - The settings class split (F-UP-013-05) is not done before 016: it stays a follow-up with no
+      place in the order, and 014 adds its sanitizers to the class as it is.
+    - Streaming the XML (F-UP-013-01) comes later, not before 015/016: the order stays 013 → 014 →
+      016 → 015. The memory cost of 014 at the XML stage is accepted.
+    - A write ability for assistants to mark products outlet and set Expiration Dates is part of
+      014 (not later).
+    - Standing instruction for this spec: a small problem found in review that is fixed in a few
+      lines, adds no complexity and needs no decision of Theo's is fixed in the PR, not written to
+      Follow-ups.
 - **016, Specifications.**
   - Guidance: the user picks specific attributes in a setting, among all the attributes, Size and
     Color included. Nothing is loaded automatically: no attribute chosen, no `<specifications>`.
