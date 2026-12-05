@@ -37,3 +37,31 @@ foreach ( $dc_constants as $dc_name => $dc_value ) {
 }
 
 require_once __DIR__ . '/class-test-case.php';
+
+// One WP_Error stand-in for every test (the unit tests do not load WordPress), so the first test file to run does not decide which getters exist.
+if ( ! class_exists( 'WP_Error', false ) ) {
+	class WP_Error {
+
+		public $code;
+		public $message;
+		public $data;
+
+		public function __construct( $code = '', $message = '', $data = '' ) {
+			$this->code    = $code;
+			$this->message = $message;
+			$this->data    = $data;
+		}
+
+		public function get_error_code() {
+			return $this->code;
+		}
+
+		public function get_error_message() {
+			return $this->message;
+		}
+
+		public function get_error_data() {
+			return $this->data;
+		}
+	}
+}
