@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for update-product-fields and list-product-field-changes: permissions, the refusals of the input, the
+ * Tests for update-product-fields: permissions, the refusals of the input, the
  * mapping to the meta, the preview and the state.
  */
 
