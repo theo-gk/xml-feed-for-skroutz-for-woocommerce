@@ -210,7 +210,7 @@ class Dicha_Skroutz_Feed_Product_Explainer {
 			}
 
 			if ( $holds ) {
-				return isset( $node['specifications'] ) && is_array( $node['specifications'] ) ? $node['specifications'] : null;
+					return ! empty( $node['specifications'] ) && is_array( $node['specifications'] ) ? $node['specifications'] : null;
 			}
 		}
 
