@@ -48,7 +48,7 @@ class Dicha_Skroutz_Feed_Product_Abilities {
 				'level'         => 'read',
 				'readonly'      => true,
 				'label'         => 'Explain a product in the Skroutz/BestPrice XML',
-				'description'   => 'Explains a product or variation in the Skroutz/BestPrice feed. Start with whether it is in the feed (verdict, reasons: what to fix and where). Then list the warnings: values of its entry that break an objective Skroutz rule, each with a rule id and the section that get-skroutz-feed-rules returns; warnings never change whether the product is in the feed. Then call get-skroutz-feed-rules for the sections you need and judge the rest yourself (name, category, manufacturer, colour against the image, description). Price and availability are explained too. The values are computed now; the feed file changes only at the next generation.',
+				'description'   => 'Explains a product or variation in the Skroutz/BestPrice feed. Start with whether it is in the feed (verdict, reasons: what to fix and where). Then list the warnings: values of its entry that break an objective Skroutz rule, each with a rule id and the section that get-skroutz-feed-rules returns; warnings never change whether the product is in the feed. Then call get-skroutz-feed-rules for the sections you need and judge the rest yourself (name, category, manufacturer, colour against the image, description). Price and availability are explained too; specifications is the node of its entry (spec name => value), null when it has none. The values are computed now; the feed file changes only at the next generation.',
 				'input_schema'  => $input,
 				'output_schema' => [
 					'type'       => 'object',
@@ -60,6 +60,7 @@ class Dicha_Skroutz_Feed_Product_Abilities {
 						],
 						'reasons'                       => [ 'type' => 'array' ],
 						'warnings'                      => [ 'type' => 'array' ],
+						'specifications'                => [ 'type' => [ 'object', 'null' ] ],
 						'checks'                        => [ 'type' => 'array' ],
 						'price'                         => [ 'type' => 'object' ],
 						'availability'                  => [ 'type' => 'object' ],

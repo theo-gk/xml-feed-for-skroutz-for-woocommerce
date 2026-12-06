@@ -127,6 +127,7 @@ class Dicha_Skroutz_Feed_Product_Explainer {
 			'verdict'                       => $this->verdict( $entry ),
 			'reasons'                       => array_slice( $this->reasons( $entry, $checks, $root, $available, $edit_id ), 0, self::MAX_REASONS ),
 			'warnings'                      => (array) ( $entry['warnings'] ?? [] ),
+			'specifications'                => $this->feed_specifications( $entry ),
 			'checks'                        => $checks,
 			'price'                         => $price,
 			'availability'                  => $available,
@@ -175,6 +176,41 @@ class Dicha_Skroutz_Feed_Product_Explainer {
 				if ( isset( $variation['variationid'] ) && (int) $variation['variationid'] === (int) $entry['product_id'] ) {
 					return $variation;
 				}
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * The specifications node (label => value) of the entry that holds the product asked, or null when it has none.
+	 *
+	 * @param array $entry The entry.
+	 *
+	 * @return array|null
+	 */
+	private function feed_specifications( array $entry ): ?array {
+
+		$entries = (array) $entry['entries'];
+
+		if ( ! $entry['parent_id'] ) {
+			$entries = array_slice( $entries, 0, 1 );
+		}
+
+		foreach ( $entries as $node ) {
+			if ( ! is_array( $node ) ) {
+				continue;
+			}
+
+			$holds = ! $entry['parent_id'] || ( isset( $node['id'] ) && (int) $node['id'] === (int) $entry['product_id'] );
+			foreach ( (array) ( $node['variations'] ?? [] ) as $variation ) {
+				if ( isset( $variation['variationid'] ) && (int) $variation['variationid'] === (int) $entry['product_id'] ) {
+					$holds = true;
+				}
+			}
+
+			if ( $holds ) {
+				return isset( $node['specifications'] ) && is_array( $node['specifications'] ) ? $node['specifications'] : null;
 			}
 		}
 
