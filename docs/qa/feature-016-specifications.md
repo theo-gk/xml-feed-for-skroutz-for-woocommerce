@@ -37,3 +37,11 @@ On staging pick a product with a "Material"-like attribute (local: Υλικό on
 10. Add to cart and checkout work; storefront pages have no new JS console errors.
 11. WP-CLI: `wp option get dicha_skroutz_feed_change_log --format=json` shows the specifications change; the feed generation
     command runs.
+
+## Follow-up fixes (F-UP-016-01 to 04)
+12. Put an invisible character XML does not allow (e.g. U+FFFF, or a control character pasted from another program) in a
+    chosen attribute's term and in a product name, generate: the feed builds, each such character is a space, the rest of the
+    text is kept. Restore the term and the name afterwards.
+13. Access "Read only" or higher: `explain-product` on a product with specifications returns a `specifications` key with
+    label → value pairs; on a product without any it is `null`. The case where `loadXML()` still fails (error "The feed is not
+    valid XML, the previous file is kept", the previous skroutz.xml kept) has no input that reproduces it and no test.
