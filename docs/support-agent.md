@@ -39,8 +39,18 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
   - `Could not create folder <path> inside /uploads/`
   - `Could not create the file: <path>`
   - `Could not create the file: <path>.zip`
+  - `The feed is not valid XML, the previous file is kept` (βλ. το σύμπτωμα "Το feed δεν ανανεώθηκε και το log λέει ότι δεν είναι έγκυρο XML")
 - Λύση: δικαιώματα φακέλου uploads, ελεύθερος χώρος, memory limit (ελάχιστο 256MB, προτείνεται 512MB+). Το αρχείο γράφεται πρώτα σε προσωρινό αρχείο και μετονομάζεται, οπότε το προηγούμενο feed μένει άθικτο όταν αποτύχει.
 - Κλιμάκωση: αν δεν βρίσκεται αιτία στα logs, developer.
+
+### Το feed δεν ανανεώθηκε και το log λέει "The feed is not valid XML, the previous file is kept"
+
+- Τι βλέπει ο πελάτης: το κουμπί "Update XML feed" ή το monitor δείχνει αποτυχία (`XML feed generation failed. Enable and then check plugin logs for more details.`), και το `skroutz.xml` μένει το παλιό (η ημερομηνία του δεν αλλάζει). Το Skroutz συνεχίζει να διαβάζει το προηγούμενο έγκυρο αρχείο.
+- Τι σημαίνει: το XML που χτίστηκε δεν φορτώνεται από το libxml, άρα δεν γράφεται. Το μήνυμα μπαίνει στη λίστα `XML file generation failed. Errors: ...` (source `xml-feed-for-skroutz-for-woocommerce-<HHMM>`, critical) και στο `errors` του `get-generation-stats` (όχι σε προϊόν συγκεκριμένο).
+- Σημείωση: από το spec 016 κάθε τιμή του feed καθαρίζεται από χαρακτήρες που το XML δεν επιτρέπει (έλεγχοι εκτός από tab, LF, CR, DEL, U+FFFE, U+FFFF και άκυρα bytes UTF-8, καθένας γίνεται κενό). Οπότε η συνηθισμένη αιτία έχει εξαλειφθεί και το μήνυμα είναι σπάνιο.
+- Έλεγχος: ποια τιμή έσπασε το XML. Αν υπάρχει AI, `find-products-missing-data` και `preview-product-entry` για ύποπτα προϊόντα. Ψάξε φίλτρο developer στα `dicha_skroutz_feed_custom_node_data` ή `dicha_skroutz_feed_custom_options` που βάζει τιμές, ή όνομα node/attribute που δεν είναι έγκυρο XML.
+- Λύση: διόρθωσε την πηγή (το προϊόν ή το φίλτρο) και ξαναδημιούργησε το feed. Το προηγούμενο αρχείο δεν χάνεται, άρα δεν υπάρχει επείγον για το Skroutz.
+- Κλιμάκωση: αν δεν βρεθεί η τιμή, developer με το log και ένα προϊόν που το προκαλεί.
 
 ### Προϊόν λείπει από το feed
 
@@ -131,6 +141,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 - Αιτία: σε πολύ μεγάλο κατάλογο (δεκάδες χιλιάδες προϊόντα και παραλλαγές) τα τέσσερα πεδία αυξάνουν τη μνήμη του βήματος XML (εκτίμηση spec 013: έως περίπου 800 MB με τα τέσσερα πεδία σε 290.000 nodes, περίπου +15-20% του βήματος). Σε hosting με όριο διεργασίας (LVE) ο server μπορεί να σκοτώσει τη διεργασία χωρίς σφάλμα PHP και το lock μένει μέχρι να λήξει (30 λεπτά).
 - Έλεγχος: `get-status` (`generation_running`, `feed_fresh`), `get-generation-stats` (`memory_peak_percent`, `result`), `get-last-errors` (`timed_out_by_scheduler`, `job_failed`), τα logs του WooCommerce.
 - Λύση: ο πελάτης βάζει `Not used` στα πεδία που δεν χρειάζεται (το πιο φθηνό είναι το Fixed text του Country of Origin, αλλά γράφεται σε κάθε προϊόν), ή το hosting ανεβάζει το όριο μνήμης της διεργασίας. Αποδεκτό κόστος (Theo, spec 013). Κλιμάκωση: developer· ο τρόπος να πέσει η μνήμη (streaming του XML) είναι ξεχωριστό spec (F-UP-013-01).
+- Τιμές με χαρακτήρες που το XML δεν επιτρέπει (spec 016) δεν χαλούν το feed: γίνονται κενό (`Dicha_Skroutz_Feed_Xml_Text::clean()`). Αν παρ' όλα αυτά το XML δεν φορτώνεται, το `skroutz.xml` δεν αντικαθίσταται (`The feed is not valid XML, the previous file is kept`).
 - Τα Specifications (spec 016) κοστίζουν περίπου 1,2 KB libxml ανά spec ανά entry. Γι' αυτό υπάρχει όριο 10 χαρακτηριστικών, και η δημιουργία ελευθερώνει το δέντρο SimpleXML πριν χτιστεί το DOM (περίπου −44% στη μνήμη του βήματος XML για κάθε κατάστημα). Αν η δημιουργία σταματά, ο πελάτης μειώνει τα επιλεγμένα Specifications.
 
 ### Η διαθεσιμότητα που έβαλε ο πελάτης δεν αποθηκεύεται
@@ -454,7 +465,7 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 
 | Ability | Τι κάνει | Έξοδος (κύρια πεδία) |
 |---|---|---|
-| `explain-product` | Γιατί το προϊόν ή η παραλλαγή είναι ή δεν είναι στο feed, και γιατί έχει αυτή την τιμή και διαθεσιμότητα. | `product_id`, `parent_id`, `type`, `name`, `edit_url`, `in_feed`, `verdict` (`in_feed`, `not_in_feed`, `partly_in_feed`: μόνο για variable με entries και skipped μαζί), `reasons` (έως 30), `checks`, `price` (`source`, `skroutz_price`, `global_markup`, `shop_price`, `computed`, `feed_price`, `changed_by_filter`), `availability` (`source`, `value`, `text`, `hidden`, `valid`, `feed_availability`), `feed_quantity`, `changed_since_last_generation`, `last_generation`, `warnings`. |
+| `explain-product` | Γιατί το προϊόν ή η παραλλαγή είναι ή δεν είναι στο feed, και γιατί έχει αυτή την τιμή και διαθεσιμότητα. | `product_id`, `parent_id`, `type`, `name`, `edit_url`, `in_feed`, `verdict` (`in_feed`, `not_in_feed`, `partly_in_feed`: μόνο για variable με entries και skipped μαζί), `reasons` (έως 30), `checks`, `price` (`source`, `skroutz_price`, `global_markup`, `shop_price`, `computed`, `feed_price`, `changed_by_filter`), `availability` (`source`, `value`, `text`, `hidden`, `valid`, `feed_availability`), `feed_quantity`, `changed_since_last_generation`, `last_generation`, `warnings`, `specifications` (αντικείμενο όνομα → τιμή ή `null`). |
 | `preview-product-entry` | Πώς θα γραφτεί το προϊόν στο XML στην επόμενη δημιουργία, χωρίς δημιουργία. | `product_id`, `parent_id`, `type`, `name`, `in_query`, `in_feed`, `entries` (τα πεδία όπως τα γράφει το feed), `product_entries_count`, `skipped` (`id`, `name`, `errors` με `feed_code`, `code`, `message`), `truncated`, `feed_type` (`skroutz`), `computed_at`, `last_generation` (ISO 8601 UTC ή `null`), `warnings`. |
 
 Για παραλλαγή, το `entries` έχει μόνο τον κόμβο της (ή τον κόμβο μεγέθους που την περιέχει στο `variations[]`). Η παραλλαγή λύνεται πάντα μαζί με τον γονέα της και το `edit_url` δείχνει τον γονέα.
@@ -739,7 +750,7 @@ Spec: `docs/specs/016-specifications.md`. Οθόνη: **Digital Challenge → Sk
 
 **`list-setting-values`, `setting` `specifications`:** `"value_kind": "attribute_slug"`, `"taxonomy": null`, `stored`: `[ { "value": "yliko", "name": "Υλικό", "path": null, "exists": true } ]` (`exists` false για σβησμένο χαρακτηριστικό).
 
-**`preview-product-entry`, `explain-product`:** το `preview-product-entry` επιστρέφει στα `entries` το node `specifications` ως αντικείμενο όνομα → τιμή (το τελευταίο κλειδί του entry, χωρίς κενά και χωρίς χαρακτήρες ελέγχου), ένα ανά entry· σε variable προϊόν κάθε entry έχει τη δική του τιμή. Ένα spec που παραλείφθηκε (ο κόμβος του έχει τιμή) απλώς δεν υπάρχει στο αντικείμενο: δεν υπάρχει ξεχωριστό μήνυμα. Το `explain-product` δεν επιστρέφει το node: δείχνει τα `warnings` του entry (και το `specifications.html`).
+**`preview-product-entry`, `explain-product`:** το `preview-product-entry` επιστρέφει στα `entries` το node `specifications` ως αντικείμενο όνομα → τιμή (το τελευταίο κλειδί του entry, χωρίς κενά και χωρίς χαρακτήρες ελέγχου), ένα ανά entry· σε variable προϊόν κάθε entry έχει τη δική του τιμή. Ένα spec που παραλείφθηκε (ο κόμβος του έχει τιμή) απλώς δεν υπάρχει στο αντικείμενο: δεν υπάρχει ξεχωριστό μήνυμα. Το `explain-product` επιστρέφει το κλειδί `specifications`: τα ζεύγη όνομα → τιμή του node του entry που έχει το προϊόν που ρωτήθηκε (για παραλλαγή, του entry που τη χωράει), ή `null` όταν το entry δεν έχει node `specifications`. Δείχνει επίσης τα `warnings` του entry (και το `specifications.html`).
 
 **Προειδοποίηση κόμβου:** rule id `specifications.html`, μήνυμα `The value contains HTML.`, ενότητα και πεδίο `specifications`, τιμή `<όνομα>: <τιμή>`. Ελέγχεται κάθε ζεύγος (HTML στο όνομα ή στην τιμή). Δεν βγάζει το προϊόν από το feed και δεν έχει όριο μήκους.
 
