@@ -110,11 +110,28 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 - `dc_rate_limited`: έως 20 εγγραφές το λεπτό ανά χρήστη.
 - Ο χρήστης να έχει `edit_products` και `edit_post` στο κάθε προϊόν (administrator το έχει).
 
+### Τα Specifications δεν φαίνονται στο feed ή λείπει ένα χαρακτηριστικό (spec 016)
+
+- Το node είναι `specifications` με ένα `<spec name="<label>">` ανά χαρακτηριστικό, **τελευταίο** στο προϊόν (μετά από το `variations` και τα nodes των specs 013 και 014). Γράφεται μόνο όταν υπάρχει τουλάχιστον ένα spec. Στο προϊόν, όχι μέσα σε `<variation>` μεγέθους.
+- Σειρά ελέγχου:
+  1. Η επιλογή: `list-setting-values` με `setting` `specifications` (`stored[].exists`) ή `get-status` → `optional_fields`. Χωρίς AI: `php wp-cli option get dicha_skroutz_feed_specifications --format=json`. Άδειο ή η option λείπει: δεν γράφεται τίποτα (το feed είναι byte για byte όπως πριν).
+  2. Το slug είναι του Products → Attributes χωρίς `pa_` και υπάρχει (`exists` false: το χαρακτηριστικό σβήστηκε, το `get-status` λέει `Specifications: the attribute <slug> does not exist.`). Ένα χαρακτηριστικό που δεν υπάρχει αγνοείται στο feed.
+  3. Μόνο έως 10 (`MAX_CHOSEN`). Αν η option κρατά περισσότερα (γράφτηκε με `wp option update`), χρησιμοποιούνται τα 10 πρώτα.
+  4. Το προϊόν έχει το χαρακτηριστικό ως **ταξινομία** (attribute του καταλόγου, `pa_<slug>`) και με τιμή. Custom (ανά προϊόν) χαρακτηριστικά δεν διαβάζονται. Τα κρυφά (δεν φαίνονται στη σελίδα προϊόντος) γράφονται.
+  5. **Κανόνας παράλειψης.** Το χαρακτηριστικό παραλείπεται σε ένα entry όταν ο κόμβος που το χρησιμοποιεί έχει τιμή σε εκείνο το entry: το είδος που είναι ρυθμισμένο ως Manufacturer, Color ή Size, ή πηγή `attribute` των `season`, `size_fit`, `author`, `country_of_origin`. Αν ο κόμβος μένει κενός (π.χ. Season από χαρακτηριστικό παραλλαγών), το spec γράφεται. Δεν υπάρχει προειδοποίηση για αυτό: δες το `preview-product-entry`.
+  6. **Παραλλαγές.** Χαρακτηριστικό που χρησιμοποιείται για παραλλαγές δίνει σε κάθε entry τις τιμές των δικών του παραλλαγών, χωρισμένες με `, `. Παραλλαγή με "Any" δίνει τις τιμές του parent. Στα items μεγέθους δεν γράφεται spec.
+  7. Το όνομα του spec είναι το label του Products → Attributes, αυτολεξεί, χωρίς μετάφραση. Δύο χαρακτηριστικά με το ίδιο label δίνουν ένα spec με την τιμή του τελευταίου (το Skroutz κρατά την τελευταία εμφάνιση).
+  8. Η τιμή κόβεται στους 1.024 χαρακτήρες. Τιμές με HTML δίνουν προειδοποίηση `specifications.html` (δεν βγάζει το προϊόν από το feed).
+  9. Το feed να έχει ξαναδημιουργηθεί (**Last XML feed generated at:**).
+- Αν όλα είναι σωστά αλλά το node λείπει, ψάξε φίλτρο developer στο `dicha_skroutz_feed_custom_node_data` (βλέπει το κλειδί `specifications`, ένα όνομα → τιμή) ή στο `dicha_skroutz_feed_custom_options` (κλειδί `specifications`, λίστα slugs).
+- Κλιμάκωση: αν το validator του Skroutz (`validator.skroutz.gr`) αρνείται το αρχείο λόγω `<specifications>` σε ένα μέρος των προϊόντων ή λόγω CDATA σε `<spec>` (δεν έχει επαληθευτεί, spec 016). Επίσης αν ο πελάτης ρωτά γιατί το Skroutz δεν δείχνει ένα spec: δεν είναι γνωστό πώς το Skroutz αποφασίζει ότι ένα spec επαναλαμβάνει πεδίο. Developer.
+
 ### Η δημιουργία του feed σταματά χωρίς σφάλμα μετά την ενεργοποίηση των πεδίων
 
 - Αιτία: σε πολύ μεγάλο κατάλογο (δεκάδες χιλιάδες προϊόντα και παραλλαγές) τα τέσσερα πεδία αυξάνουν τη μνήμη του βήματος XML (εκτίμηση spec 013: έως περίπου 800 MB με τα τέσσερα πεδία σε 290.000 nodes, περίπου +15-20% του βήματος). Σε hosting με όριο διεργασίας (LVE) ο server μπορεί να σκοτώσει τη διεργασία χωρίς σφάλμα PHP και το lock μένει μέχρι να λήξει (30 λεπτά).
 - Έλεγχος: `get-status` (`generation_running`, `feed_fresh`), `get-generation-stats` (`memory_peak_percent`, `result`), `get-last-errors` (`timed_out_by_scheduler`, `job_failed`), τα logs του WooCommerce.
 - Λύση: ο πελάτης βάζει `Not used` στα πεδία που δεν χρειάζεται (το πιο φθηνό είναι το Fixed text του Country of Origin, αλλά γράφεται σε κάθε προϊόν), ή το hosting ανεβάζει το όριο μνήμης της διεργασίας. Αποδεκτό κόστος (Theo, spec 013). Κλιμάκωση: developer· ο τρόπος να πέσει η μνήμη (streaming του XML) είναι ξεχωριστό spec (F-UP-013-01).
+- Τα Specifications (spec 016) κοστίζουν περίπου 1,2 KB libxml ανά spec ανά entry. Γι' αυτό υπάρχει όριο 10 χαρακτηριστικών, και η δημιουργία ελευθερώνει το δέντρο SimpleXML πριν χτιστεί το DOM (περίπου −44% στη μνήμη του βήματος XML για κάθε κατάστημα). Αν η δημιουργία σταματά, ο πελάτης μειώνει τα επιλεγμένα Specifications.
 
 ### Η διαθεσιμότητα που έβαλε ο πελάτης δεν αποθηκεύεται
 
@@ -227,7 +244,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 
 ## Ποιος άλλαξε μια ρύθμιση (change log)
 
-Κάθε αλλαγή των 26 options (24 ρυθμίσεων, μαζί με τα τέσσερα προαιρετικά πεδία, και 2 πρόσβασης AI) καταγράφεται στην option `dicha_skroutz_feed_change_log` (χωρίς autoload), μόνο από την έκδοση που την έφερε και μετά. Δεν έχει οθόνη. Δεν γράφεται όταν η τιμή δεν αλλάζει (δύο φορές Save Changes χωρίς αλλαγή = καμία εγγραφή). Δεν επαναφέρει τιμές, μόνο ενημερώνει.
+Κάθε αλλαγή των 27 options (25 ρυθμίσεων, μαζί με τα προαιρετικά πεδία και τα Specifications, και 2 πρόσβασης AI) καταγράφεται στην option `dicha_skroutz_feed_change_log` (χωρίς autoload), μόνο από την έκδοση που την έφερε και μετά. Δεν έχει οθόνη. Δεν γράφεται όταν η τιμή δεν αλλάζει (δύο φορές Save Changes χωρίς αλλαγή = καμία εγγραφή). Δεν επαναφέρει τιμές, μόνο ενημερώνει.
 
 - Έλεγχος (WP-CLI): `wp option get dicha_skroutz_feed_change_log --format=json`. Πρώτη η πιο πρόσφατη εγγραφή. Κρατούνται οι τελευταίες **100** εγγραφές, οι παλαιότερες σβήνονται. Αν η option λείπει, δεν έχει γίνει αλλαγή από την ενημέρωση και μετά.
 - Πεδία εγγραφής: `id`, `time` (Unix timestamp, UTC), `user_id` και `user_login` (ο χρήστης που έκανε την αλλαγή. `0` και κενό όταν δεν υπάρχει χρήστης, π.χ. WP-CLI ή cron), `via` (από πού), `option` (η option που άλλαξε), `changes` (λίστα) και `reason` (κενό, γεμίζει μόνο για AI ability).
@@ -243,7 +260,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 
 Όλες στη σελίδα **Digital Challenge → Skroutz/BestPrice XML**. Αποθηκεύονται από το `options.php` και κάθε option έχει δικό της sanitizer. Αποθηκεύονται χωρίς autoload.
 
-Autoload: το φίλτρο `wp_default_autoload_value` (WordPress 6.6+) δίνει `auto-off` στις 29 options όταν δημιουργούνται, από οποιοδήποτε αίτημα (και WP-CLI, cron, REST). Σε WordPress 6.0 έως 6.5 το φίλτρο δεν υπάρχει και μια option που δημιουργείται πρώτη φορά από τη φόρμα μπορεί να φορτώνεται αυτόματα (μικρές τιμές, χωρίς πρακτικό πρόβλημα). Όσες είναι ήδη αποθηκευμένες με `off`/`no` δεν αλλάζουν. Έλεγχος: `SELECT autoload FROM wp_options WHERE option_name = '<option>'`.
+Autoload: το φίλτρο `wp_default_autoload_value` (WordPress 6.6+) δίνει `auto-off` στις 30 options όταν δημιουργούνται, από οποιοδήποτε αίτημα (και WP-CLI, cron, REST). Σε WordPress 6.0 έως 6.5 το φίλτρο δεν υπάρχει και μια option που δημιουργείται πρώτη φορά από τη φόρμα μπορεί να φορτώνεται αυτόματα (μικρές τιμές, χωρίς πρακτικό πρόβλημα). Όσες είναι ήδη αποθηκευμένες με `off`/`no` δεν αλλάζουν. Έλεγχος: `SELECT autoload FROM wp_options WHERE option_name = '<option>'`.
 
 Οι sanitizers τρέχουν όταν αποθηκεύεις από τη φόρμα και όταν αλλάζει ρύθμιση το `update-setting` (το καλεί ρητά). Αλλαγή με `wp option update`, κώδικα ή REST γράφει την τιμή όπως δόθηκε, χωρίς έλεγχο. Οι τρεις αριθμητικές ρυθμίσεις (Global Price Increase, Fixed Shipping Cost, Free Shipping over) ελέγχονται πια και στον server: αρνητικό ή μη αριθμητικό (`abc`, `10%`) κρατά την αποθηκευμένη τιμή.
 
@@ -270,6 +287,7 @@ Autoload: το φίλτρο `wp_default_autoload_value` (WordPress 6.6+) δίν�
 | Country of Origin | `dicha_skroutz_feed_country_of_origin` | όπως το Season, και `source` `text` | `source` `""` | Node `country_of_origin` (έως 255). Το `text` (έως 255 χαρακτήρες) γράφεται για όλα τα προϊόντα όταν `source` `text`, αλλιώς για όσα δεν έχουν τιμή από την πηγή |
 | Outlet | `dicha_skroutz_feed_outlet` | αντικείμενο `source` (`""`, `tag`, `meta`, `plugin_field`), `attribute` (πάντα `""`), `meta_key`, `text` (πάντα `""`), `tag` (term id ως ψηφία, `""` κανένα) | `source` `""` | Πηγή του node `outlet` (γράφεται μόνο `Y`) και του `outlet` μέσα σε `<variation>` μεγέθους. Βλ. "Outlet και Expiration Date (spec 014)" |
 | Expiration Date | `dicha_skroutz_feed_expiration_date` | αντικείμενο `source` (`""`, `meta`, `plugin_field`), `attribute` (πάντα `""`), `meta_key`, `text` (πάντα `""`) | `source` `""` | Πηγή του node `expiration_date` (έως 255, CDATA), μόνο από το προϊόν ή το parent |
+| Specifications | `dicha_skroutz_feed_specifications` | πίνακας από slugs χαρακτηριστικών όπως στο Products → Attributes, χωρίς `pa_`, έως 10 (τα πρώτα 10 κρατούνται, διπλά και μη scalar αφαιρούνται) | κενό / δεν υπάρχει | Τα χαρακτηριστικά που γράφονται ως `<spec name="<label>">` στο node `specifications`. Βλ. "Specifications (spec 016)". Στη φόρμα: γραμμή **Specifications**, ενότητα Optional product fields |
 | Log level | `dicha_skroutz_feed_log_level` | `disabled`, `minimal`, `full` | `minimal` | Βλ. Logs |
 | Enable Generation Monitor | `dicha_skroutz_feed_monitor_enabled` | `yes` ή κενό | κλειστό | Ενεργοποιεί το ωριαίο `dicha_skroutz_feed_monitor` |
 | Email Address to Notify | `dicha_skroutz_feed_monitor_email` | ένα email | κενό | Παραλήπτης alert |
@@ -367,7 +385,9 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 | `monitor` | off | `The monitor is off.` | |
 | `log_level` | ok | `Problems are logged to WooCommerce → Status → Logs.` | |
 | `log_level` | attention | `Problems are not logged.` | Log level "No logging". |
-| `optional_fields` | off | `No optional field is used.` | Κανένα από τα Season, Size Fit, Author, Country of Origin, Outlet, Expiration Date δεν έχει πηγή. |
+| `optional_fields` | off | `No optional field is used.` | Κανένα από τα Season, Size Fit, Author, Country of Origin, Outlet, Expiration Date δεν έχει πηγή και κανένα Specification δεν είναι επιλεγμένο. |
+| `optional_fields` | ok (Specifications) | `In use: Specifications (<n> attribute)` / `Specifications (<n> attributes)` | Μέσα στη λίστα `In use: ...`, μετά τα πεδία. Π.χ. `In use: Season (the attribute yliko), Specifications (2 attributes).` |
+| `optional_fields` | attention (Specifications) | `Specifications: the attribute <slug> does not exist.` / `Specifications: the attributes <slug>, <slug> do not exist.` | Επιλεγμένο slug που η ταξινομία του (`pa_<slug>`) δεν υπάρχει (`taxonomy_exists()`). Ονομάζονται έως 10, μετά `and <n> more`. Ο πελάτης βγάζει το slug από τη γραμμή **Specifications**. |
 | `optional_fields` | ok | `In use: <πεδία>.` | Κάθε πεδίο που χρησιμοποιείται γράφεται ως `<Όνομα> (the attribute <slug>)`, `<Όνομα> (the custom field <key>)`, `<Όνομα> (a fixed text)`, `<Όνομα> (the product tag <id>)` ή `<Όνομα> (the field on the product page)`, χωρισμένα με κόμμα. Π.χ. `In use: Season (the attribute yliko), Outlet (the product tag 80).` |
 | `optional_fields` | attention | `<Όνομα>: the attribute <slug> does not exist.` / `<Όνομα>: no attribute is chosen.` / `<Όνομα>: no custom field is named.` / `<Όνομα>: the fixed text is empty.` / `<Όνομα>: no tag is chosen.` / `<Όνομα>: the product tag <id> does not exist.` | Πεδίο με πηγή που δείχνει σε τίποτα (`taxonomy_exists( 'pa_<slug>' )` false, κενό slug, κενό `meta_key`, κενό `text`, κενό `tag`, ή `tag` που δεν είναι όρος `product_tag` (`get_term()`)). Περισσότερα προβλήματα: ένα μήνυμα ανά πεδίο, χωρισμένα με κενό. Η πηγή `plugin_field` (`the field on the product page`) δεν είναι ποτέ πρόβλημα. Το label του ελέγχου είναι `Optional Skroutz fields`, το `where` η σελίδα ρυθμίσεων. Ο πελάτης διορθώνει την πηγή στην ενότητα **Optional product fields**. Ο έλεγχος δεν κοιτά αν τα προϊόντα έχουν τιμή. Παράδειγμα: `Outlet: the product tag 999999 does not exist.` |
 
@@ -707,6 +727,33 @@ Spec: `docs/specs/014-outlet-expiration-date.md`. Οθόνη: **Digital Challeng
 - Δεν υπάρχει: ημερομηνία ανά παραλλαγή, εξαίρεση προϊόντων με ληγμένη ημερομηνία, γρήγορη/μαζική επεξεργασία, στήλη στη λίστα προϊόντων, εισαγωγή CSV των νέων meta.
 - Δεν έχει επαληθευτεί: αν το Skroutz κρατά ένα προϊόν outlet όταν το `<outlet>` χαθεί, πώς αντιμετωπίζει ληγμένη ή μη `YYYY-MM-DD` ημερομηνία, και αν ο validator (`validator.skroutz.gr`) δέχεται `<outlet>` σε ένα μόνο προϊόν ή `<outlet>N</outlet>` σε παραλλαγή. Αναφορά πελάτη για απόρριψη πηγαίνει σε developer.
 
+### Specifications (spec 016)
+
+Spec: `docs/specs/016-specifications.md`. Οθόνη: **Digital Challenge → Skroutz/BestPrice XML**, ενότητα **Optional product fields**, έβδομη γραμμή **Specifications** (multi-select με όλα τα χαρακτηριστικά, έως 10 επιλογές). Καμία νέα ability: η ρύθμιση διαβάζεται και αλλάζει με τις υπάρχουσες (`list-settings`, `update-setting`, `list-setting-values`, `get-status`, `preview-product-entry`, `explain-product`, `get-skroutz-feed-rules`). `get-last-errors`: καμία νέα περιοχή (χαρακτηριστικό χωρίς όρους δεν είναι σφάλμα).
+
+**Ρύθμιση `specifications`** (τύπος `list`, label `Specifications`): πίνακας από slugs χαρακτηριστικών χωρίς `pa_`. Παράδειγμα: `[ "yliko", "availability" ]`. Το `update-setting` δέχεται ολόκληρη τη νέα λίστα (JSON array), έως 10 (τα πρώτα 10 κρατούνται, ένα preview με 11 δείχνει μόνο τα 10)· `[]` την αδειάζει. Περνά από τον ίδιο sanitizer με τη φόρμα. Preview και token όπως σε κάθε ρύθμιση, με ρητό ναι του πελάτη.
+
+**Τι γράφεται.** Ανά επιλεγμένο χαρακτηριστικό που έχει το προϊόν: `<spec name="<label>"><![CDATA[<όροι χωρισμένοι με ", ">]]></spec>`, στη σειρά των χαρακτηριστικών του προϊόντος. Παράδειγμα: `<specifications><spec name="Υλικό"><![CDATA[Μέταλλο, Ξύλο]]></spec></specifications>`. Το `spec` είναι στη λίστα του φίλτρου `dicha_skroutz_feed_fields_in_cdata`. Κανόνες παράλειψης, παραλλαγές και όνομα: βλ. το σύμπτωμα "Τα Specifications δεν φαίνονται στο feed...".
+
+**`get-status`, check `optional_fields`:** `In use: ..., Specifications (<n> attribute(s)).` και `attention` `Specifications: the attribute <slug> does not exist.` (βλ. πίνακα ελέγχων). Ο πελάτης, όχι ο agent, βγάζει το slug.
+
+**`list-setting-values`, `setting` `specifications`:** `"value_kind": "attribute_slug"`, `"taxonomy": null`, `stored`: `[ { "value": "yliko", "name": "Υλικό", "path": null, "exists": true } ]` (`exists` false για σβησμένο χαρακτηριστικό).
+
+**`preview-product-entry`, `explain-product`:** το node `specifications` φαίνεται ως map όνομα → τιμή (το τελευταίο κλειδί του entry), για κάθε entry ενός variable προϊόντος με τη δική του τιμή. Εδώ φαίνεται και αν ένα spec παραλείφθηκε επειδή ο κόμβος του έχει τιμή.
+
+**Προειδοποίηση κόμβου:** rule id `specifications.html`, μήνυμα `The value contains HTML.`, ενότητα και πεδίο `specifications`, τιμή `<όνομα>: <τιμή>`. Ελέγχεται κάθε ζεύγος (HTML στο όνομα ή στην τιμή). Δεν βγάζει το προϊόν από το feed και δεν έχει όριο μήκους.
+
+**`get-skroutz-feed-rules`:** πλέον 37 ενότητες. `{ "sections": [ "specifications" ] }` τελειώνει με `Plugin checks: specifications.html`. Το `other_fields` κρατά μόνο Wholesale Price και InStock. Ο κανόνας του Skroutz: δεν επιτρέπεται HTML, αν το ίδιο `name` εμφανιστεί δύο φορές μετράει η τελευταία, και ένα spec για πληροφορία που έχει δικό της πεδίο (`manufacturer`, `mpn`, `color`, `size`, `author`, `country_of_origin`) αγνοείται.
+
+**Change log:** κάθε αλλαγή είναι μία εγγραφή με `setting` `specifications` και `before` / `after` ολόκληρη τη λίστα (`via` `admin` από τη φόρμα, `ability` από το `update-setting`). Διαβάζεται με `list-setting-changes`.
+
+**Όρια:**
+
+- Έως 10 χαρακτηριστικά. Λόγος: περίπου 1,2 KB libxml ανά spec ανά entry (έξω από το `memory_limit`), 290.000 entries με 10 specs περίπου 3,6 GB πριν και 2,0 GB μετά την αλλαγή του `saveXML()` (spec 016, task 4). Το streaming του XML (F-UP-013-01) θα επέτρεπε μεγαλύτερο όριο.
+- Μόνο χαρακτηριστικά ταξινομίας (`pa_*`). Όχι custom χαρακτηριστικά ανά προϊόντα, όχι δικό όνομα ανά χαρακτηριστικό, όχι μετάφραση του label, όχι specs μέσα σε `<variation>` μεγέθους.
+- Δεν έχει επαληθευτεί: πώς το Skroutz αποφασίζει ότι ένα spec επαναλαμβάνει ένα πεδίο, όριο στον αριθμό ή το μήκος των specs, και αν ο validator (`validator.skroutz.gr`) δέχεται `<specifications>` μετά από το `<variations>` ή CDATA σε `<spec>`. Αναφορά πελάτη για απόρριψη πηγαίνει σε developer.
+- Μετά από μια αλλαγή, το feed αλλάζει μόνο στην επόμενη δημιουργία, που ξεκινά άνθρωπος.
+
 ### Τι δεν μπορεί να κάνει ο βοηθός
 
 - **Δεν μπορεί να ξεκινήσει δημιουργία του feed.** Δεν υπάρχει ability `generate-feed` (απόφαση: η δημιουργία είναι βαριά και δεν ξεκινά από MCP). Το κουμπί **Update XML feed**, το WP-CLI και το πρόγραμμα παραμένουν οι τρόποι.
@@ -720,6 +767,7 @@ Spec: `docs/specs/014-outlet-expiration-date.md`. Οθόνη: **Digital Challeng
 - Δεν αλλάζει χωρίς άνθρωπο ό,τι επηρεάζει τιμές και περιεχόμενο στο Skroutz: `global_markup`, `shipping_cost`, `free_shipping`, φίλτρα και modes, `availability`, `include_backorders`, καθώς και το `cron_hours` και το `monitor_email`.
 - Δεν αλλάζει χωρίς ρητό ναι τα `season`, `size_fit`, `author`, `country_of_origin`: ένα `meta_key` βγάζει περιεχόμενο προϊόντος στο δημόσιο feed.
 - Δεν αλλάζει χωρίς ρητό ναι τα `outlet` και `expiration_date` (ρυθμίσεις): η πηγή `meta` με `meta_key` βγάζει περιεχόμενο προϊόντος στο δημόσιο feed.
+- Δεν αλλάζει χωρίς ρητό ναι το `specifications`: το preview πρέπει να δείχνει τα ονόματα των χαρακτηριστικών (`list-setting-values`), γιατί ένα χαρακτηριστικό, και κρυφό, βγαίνει στο δημόσιο feed.
 - Δεν καλεί το `update-product-fields` με `preview_token` πριν ο άνθρωπος δει το preview (γραμμές, `read_by_feed`, notices) και πει ρητά ναι, και δεν ξαναχρησιμοποιεί token. Αν το `read_by_feed` είναι `false`, το λέει: η τιμή αποθηκεύεται αλλά το feed δεν τη διαβάζει.
 - Δεν χρησιμοποιεί το `update-product-fields` για εκατοντάδες προϊόντα (όριο 50 ανά κλήση): προτείνει ετικέτα και πηγή Product tag.
 - Με `explain-product` και `preview-product-entry` λέει μόνο τι βρήκε και πού διορθώνεται. Δεν υπόσχεται ότι το feed άλλαξε: το αρχείο αλλάζει μόνο στην επόμενη δημιουργία, που ξεκινά άνθρωπος.
