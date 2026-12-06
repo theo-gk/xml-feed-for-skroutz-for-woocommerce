@@ -1607,8 +1607,17 @@ class Dicha_Skroutz_Feed_Creator {
 		$dom->formatOutput       = apply_filters( 'dicha_skroutz_feed_format_output', true, $this->feed_type );
 		$xml_string = $xml_data->asXML();
 		unset( $xml_data );
-		$dom->loadXML( $xml_string, LIBXML_PARSEHUGE );
+		$previous_errors = libxml_use_internal_errors( true );
+		$loaded          = $dom->loadXML( $xml_string, LIBXML_PARSEHUGE );
+		libxml_clear_errors();
+		libxml_use_internal_errors( $previous_errors );
 		unset( $xml_string );
+
+		// keep the previous feed when the new one is not valid XML
+		if ( ! $loaded ) {
+			$this->xml_creation_errors[] = 'The feed is not valid XML, the previous file is kept';
+			return;
+		}
 
 		// Include the required files for WP_Filesystem
 		if ( ! function_exists( 'WP_Filesystem' ) ) {
@@ -1789,11 +1798,7 @@ class Dicha_Skroutz_Feed_Creator {
 			return '';
 		}
 
-		// Remove ASCII control characters that are illegal in XML 1.0
-		// Allowed controls in XML 1.0 are: \x09 (tab), \x0A (lf), \x0D (cr)
-		$value = preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', ' ', (string) $value );
-
-		return trim( $value );
+		return Dicha_Skroutz_Feed_Xml_Text::clean( $value );
 	}
 
 

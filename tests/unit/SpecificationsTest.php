@@ -401,6 +401,16 @@ class SpecificationsTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertSame( 'Μέταλλο', $specs->for_group( $this->parent_values(), $group, [] )['specifications']['Υλικό'] );
 	}
 
+	/**
+	 * Kind: regression. A spec value with U+FFFF and an invalid byte still gives valid XML (F-UP-016-03).
+	 */
+	public function test_write_xml_gives_valid_xml_for_forbidden_characters(): void {
+		$node = $this->written( [ "Υλικό￿" => "Βαμβ�άκι￾" ], false );
+
+		$this->assertSame( 'Υλικό', (string) $node->specifications->spec['name'] );
+		$this->assertSame( 'Βαμβάκι', (string) $node->specifications->spec );
+	}
+
 	private function written( array $specs, bool $cdata ): SimpleXMLElement {
 		$product = new SimpleXMLElement( '<product><name>P</name></product>' );
 		Dicha_Skroutz_Feed_Specifications::write_xml( $product, $specs, $cdata );

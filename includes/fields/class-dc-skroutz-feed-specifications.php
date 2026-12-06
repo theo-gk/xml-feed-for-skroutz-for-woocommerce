@@ -179,12 +179,12 @@ class Dicha_Skroutz_Feed_Specifications {
 	}
 
 	/**
-	 * Control characters to spaces, trimmed.
+	 * Control characters (tab and line breaks too) to spaces, trimmed.
 	 *
 	 * @param string $text The text.
 	 */
 	private static function clean( string $text ): string {
-		return trim( (string) preg_replace( '/[\x00-\x1F\x7F]/', ' ', $text ) );
+		return Dicha_Skroutz_Feed_Xml_Text::clean( str_replace( [ "\t", "\n", "\r" ], ' ', $text ) );
 	}
 
 	/**
