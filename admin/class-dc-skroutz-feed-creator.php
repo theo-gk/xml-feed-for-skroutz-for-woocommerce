@@ -1753,12 +1753,12 @@ class Dicha_Skroutz_Feed_Creator {
 					// Exception: if additional images, then don't create sub-nodes, but add same-level nodes
 					if ( in_array( $node_name, $this->fields_in_cdata ) ) {
 						foreach ( $value as $additional_img_url ) {
-							$xml_data->addChildCData( $node_name, (string) $additional_img_url );
+							$xml_data->addChildCData( $node_name, $this->sanitize_xml_text( $additional_img_url ) );
 						}
 					}
 					else {
 						foreach ( $value as $additional_img_url ) {
-							$xml_data->addChild( $node_name, (string) $additional_img_url );
+							$xml_data->addChild( $node_name, $this->sanitize_xml_text( $additional_img_url ) );
 						}
 					}
 				}
