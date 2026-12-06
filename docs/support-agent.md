@@ -244,7 +244,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 
 ## Ποιος άλλαξε μια ρύθμιση (change log)
 
-Κάθε αλλαγή των 27 options (25 ρυθμίσεων, μαζί με τα προαιρετικά πεδία και τα Specifications, και 2 πρόσβασης AI) καταγράφεται στην option `dicha_skroutz_feed_change_log` (χωρίς autoload), μόνο από την έκδοση που την έφερε και μετά. Δεν έχει οθόνη. Δεν γράφεται όταν η τιμή δεν αλλάζει (δύο φορές Save Changes χωρίς αλλαγή = καμία εγγραφή). Δεν επαναφέρει τιμές, μόνο ενημερώνει.
+Κάθε αλλαγή των 29 options (27 ρυθμίσεων, μαζί με τα προαιρετικά πεδία και τα Specifications, και 2 πρόσβασης AI) καταγράφεται στην option `dicha_skroutz_feed_change_log` (χωρίς autoload), μόνο από την έκδοση που την έφερε και μετά. Δεν έχει οθόνη. Δεν γράφεται όταν η τιμή δεν αλλάζει (δύο φορές Save Changes χωρίς αλλαγή = καμία εγγραφή). Δεν επαναφέρει τιμές, μόνο ενημερώνει.
 
 - Έλεγχος (WP-CLI): `wp option get dicha_skroutz_feed_change_log --format=json`. Πρώτη η πιο πρόσφατη εγγραφή. Κρατούνται οι τελευταίες **100** εγγραφές, οι παλαιότερες σβήνονται. Αν η option λείπει, δεν έχει γίνει αλλαγή από την ενημέρωση και μετά.
 - Πεδία εγγραφής: `id`, `time` (Unix timestamp, UTC), `user_id` και `user_login` (ο χρήστης που έκανε την αλλαγή. `0` και κενό όταν δεν υπάρχει χρήστης, π.χ. WP-CLI ή cron), `via` (από πού), `option` (η option που άλλαξε), `changes` (λίστα) και `reason` (κενό, γεμίζει μόνο για AI ability).
@@ -260,7 +260,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 
 Όλες στη σελίδα **Digital Challenge → Skroutz/BestPrice XML**. Αποθηκεύονται από το `options.php` και κάθε option έχει δικό της sanitizer. Αποθηκεύονται χωρίς autoload.
 
-Autoload: το φίλτρο `wp_default_autoload_value` (WordPress 6.6+) δίνει `auto-off` στις 30 options όταν δημιουργούνται, από οποιοδήποτε αίτημα (και WP-CLI, cron, REST). Σε WordPress 6.0 έως 6.5 το φίλτρο δεν υπάρχει και μια option που δημιουργείται πρώτη φορά από τη φόρμα μπορεί να φορτώνεται αυτόματα (μικρές τιμές, χωρίς πρακτικό πρόβλημα). Όσες είναι ήδη αποθηκευμένες με `off`/`no` δεν αλλάζουν. Έλεγχος: `SELECT autoload FROM wp_options WHERE option_name = '<option>'`.
+Autoload: το φίλτρο `wp_default_autoload_value` (WordPress 6.6+) δίνει `auto-off` στις 29 options όταν δημιουργούνται, από οποιοδήποτε αίτημα (και WP-CLI, cron, REST). Σε WordPress 6.0 έως 6.5 το φίλτρο δεν υπάρχει και μια option που δημιουργείται πρώτη φορά από τη φόρμα μπορεί να φορτώνεται αυτόματα (μικρές τιμές, χωρίς πρακτικό πρόβλημα). Όσες είναι ήδη αποθηκευμένες με `off`/`no` δεν αλλάζουν. Έλεγχος: `SELECT autoload FROM wp_options WHERE option_name = '<option>'`.
 
 Οι sanitizers τρέχουν όταν αποθηκεύεις από τη φόρμα και όταν αλλάζει ρύθμιση το `update-setting` (το καλεί ρητά). Αλλαγή με `wp option update`, κώδικα ή REST γράφει την τιμή όπως δόθηκε, χωρίς έλεγχο. Οι τρεις αριθμητικές ρυθμίσεις (Global Price Increase, Fixed Shipping Cost, Free Shipping over) ελέγχονται πια και στον server: αρνητικό ή μη αριθμητικό (`abc`, `10%`) κρατά την αποθηκευμένη τιμή.
 
@@ -739,7 +739,7 @@ Spec: `docs/specs/016-specifications.md`. Οθόνη: **Digital Challenge → Sk
 
 **`list-setting-values`, `setting` `specifications`:** `"value_kind": "attribute_slug"`, `"taxonomy": null`, `stored`: `[ { "value": "yliko", "name": "Υλικό", "path": null, "exists": true } ]` (`exists` false για σβησμένο χαρακτηριστικό).
 
-**`preview-product-entry`, `explain-product`:** το node `specifications` φαίνεται ως map όνομα → τιμή (το τελευταίο κλειδί του entry), για κάθε entry ενός variable προϊόντος με τη δική του τιμή. Εδώ φαίνεται και αν ένα spec παραλείφθηκε επειδή ο κόμβος του έχει τιμή.
+**`preview-product-entry`, `explain-product`:** το `preview-product-entry` επιστρέφει στα `entries` το node `specifications` ως αντικείμενο όνομα → τιμή (το τελευταίο κλειδί του entry, χωρίς κενά και χωρίς χαρακτήρες ελέγχου), ένα ανά entry· σε variable προϊόν κάθε entry έχει τη δική του τιμή. Ένα spec που παραλείφθηκε (ο κόμβος του έχει τιμή) απλώς δεν υπάρχει στο αντικείμενο: δεν υπάρχει ξεχωριστό μήνυμα. Το `explain-product` δεν επιστρέφει το node: δείχνει τα `warnings` του entry (και το `specifications.html`).
 
 **Προειδοποίηση κόμβου:** rule id `specifications.html`, μήνυμα `The value contains HTML.`, ενότητα και πεδίο `specifications`, τιμή `<όνομα>: <τιμή>`. Ελέγχεται κάθε ζεύγος (HTML στο όνομα ή στην τιμή). Δεν βγάζει το προϊόν από το feed και δεν έχει όριο μήκους.
 
