@@ -394,10 +394,10 @@ class SpecificationsTest extends Dicha_Skroutz_Feed_Test_Case {
 	 * Kind: logic. The skip rule applies to a group entry too.
 	 */
 	public function test_for_group_applies_the_skip_rule(): void {
-		$specs = $this->specs( [ 'yliko' ], [ 'pa_yliko' => [ 'season' ] ] );
+		$specs = $this->specs( [ 'yliko', 'availability' ], [ 'pa_yliko' => [ 'season' ] ] );
 		$group = [ $this->variation( 'metallo' ) ];
 
-		$this->assertSame( [], $specs->for_group( $this->parent_values(), $group, [ 'season' => 'SS26' ] ) );
+		$this->assertSame( [ 'specifications' => [ 'Διαθεσιμότητα' => 'Διαθέσιμο' ] ], $specs->for_group( $this->parent_values(), $group, [ 'season' => 'SS26' ] ) );
 		$this->assertSame( 'Μέταλλο', $specs->for_group( $this->parent_values(), $group, [] )['specifications']['Υλικό'] );
 	}
 
