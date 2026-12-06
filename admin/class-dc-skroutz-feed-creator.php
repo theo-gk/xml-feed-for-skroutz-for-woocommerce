@@ -1605,7 +1605,10 @@ class Dicha_Skroutz_Feed_Creator {
 		$dom                     = new DOMDocument( '1.0' );
 		$dom->preserveWhiteSpace = false;
 		$dom->formatOutput       = apply_filters( 'dicha_skroutz_feed_format_output', true, $this->feed_type );
-		$dom->loadXML( $xml_data->asXML(), LIBXML_PARSEHUGE );
+		$xml_string = $xml_data->asXML();
+		unset( $xml_data );
+		$dom->loadXML( $xml_string, LIBXML_PARSEHUGE );
+		unset( $xml_string );
 
 		// Include the required files for WP_Filesystem
 		if ( ! function_exists( 'WP_Filesystem' ) ) {
