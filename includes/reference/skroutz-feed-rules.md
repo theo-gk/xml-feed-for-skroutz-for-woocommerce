@@ -262,6 +262,21 @@ Node: `expiration_date`. Required: no. Max: 255 characters.
 
 Plugin checks: expiration_date.max_length, expiration_date.date_format
 
+## Specifications {#specifications}
+
+Node: `specifications`, one `spec` per specification (`<spec name="...">value</spec>`). Required: no. Max: none stated.
+
+- Skroutz (EN, EL): arbitrary product-specific attributes as key-value pairs, the product attributes that no basic XML field covers. The `name` XML attribute is the name, the text is the value.
+- Skroutz stores these extra attributes and may use them internally for catalogue enrichment.
+- Names and values must not contain HTML notation.
+- If the same `name` appears more than once, the last occurrence is taken into consideration.
+- Not for information a dedicated feed field already covers (for example `manufacturer`, `mpn`, `color`, `size`, `author`, `country_of_origin`): such entries are ignored.
+- Product level only: a size `<variation>` has no specifications.
+- Limits on the number of specs, the length of a name or value, and how Skroutz matches a name to a dedicated field are not stated.
+- The plugin writes the product attributes the shop chose (at most 10): the attribute label from Products > Attributes as the name, the product's terms joined with `, ` as the value (a value is cut to 1,024 characters), in the order of the product page, with the value in CDATA. An attribute used for variations gives each entry the value of its own variations ("Any" gives the parent's terms). An attribute is left out of an entry whose own node already holds its value (manufacturer, color, size, season, size_fit, author, country_of_origin). The node is the last one in the product.
+
+Plugin checks: specifications.html
+
 ## Size Variations {#size_variations}
 
 Node: `variations`. Required: no (footnote 4: recommended where sizes are required). Max: none stated.
@@ -352,7 +367,6 @@ Plugin checks: variation_outlet.yes_no
 Not written by the plugin. Required: no.
 
 - Wholesale Price: 2 decimals, `>= 0`, without VAT.
-- Specifications (`<spec name>`): no HTML, not for fields that already exist.
 - InStock: deprecated.
 
 Plugin checks: none

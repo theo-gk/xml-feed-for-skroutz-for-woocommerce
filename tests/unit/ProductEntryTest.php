@@ -11,6 +11,7 @@ require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-val
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-field-formats.php';
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-optional-fields.php';
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-entry-fields.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-specifications.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-creator.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-node-warnings.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-product-entry.php';

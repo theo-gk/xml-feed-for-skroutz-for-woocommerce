@@ -12,6 +12,7 @@ require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-val
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-field-formats.php';
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-optional-fields.php';
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-entry-fields.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-specifications.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-creator.php';
 
 class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
@@ -497,6 +498,93 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * Stubs the attribute labels and the chosen specifications.
+	 *
+	 * @param string[] $slugs The attributes chosen, without pa_.
+	 */
+	private function choose_specifications( array $slugs ): void {
+		$this->options['dicha_skroutz_feed_specifications'] = $slugs;
+		$this->taxonomies                                   = [ 'pa_yliko', 'pa_color' ];
+		Functions\when( 'wc_get_attribute_taxonomies' )->justReturn(
+			[
+				(object) [ 'attribute_name' => 'yliko', 'attribute_label' => 'Υλικό' ],
+				(object) [ 'attribute_name' => 'color', 'attribute_label' => 'Χρώμα' ],
+			]
+		);
+	}
+
+	/**
+	 * Kind: logic. A simple node ends with specifications when an attribute is chosen, and has none when nothing is.
+	 */
+	public function test_simple_node_ends_with_specifications(): void {
+
+		$this->stub_cache( false, true );
+		$this->choose_specifications( [ 'yliko' ] );
+		$this->terms[7]['pa_yliko'] = [ $this->make_term( 'xylo', 'Wood' ), $this->make_term( 'metallo', 'Metal' ) ];
+		$this->simple_product( 7, [ 'attributes' => [ 'pa_yliko' => new WC_Product_Attribute( [ 'name' => 'pa_yliko' ] ) ] ] );
+
+		$node = $this->creator()->preview_product( 7 )['nodes'][7];
+
+		$this->assertSame( 'specifications', array_key_last( $node ) );
+		$this->assertSame( [ 'Υλικό' => 'Wood, Metal' ], $node['specifications'] );
+
+		$this->options['dicha_skroutz_feed_specifications'] = [];
+		$this->assertArrayNotHasKey( 'specifications', $this->creator()->preview_product( 7 )['nodes'][7] );
+	}
+
+	/**
+	 * Kind: logic. Each group node gets the value of its own variation; an attribute set as Color is skipped where the group
+	 * has a color and kept where it has none.
+	 */
+	public function test_group_nodes_get_their_own_specifications_and_skip_the_color_node(): void {
+
+		$this->stub_cache( false, true );
+		$this->choose_specifications( [ 'yliko' ] );
+		$this->options['dicha_skroutz_feed_color'] = [ 'yliko' ];
+		$this->terms[7]['pa_yliko']                = [ $this->make_term( 'xylo', 'Wood' ), $this->make_term( 'metallo', 'Metal' ) ];
+		Functions\when( 'get_term_by' )->justReturn( false );
+		add_filter(
+			'dicha_skroutz_feed_custom_color',
+			static function ( $color, $product ) {
+				return 8 === $product->get_id() ? 'Wood' : $color;
+			},
+			10,
+			2
+		);
+		$variations = [];
+		foreach ( [ 8 => 'xylo', 9 => 'metallo' ] as $id => $slug ) {
+			$variations[] = new class( [ 'id' => $id, 'parent_id' => 7, 'price' => '10', 'image_id' => 11, 'attributes' => [ 'pa_yliko' => $slug ], 'variation_attributes' => [ 'pa_yliko' => $slug ] ] ) extends WC_Product_Variation {
+				public function get_manage_stock( $context = 'view' ) {
+					return 'parent';
+				}
+			};
+		}
+		$this->products[7] = new WC_Product_Variable(
+			[
+				'id'                   => 7,
+				'name'                 => 'Table',
+				'permalink'            => 'https://example.test/?p=7',
+				'image_id'             => 11,
+				'children'             => [ 8, 9 ],
+				'variations'           => $variations,
+				'attributes'           => [ 'pa_yliko' => new WC_Product_Attribute( [ 'name' => 'pa_yliko', 'variation' => true ] ) ],
+				'variation_attributes' => [ 'pa_yliko' => [ 'xylo', 'metallo' ] ],
+			]
+		);
+
+		$nodes = $this->creator()->preview_product( 7 )['nodes'];
+
+		$this->assertCount( 2, $nodes );
+		$values = [];
+		foreach ( $nodes as $node ) {
+			$values[ $node['color'] ?? '' ] = $node;
+		}
+		$this->assertArrayNotHasKey( 'specifications', $values['Wood'] );
+		$this->assertSame( 'specifications', array_key_last( $values[''] ) );
+		$this->assertSame( [ 'Υλικό' => 'Metal' ], $values['']['specifications'] );
+	}
+
+	/**
 	 * Kind: logic. The default CDATA list holds the optional nodes, after the ones of today.
 	 */
 	public function test_cdata_list_holds_the_optional_nodes(): void {
@@ -509,8 +597,8 @@ class CreatorPreviewTest extends Dicha_Skroutz_Feed_Test_Case {
 		$property->setAccessible( true );
 
 		$this->assertSame(
-			[ 'additional_imageurl', 'season', 'size_fit', 'author', 'country_of_origin', 'expiration_date' ],
-			array_slice( $property->getValue( $creator ), -6 )
+			[ 'additional_imageurl', 'season', 'size_fit', 'author', 'country_of_origin', 'expiration_date', 'spec' ],
+			array_slice( $property->getValue( $creator ), -7 )
 		);
 	}
 

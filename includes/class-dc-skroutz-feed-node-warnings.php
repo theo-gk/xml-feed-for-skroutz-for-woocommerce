@@ -119,6 +119,8 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 			}
 		}
 
+		$ids[] = 'specifications.html';
+
 		return array_values( array_unique( $ids ) );
 	}
 
@@ -256,6 +258,10 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 			if ( 'variations' === $key ) {
 				continue;
 			}
+			if ( 'specifications' === $key && '' === $prefix ) {
+				array_push( $hits, ...$this->check_specifications( $data[ $key ], $id ) );
+				continue;
+			}
 			$field  = $prefix . $key;
 			$config = $fields[ $key ] ?? null;
 			$values = 'additional_imageurl' === $key ? $this->images( $data ) : [ $data[ $key ] ?? null ];
@@ -268,6 +274,27 @@ class Dicha_Skroutz_Feed_Node_Warnings {
 				if ( is_scalar( $raw ) && 1 === preg_match( '/<\/?[a-z][a-z0-9]*\b[^>]*>/i', $value ) ) {
 					$hits[] = $this->hit( 'general.html', 'general', $field, $id, $value );
 				}
+			}
+		}
+
+		return $hits;
+	}
+
+	/**
+	 * Checks the pairs of the specifications: HTML in a name or a value.
+	 *
+	 * @param mixed $specs The name => value map of the node.
+	 */
+	private function check_specifications( $specs, string $id ): array {
+		$hits = [];
+		if ( ! is_array( $specs ) ) {
+			return $hits;
+		}
+		foreach ( $specs as $name => $raw ) {
+			$name  = $this->read( (string) $name );
+			$value = $this->read( $raw );
+			if ( 1 === preg_match( '/<\/?[a-z][a-z0-9]*\b[^>]*>/i', $name . ' ' . $value ) ) {
+				$hits[] = $this->hit( 'specifications.html', 'specifications', 'specifications', $id, $name . ': ' . $value );
 			}
 		}
 

@@ -193,6 +193,19 @@ class NodeWarningsTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * Kind: logic. HTML in the name or the value of a specification gives specifications.html, with the pair shown.
+	 */
+	public function test_specifications_html_on_a_name_and_on_a_value(): void {
+		$this->assertSame( [], $this->rules( $this->node( [ 'specifications' => [ 'Υλικό' => 'Ξύλο, size <5' ] ] ) ) );
+		$this->assertSame( [ 'specifications.html' ], $this->rules( $this->node( [ 'specifications' => [ '<b>Υλικό</b>' => 'Ξύλο' ] ] ) ) );
+		$this->assertSame( [ 'specifications.html' ], $this->rules( $this->node( [ 'specifications' => [ 'Υλικό' => 'a<br/>b' ] ] ) ) );
+
+		$hits = ( new Dicha_Skroutz_Feed_Node_Warnings() )->check_node( $this->node( [ 'specifications' => [ 'Υλικό' => 'a<br/>b' ] ] ) );
+		$this->assertSame( 'specifications', $hits[0]['section'] );
+		$this->assertSame( 'Υλικό: a<br/>b', $hits[0]['value'] );
+	}
+
+	/**
 	 * Kind: logic. outlet takes Y, N, Yes and No only (also in a size item); expiration_date warns above 255 characters and
 	 * for a value that is not YYYY-MM-DD.
 	 */
