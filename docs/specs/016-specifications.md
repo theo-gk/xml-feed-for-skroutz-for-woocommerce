@@ -425,16 +425,6 @@ decides: fix now, new task, or reject. The requirements above never change becau
 Each one starts with its ID, `[F-UP-<spec number>-<n>]`, so that it can be named exactly. When one is fixed or rejected,
 its line is removed and its ID is never used again: the `Next:` line only goes up.
 
-- [F-UP-016-05] (minor, code review of the follow-up fixes) `includes/class-dc-skroutz-feed-product-explainer.php:213`: when a
-  site sets `specifications => []` through `dicha_skroutz_feed_custom_node_data`, `explain-product` returns `[]` (a JSON list)
-  where the schema says object or null, and an MCP client may refuse it. The plugin itself never builds an empty node.
-  Fix: return null unless the node is a non-empty array.
-- [F-UP-016-06] (minor, code review of the follow-up fixes) `tests/unit/SpecificationsTest.php:409`: the line holds a raw 0xFF
-  byte and raw U+FFFF/U+FFFE; an editor or a git filter may change them unseen. Fix: escapes `"\xFF"`, `"\u{FFFF}"`,
-  `"\u{FFFE}"`, as `XmlTextTest` does.
-- [F-UP-016-07] (low, security review of the follow-up fixes) `admin/class-dc-skroutz-feed-creator.php:1756,1761`:
-  `additional_imageurl` values do not go through `Dicha_Skroutz_Feed_Xml_Text::clean()` (code older than 016). An attachment
-  URL with a bad byte would make `loadXML()` fail: the previous feed is kept, but the feed stops updating until it is fixed.
-  Fix: clean those values too.
+None open: F-UP-016-01 to 07 were fixed in PR #18 at Theo's request.
 
 Next: [F-UP-016-08]

@@ -5,17 +5,17 @@ Kickoff: parallel specs = not asked (the order 013 → 014 → 016 → 015 is se
 ## Cost and time
 | agent | runs | minutes | steps | max context | est. USD |
 |---|---|---|---|---|---|
-| supervisor | 1 | 1394 | 71 | 322k | 12.48 |
-| docs-writer | 2 | 5 | 32 | 148k | 1.08 |
-| code-reviewer | 2 | 10 | 60 | 149k | 3.19 |
+| supervisor | 1 | 1406 | 90 | 322k | 13.96 |
+| docs-writer | 3 | 5 | 37 | 148k | 1.20 |
 | test-engineer | 1 | 2 | 5 | 72k | 0.36 |
-| security-reviewer | 2 | 6 | 40 | 96k | 1.79 |
+| security-reviewer | 3 | 7 | 47 | 96k | 2.07 |
+| code-reviewer | 3 | 11 | 65 | 149k | 3.45 |
 | architect | 1 | 1039 | 124 | 365k | 11.50 |
 | performance-reviewer | 2 | 18 | 34 | 160k | 4.07 |
 | qa-release | 1 | 5 | 11 | 52k | 0.26 |
 | browser-qa | 1 | 5 | 55 | 218k | 1.75 |
-| implementer | 5 | 100 | 142 | 95k | 2.71 |
-| **total** | 17 agent runs, 1 sessions | 2585 | | | **39.19** |
+| implementer | 6 | 102 | 156 | 95k | 2.93 |
+| **total** | 21 agent runs, 1 sessions | 2600 | | | **41.54** |
 
 Usage-limit messages: 0. Estimated at API list prices. Supervisor minutes are session length, not working time; the
 architect's minutes include the time the spec waited for Theo's answers (the architect was resumed twice: after the
@@ -32,9 +32,10 @@ performance-reviewer three times).
 - Review round 1: code PASS, security PASS, performance PASS
 - Round 2: not needed · Blockers: 0 · Follow-ups: 4, all fixed in this PR at Theo's request (one implementer run, delta
   review code PASS and security PASS at 4fb6b1d; performance not re-run: the normal path keeps one cleaning pass per value),
-  which left 3 new ones (F-UP-016-05 to 07)
+  which left 3 new ones (F-UP-016-05 to 07), also fixed at Theo's request (one implementer run, delta review code PASS
+  and security PASS at 2b42669, then a whitespace-only commit). Open follow-ups: 0
 - Browser QA: PASS, steps 5/5, fix needed: no
-- Docs writer: ran (three times: guides, then counts and what `explain-product` shows, then the follow-up fixes), spec/code differences found: 2
+- Docs writer: ran (four times: guides, then counts and what `explain-product` shows, then each batch of follow-up fixes), spec/code differences found: 2
   (registry description shorter than the spec; `explain-product` returns warnings, not the node)
 - Human interventions beyond the spec approval: 2 (open question 2 changed: the label as it is, no translation handling;
   after the PR was ready, Theo asked to fix the four follow-ups in this PR and for invalid characters to be dropped so the
