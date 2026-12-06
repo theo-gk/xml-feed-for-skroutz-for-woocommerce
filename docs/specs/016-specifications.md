@@ -425,4 +425,23 @@ decides: fix now, new task, or reject. The requirements above never change becau
 Each one starts with its ID, `[F-UP-<spec number>-<n>]`, so that it can be named exactly. When one is fixed or rejected,
 its line is removed and its ID is never used again: the `Next:` line only goes up.
 
-Next: [F-UP-016-01]
+- [F-UP-016-01] (minor, code review round 1; docs-writer saw it too) `admin/class-dc-skroutz-feed-settings-registry.php:352`:
+  the `specifications` description is shorter than the text of "AI abilities (MCP)": it drops the node name, the label as the
+  name, the list of nodes that cause a skip ("an optional field" can be read as including outlet and expiration_date) and
+  "Size and Color may be chosen". An assistant may explain a missing spec wrongly. Fix: the spec's text as written.
+- [F-UP-016-02] (low, code review round 1) `includes/fields/class-dc-skroutz-feed-specifications.php:282-284`,
+  `tests/unit/SpecificationsTest.php:396-402`: `for_group()` drops parent items whose key is not chosen, input `values()`
+  never produces (same feed with or without it); `test_for_group_applies_the_skip_rule` feeds such an item, so its first
+  assertion tests the guard, not requirement 7. Fix: `specs( [ 'yliko', 'availability' ] )`, expect
+  `[ 'specifications' => [ 'Διαθεσιμότητα' => 'Διαθέσιμο' ] ]`; the guard may stay or go.
+- [F-UP-016-03] (low, security review round 1) `admin/class-dc-skroutz-feed-creator.php:1610`,
+  `includes/fields/class-dc-skroutz-feed-specifications.php:187`: a term with U+FFFE/U+FFFF or invalid UTF-8 (bad import, or
+  `dicha_skroutz_feed_custom_node_data`) makes `loadXML()` fail, and `skroutz.xml` is replaced by the XML declaration alone
+  until the term is fixed. Already possible through name and description before 016. Fix: check `loadXML()`'s result and keep
+  the previous feed with an entry in `xml_creation_errors`; one cleaner with `/u` that also drops `\x{FFFE}\x{FFFF}`, for
+  `sanitize_xml_text()` and `Dicha_Skroutz_Feed_Specifications::clean()`.
+- [F-UP-016-04] (low, docs-writer) "AI abilities (MCP)" says `explain-product` shows the node; it returns only the entry's
+  warnings (`specifications.html` among them), as for the other nodes; `preview-product-entry` shows the node. The guides
+  describe the code. Decide: leave as is, or have `explain-product` show the node.
+
+Next: [F-UP-016-05]
