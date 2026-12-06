@@ -3,6 +3,35 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## After spec 016: 015 on hold, the next specs (Theo, 2026-12-06)
+
+- **015, Wholesale Price: approved and on hold.** The spec is written and approved
+  (`docs/specs/015-wholesale-price.md`, open questions 1 to 6 as recommended) and is not built now
+  ("ας είναι έτοιμο ως spec/πλάνο, αλλά δεν θα το υλοποιήσουμε τώρα"). Nothing of it is in the code.
+  When it resumes: branch `feature/015-wholesale-price` from `dev`, then stage 2 of the feature flow
+  (test-engineer: yes), kickoff question 2 (browser QA) asked again. Re-check the spec against what
+  `dev` holds by then (line numbers of the creator, the rules file's section count and header date).
+- **Why it waits:** the costs would go into a file anyone can download if they know or guess its
+  URL; Theo: exposing the cost publicly is bad (spec 015, open question 4).
+- **017, non-guessable feed file name (next spec, to be written).** Theo's requirements:
+  - The feed file name gets a random suffix, so that nobody can guess the URL and read the feed.
+  - Existing installs: a checkbox on the settings page lets the admin opt in. Nothing changes
+    until they do, so Skroutz never gets a 404 after an update; after opting in the admin changes
+    the feed URL at Skroutz.
+  - New installs: the random name is used from the start, with no checkbox shown.
+  - For the architect: how a new install is told from an existing one (an activation marker, an
+    existing feed file or option…); what happens to the old file after the opt-in (deleted at
+    once, kept for a while, a redirect?); the same file goes to BestPrice (its URL too); the
+    filter `dicha_skroutz_feed_custom_xml_filename` (`includes/class-dc-skroutz-feed-paths.php`)
+    stays public API, and the upload folder `dc-export-feeds/` is shared with the other DC feed
+    plugins (AGENTS.md: never rename it); whether the folder can list its files (a random name
+    does not help if it can); where the URL is shown (settings page, `get-status`,
+    WP-CLI/server cron output, the guides); whether the suffix can be regenerated; whether an AI
+    assistant may opt in (it changes the URL Skroutz reads); the change log; uninstall.
+- **Streaming the XML (F-UP-013-01):** a later spec of its own (spec 015, open question 6 (b)), no
+  number yet.
+- **Order after 017:** not decided (015, streaming).
+
 ## Specs 013 to 016, the new Skroutz feed fields (Theo, 2026-12-04)
 
 Skroutz added fields to its XML specification between March and June 2026 that the plugin does
@@ -141,6 +170,9 @@ architect" lists what Theo left open.
   - For the architect: it sends the shop's cost to a third party, so off by default, and `logic`
     tests (money). Which WooCommerce version has the native cost of goods is UNVERIFIED (minimum
     here 6.5.0).
+  - **Kickoff and approval (Theo, 2026-12-06):** sources WooCommerce's Cost of Goods Sold and a
+    custom field (meta key), no plugin-owned field; open questions 1 to 6 as recommended (spec 015
+    → Open questions). Approved, then put on hold: see "After spec 016" above.
 - **Common to the four specs (architect's plan, 2026-12-04):**
   - An empty value writes no node. A shop that sets nothing new gets the same feed byte for byte
     (spec 006 → Acceptance criteria).
