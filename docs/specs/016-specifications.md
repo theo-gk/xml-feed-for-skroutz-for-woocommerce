@@ -1,6 +1,6 @@
 # Spec 016: Specifications in the feed
 
-Status: draft · Size: M · Depends on: 014 (merged, PR #17) · Branch: feature/016-specifications
+Status: approved (Theo, 2026-12-06; open question 2 changed: the label as it is, no translation) · Size: M · Depends on: 014 (merged, PR #17) · Branch: feature/016-specifications
 
 Plan: `docs/decisions.md` → "Specs 013 to 016, the new Skroutz feed fields (Theo, 2026-12-04)": the Specifications row,
 "016, Specifications" and "Common to the four specs". Built on specs 013 and 014 (`includes/fields/`, nodes added with
