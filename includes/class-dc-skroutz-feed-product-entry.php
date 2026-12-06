@@ -267,7 +267,7 @@ class Dicha_Skroutz_Feed_Product_Entry {
 			return '';
 		}
 
-		return trim( (string) preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', ' ', (string) $value ) );
+		return Dicha_Skroutz_Feed_Xml_Text::clean( $value );
 	}
 
 

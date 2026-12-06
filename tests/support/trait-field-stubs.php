@@ -121,6 +121,16 @@ trait Dicha_Skroutz_Feed_Field_Stubs {
 		return $this->make_product( $type, [ 'id' => $id, 'attributes' => $built ] );
 	}
 
+	/**
+	 * A term object as wc_get_object_terms() returns it (slug and name; the name as stored, HTML-escaped).
+	 */
+	protected function make_term( string $slug, string $name ): stdClass {
+		return (object) [
+			'slug' => $slug,
+			'name' => $name,
+		];
+	}
+
 	protected function make_product( string $type, array $props ): WC_Product {
 		if ( 'variation' === $type ) {
 			return new WC_Product_Variation( $props );

@@ -10,6 +10,7 @@ require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings.php'
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings-registry.php';
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-value-source.php';
 require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-optional-fields.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-specifications.php';
 
 class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 
@@ -35,6 +36,9 @@ class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 					return strtolower( preg_replace( '/[^a-zA-Z0-9_\-]/', '', (string) $key ) );
 				},
 				'wp_unslash'    => null,
+				'sanitize_title' => static function ( $title ) {
+					return strtolower( trim( (string) $title ) );
+				},
 				'wc_clean'      => static function ( $value ) {
 					return is_array( $value ) ? array_map( 'wc_clean', $value ) : trim( strip_tags( (string) $value ) );
 				},
@@ -263,6 +267,31 @@ class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->assertSame( $expected, $once );
 		$this->assertSame( $once, $this->run_for( $option, 'sanitize_' . $field, $once ) );
+	}
+
+	/**
+	 * logic: the Specifications list keeps the first 10 distinct slugs, drops a nested item, gives [] when nothing is posted
+	 * and keeps the stored list on a truncated save (the cap that bounds the cost of the feed).
+	 */
+	public function test_specifications_are_capped_and_kept_on_a_truncated_save(): void {
+
+		$option = 'dicha_skroutz_feed_specifications';
+		$posted = [];
+		for ( $i = 1; $i <= 11; $i++ ) {
+			$posted[] = 'attr' . $i;
+		}
+
+		$this->assertSame( array_slice( $posted, 0, 10 ), $this->run_for( $option, 'sanitize_specifications', $posted ) );
+		$this->assertSame( [ 'yliko', 'color' ], $this->run_for( $option, 'sanitize_specifications', [ 'yliko', [ 'x' ], 'pa_yliko', 'color' ] ) );
+		$this->assertSame( [], $this->run_for( $option, 'sanitize_specifications', null ) );
+
+		$GLOBALS['pagenow']        = 'options.php';
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST['option_page']      = Dicha_Skroutz_Feed_Settings::OPTION_GROUP;
+		Functions\when( 'add_settings_error' )->justReturn( null );
+		$this->stored[ $option ] = [ 'yliko' ];
+
+		$this->assertSame( [ 'yliko' ], $this->run_for( $option, 'sanitize_specifications', [ 'other' ] ) );
 	}
 
 	/**

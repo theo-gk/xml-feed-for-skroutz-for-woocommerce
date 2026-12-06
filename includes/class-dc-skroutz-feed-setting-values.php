@@ -42,6 +42,7 @@ class Dicha_Skroutz_Feed_Setting_Values {
 		'author'            => '',
 		'country_of_origin' => '',
 		'outlet'            => 'product_tag',
+		'specifications'    => '',
 	];
 
 	/**

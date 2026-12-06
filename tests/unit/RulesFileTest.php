@@ -13,7 +13,7 @@ class RulesFileTest extends Dicha_Skroutz_Feed_Test_Case {
 	private const SECTION_IDS = [
 		'general', 'unique_id', 'name', 'product_link', 'image_link', 'additional_image_link', 'category_name',
 		'price', 'vat_rate', 'availability', 'manufacturer', 'mpn', 'ean', 'size', 'weight', 'shipping_costs',
-		'color', 'description', 'quantity', 'season', 'size_fit', 'author', 'country_of_origin', 'outlet', 'expiration_date', 'size_variations', 'variation_unique_id',
+		'color', 'description', 'quantity', 'season', 'size_fit', 'author', 'country_of_origin', 'outlet', 'expiration_date', 'specifications', 'size_variations', 'variation_unique_id',
 		'variation_availability',
 		'variation_size', 'variation_quantity', 'variation_price', 'variation_link', 'variation_mpn',
 		'variation_ean', 'variation_outlet', 'other_fields',
@@ -110,7 +110,7 @@ class RulesFileTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * Kind: logic. the shipped file has the 36 section ids of the facts table, in order, and the header names
+	 * Kind: logic. the shipped file has the 37 section ids of the facts table, in order, and the header names
 	 * both sources and the reading date.
 	 */
 	public function test_shipped_file_has_every_section_and_a_complete_header(): void {

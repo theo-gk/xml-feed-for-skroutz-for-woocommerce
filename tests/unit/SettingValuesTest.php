@@ -8,6 +8,7 @@ use Brain\Monkey\Functions;
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-settings-registry.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-setting-values.php';
+require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-specifications.php';
 
 class SettingValuesTest extends Dicha_Skroutz_Feed_Test_Case {
 
@@ -318,6 +319,35 @@ class SettingValuesTest extends Dicha_Skroutz_Feed_Test_Case {
 		$author                                     = $this->reader()->report( 'author', '', [], 0, 10 );
 		$this->assertSame( [], $author['stored'] );
 		$this->assertSame( 0, $author['stored_count'] );
+	}
+
+	/**
+	 * logic: specifications lists each stored slug with its name, exists false for a deleted attribute.
+	 */
+	public function test_specifications_lists_its_slugs_with_names(): void {
+		$this->options['dicha_skroutz_feed_specifications'] = [ 'color', 'gone' ];
+
+		$report = $this->reader()->report( 'specifications', '', [], 0, 10 );
+
+		$this->assertSame( 'attribute_slug', $report['value_kind'] );
+		$this->assertNull( $report['taxonomy'] );
+		$this->assertSame(
+			[
+				[
+					'value'  => 'color',
+					'name'   => 'Χρώμα',
+					'path'   => null,
+					'exists' => true,
+				],
+				[
+					'value'  => 'gone',
+					'name'   => null,
+					'path'   => null,
+					'exists' => false,
+				],
+			],
+			$report['stored']
+		);
 	}
 
 	/**

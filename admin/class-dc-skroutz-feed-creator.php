@@ -125,6 +125,13 @@ class Dicha_Skroutz_Feed_Creator {
 	private ?Dicha_Skroutz_Feed_Optional_Fields $optional_fields = null;
 
 	/**
+	 * The Specifications (product attributes written as spec nodes) of the feed.
+	 *
+	 * @var Dicha_Skroutz_Feed_Specifications|null
+	 */
+	private ?Dicha_Skroutz_Feed_Specifications $specifications = null;
+
+	/**
 	 * The Outlet and Expiration Date of the feed (also read from the variations).
 	 *
 	 * @var Dicha_Skroutz_Feed_Entry_Fields|null
@@ -403,6 +410,7 @@ class Dicha_Skroutz_Feed_Creator {
 
 				$node_data += $this->optional_fields->for_node( $product );
 				$node_data += $this->entry_fields->for_node( $product );
+				$node_data += $this->specifications->for_node( $product, $node_data );
 
 				$node_data = apply_filters( 'dicha_skroutz_feed_custom_node_data', $node_data, $product, [], $this->feed_type );
 
@@ -563,6 +571,8 @@ class Dicha_Skroutz_Feed_Creator {
 
 					$entry_parent_values = $this->entry_fields->values( $product );
 
+					$specs_parent_values = $this->specifications->values( $product );
+
 					foreach ( $variations_groups as $variations_group ) {
 
 						$this->entry_group_outlet = $this->entry_fields->group_outlet( $entry_parent_values['outlet'], $variations_group['group_variations'] );
@@ -579,6 +589,7 @@ class Dicha_Skroutz_Feed_Creator {
 
 						$node_data += $optional_nodes;
 						$node_data += $this->entry_fields->for_group( $entry_parent_values, $this->entry_group_outlet );
+						$node_data += $this->specifications->for_group( $specs_parent_values, $variations_group['group_variations'], $node_data );
 
 						$node_data = apply_filters( 'dicha_skroutz_feed_custom_node_data', $node_data, $product, $variations_group, $this->feed_type );
 
@@ -827,6 +838,7 @@ class Dicha_Skroutz_Feed_Creator {
 			'tags_incl_mode'            => get_option( 'dicha_skroutz_incl_excl_mode_tags' ),
 			'cats_with_no_vars_support' => (array) apply_filters( 'dicha_skroutz_feed_cats_with_no_variations_support', [], $this->feed_type ),
 			'optional_fields'           => Dicha_Skroutz_Feed_Optional_Fields::stored_configs(),
+			'specifications'            => Dicha_Skroutz_Feed_Specifications::stored_slugs(),
 		];
 
 		$this->options = apply_filters( 'dicha_skroutz_feed_custom_options', $options, $this->feed_type );
@@ -846,6 +858,10 @@ class Dicha_Skroutz_Feed_Creator {
 
 		$this->optional_fields = new Dicha_Skroutz_Feed_Optional_Fields( (array) ( $this->options['optional_fields'] ?? [] ) );
 		$this->entry_fields    = new Dicha_Skroutz_Feed_Entry_Fields( (array) ( $this->options['optional_fields'] ?? [] ) );
+		$this->specifications  = new Dicha_Skroutz_Feed_Specifications(
+			(array) ( $this->options['specifications'] ?? [] ),
+			Dicha_Skroutz_Feed_Specifications::own_nodes( $this->options )
+		);
 	}
 
 
@@ -1589,7 +1605,19 @@ class Dicha_Skroutz_Feed_Creator {
 		$dom                     = new DOMDocument( '1.0' );
 		$dom->preserveWhiteSpace = false;
 		$dom->formatOutput       = apply_filters( 'dicha_skroutz_feed_format_output', true, $this->feed_type );
-		$dom->loadXML( $xml_data->asXML(), LIBXML_PARSEHUGE );
+		$xml_string = $xml_data->asXML();
+		unset( $xml_data );
+		$previous_errors = libxml_use_internal_errors( true );
+		$loaded          = $dom->loadXML( $xml_string, LIBXML_PARSEHUGE );
+		libxml_clear_errors();
+		libxml_use_internal_errors( $previous_errors );
+		unset( $xml_string );
+
+		// keep the previous feed when the new one is not valid XML
+		if ( ! $loaded ) {
+			$this->xml_creation_errors[] = 'The feed is not valid XML, the previous file is kept';
+			return;
+		}
 
 		// Include the required files for WP_Filesystem
 		if ( ! function_exists( 'WP_Filesystem' ) ) {
@@ -1713,6 +1741,10 @@ class Dicha_Skroutz_Feed_Creator {
 				$node_name = (string) $key;
 			}
 
+			if ( 'specifications' === $node_name && is_array( $value ) ) {
+				Dicha_Skroutz_Feed_Specifications::write_xml( $xml_data, $value, in_array( 'spec', $this->fields_in_cdata, true ) );
+				continue;
+			}
 
 			if ( is_array( $value ) ) {
 
@@ -1721,12 +1753,12 @@ class Dicha_Skroutz_Feed_Creator {
 					// Exception: if additional images, then don't create sub-nodes, but add same-level nodes
 					if ( in_array( $node_name, $this->fields_in_cdata ) ) {
 						foreach ( $value as $additional_img_url ) {
-							$xml_data->addChildCData( $node_name, (string) $additional_img_url );
+							$xml_data->addChildCData( $node_name, $this->sanitize_xml_text( $additional_img_url ) );
 						}
 					}
 					else {
 						foreach ( $value as $additional_img_url ) {
-							$xml_data->addChild( $node_name, (string) $additional_img_url );
+							$xml_data->addChild( $node_name, $this->sanitize_xml_text( $additional_img_url ) );
 						}
 					}
 				}
@@ -1766,11 +1798,7 @@ class Dicha_Skroutz_Feed_Creator {
 			return '';
 		}
 
-		// Remove ASCII control characters that are illegal in XML 1.0
-		// Allowed controls in XML 1.0 are: \x09 (tab), \x0A (lf), \x0D (cr)
-		$value = preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', ' ', (string) $value );
-
-		return trim( $value );
+		return Dicha_Skroutz_Feed_Xml_Text::clean( $value );
 	}
 
 
@@ -1792,7 +1820,8 @@ class Dicha_Skroutz_Feed_Creator {
 			'size_fit',
 			'author',
 			'country_of_origin',
-			'expiration_date'
+			'expiration_date',
+			'spec'
 		], $this->feed_type );
 	}
 }
