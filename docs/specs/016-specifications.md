@@ -18,7 +18,8 @@ DOM is built (about −44 % of the XML stage's peak memory for every shop), so t
 (Performance budget, open question 1).
 
 ## Out of scope
-- Custom (per-product, non-taxonomy) attributes; a name of our own per attribute; specs from custom fields; specs inside a
+- Custom (per-product, non-taxonomy) attributes (a later spec, open question 7); a name of our own per attribute and any
+  translation of the label (open question 2); specs from custom fields; specs inside a
   size `<variation>` (Skroutz has none); a warning that guesses whether Skroutz will ignore a spec (the rules file tells
   the agent); Wholesale Price (015).
 - New hooks: `dicha_skroutz_feed_custom_options` gets the key `specifications` (slugs), `dicha_skroutz_feed_custom_node_data`
@@ -59,9 +60,10 @@ Local code, read 2026-12-05 (WooCommerce 11.3.1, PHP 8.2.35, libxml 2.10.4):
 - A variation's attributes are `sanitize_title( parent attribute name )` → term slug, read at load by
   `wc_get_product_variation_attributes()` (`wc-product-functions.php:1192`); `''` is "Any".
   `WC_Product_Variation::get_attribute()` calls `get_term_by()` per call (`class-wc-product-variation.php:144-162`): not used.
-- `wc_attribute_label( $taxonomy )` reads the cached label list and applies `woocommerce_attribute_label`
-  (`wc-attribute-functions.php:213-238`). Whether WPML's WooCommerce Multilingual translates labels there is UNVERIFIED
-  (no WPML on the local site).
+- `wc_get_attribute_taxonomies()` (`wc-attribute-functions.php:55-85`) returns the rows of Products → Attributes
+  (`attribute_name`, `attribute_label`) from the object cache, else the transient `wc_attribute_taxonomies`, else one query.
+  The plugin already reads labels this way (`class-dc-skroutz-feed-setting-values.php:398`,
+  `class-dc-skroutz-feed-optional-fields-form.php:238`).
 - `SimpleXMLElement::addAttribute()` escapes the value: `Dolce & "G" <x>` is written `Dolce &amp; &quot;G&quot; &lt;x&gt;`,
   a tab and a newline as `&#9;` and `&#10;`; a CDATA value holding `]]>` is split into two sections and parses back
   intact (`php -r` checks, 2026-12-05). `addChildCData()` of `admin/mod_simplexml.php` returns nothing.
@@ -75,9 +77,9 @@ Local code, read 2026-12-05 (WooCommerce 11.3.1, PHP 8.2.35, libxml 2.10.4):
 - `Dicha_Skroutz_Feed_Generation_Lock::STALE_AFTER` is 600 s; `saveXML()` writes a temporary file and renames it.
 
 ## Design notes (the "For the architect" points)
-1. **Name:** the attribute's label (Products → Attributes), `wc_attribute_label()`, read the first time a product has the
-   attribute, after the creator has switched WPML to Greek, and kept for the run. It is what the shop shows in "Additional
-   information"; Skroutz's own examples are labels (`Material`, `Type`). Open question 2.
+1. **Name:** the attribute's label as it is in Products → Attributes (`attribute_label` of `wc_get_attribute_taxonomies()`,
+   as the plugin reads labels elsewhere), read once in the constructor. No translation is handled (Theo, 2026-12-06: Skroutz
+   reads attribute names well). Skroutz's own examples are labels (`Material`, `Type`). Open question 2.
 2. **Value:** the product's terms joined with `, ` in one spec, as 013's attribute fields. One spec per term would keep only
    the last (a repeated name: the last counts). Open question 3.
 3. **Order:** the product's attribute order (the product page), not the setting's (selectWoo posts the list order anyway).
@@ -112,9 +114,10 @@ Reader and writer (`Dicha_Skroutz_Feed_Specifications`)
    with a non-empty `attribute` → its field name; each node once per key. Non-array options and non-string items are
    ignored.
 3. `__construct( array $slugs, array $own_nodes )`: the chosen keys are those of `slugs( $slugs )` whose taxonomy exists
-   (`taxonomy_exists()`, once each). A label is read on first need by `wc_attribute_label( $taxonomy )` (the product
-   attribute's own taxonomy), decoded with `wp_specialchars_decode( ENT_QUOTES )`, control characters to spaces, trimmed,
-   `''` → the slug, and kept for the object's life.
+   (`taxonomy_exists()`, once each). Labels, when a key is chosen: one `wc_get_attribute_taxonomies()` call; a chosen
+   slug's label is the `attribute_label` of the row whose `attribute_name` is the slug without `pa_`, decoded with
+   `wp_specialchars_decode( ENT_QUOTES )`, control characters to spaces, trimmed; no such row or `''` → the slug. Kept for
+   the object's life. No translation (open question 2).
 4. `values( WC_Product $product )` (a simple product or a variable product's parent): no chosen key → `[]` and no product
    method called. Else, in the order of `$product->get_attributes()`, each chosen key whose attribute is a
    `WC_Product_Attribute` with `is_taxonomy()`: terms `wc_get_object_terms( $product->get_id(), $attribute->get_name() )`;
@@ -238,7 +241,7 @@ XML stage memory (task 4)
 
 | Task | Kinds | Test class |
 |---|---|---|
-| 1 | logic: requirements 1 to 8 (slugs: non-array, non-scalar items, `pa_yliko` and `yliko` as one, order, 12 items with a duplicate → the first 10 distinct; `own_nodes()` from the three lists and the 013 configs, a config with another source ignored; `values()`: product order, an attribute not chosen or not on the product, a custom attribute ignored, names decoded and joined, a 2,000-character value cut to 1,024, a missing taxonomy dropped, nothing chosen calls no product method, `terms` only for a variation attribute of a variable product; `nodes()`: skipped when its own node has a value, kept when that node is empty or absent, two attributes with one label keep the later value; `for_group()`: the entry's own term, distinct values joined, Any → the parent's value, a slug not among the parent's terms gives no spec, other items unchanged; `write_xml()`: `&`, `"`, `<` in a name escaped, a CDATA value with `]]>` parses back intact, escaped text without CDATA, control characters, empty pairs skipped, nothing left writes no `<specifications>`) | `SpecificationsTest` |
+| 1 | logic: requirements 1 to 8 (slugs: non-array, non-scalar items, `pa_yliko` and `yliko` as one, order, 12 items with a duplicate → the first 10 distinct; the label from `wc_get_attribute_taxonomies()` decoded, no row or an empty label → the slug, nothing chosen → no call; `own_nodes()` from the three lists and the 013 configs, a config with another source ignored; `values()`: product order, an attribute not chosen or not on the product, a custom attribute ignored, names decoded and joined, a 2,000-character value cut to 1,024, a missing taxonomy dropped, nothing chosen calls no product method, `terms` only for a variation attribute of a variable product; `nodes()`: skipped when its own node has a value, kept when that node is empty or absent, two attributes with one label keep the later value; `for_group()`: the entry's own term, distinct values joined, Any → the parent's value, a slug not among the parent's terms gives no spec, other items unchanged; `write_xml()`: `&`, `"`, `<` in a name escaped, a CDATA value with `]]>` parses back intact, escaped text without CDATA, control characters, empty pairs skipped, nothing left writes no `<specifications>`) | `SpecificationsTest` |
 | 2 | regression: nothing chosen keeps today's keys (existing test); logic: a simple node ends with `specifications`; each group node of a variable product gets its own entry's value; an attribute set as Color is skipped where the group has `color` and kept where it has none; the CDATA list ends with `spec`; `specifications.html` on a name and on a value; 37 section ids in order | `CreatorPreviewTest`, `NodeWarningsTest`, `RulesFileTest` |
 | 3 | logic: `stored` of `specifications` lists each slug with its name, `exists` false for a deleted one; `value_kind` `attribute_slug`; `sanitize_specifications()`: 11 posted → the first 10, a nested item dropped, nothing posted → `[]`, a truncated save keeps the stored list (the cap that bounds the budget) | `SettingValuesTest`, `SettingsSanitizeTest` |
 | 4 | none: output only; the byte-for-byte criterion and the cost check (C) prove it | |
@@ -299,9 +302,10 @@ Target: 50,000 products, 250,000 variations; worst case 290,000 entries (40,000 
 groups under 10,000 parents); 300 attribute taxonomies, 20,000 terms per attribute (only a product's own terms are read);
 K specs per entry, K ≤ 10 by the cap (requirement 1, open question 1); shared hosting, no object cache; one run over the
 catalogue (spec 005). Decimal units (1 MB = 1,000 KB).
-- Queries: +1 per run and per preview (the option, autoload off); labels from WooCommerce's cached list, at most 1 query per
-  chosen attribute per run after a runtime cache flush (the label is then kept). Per product and per variation 0: terms from
-  the object term cache that `read_attributes()` filled, variation slugs from the loaded variation, no `get_term_by()`.
+- Queries: +1 per run and per preview (the option, autoload off); labels: one `wc_get_attribute_taxonomies()` per run and
+  per preview, in the constructor (object cache, else transient: usually 0, at most 2 queries). Per product and per
+  variation 0: terms from the object term cache that `read_attributes()` filled, variation slugs from the loaded variation,
+  no `get_term_by()`.
   Storefront: 0 (the class file loads). No index needed: no new query.
 - Loops, all over data WooCommerce already loaded for the product: its attributes (membership by `isset` on the chosen
   keys, never a scan of the 300); one attribute's terms of that product; the variations of one group (already loaded by
@@ -312,7 +316,7 @@ catalogue (spec 005). Decimal units (1 MB = 1,000 KB).
     value); with task 4, −44 % measured: 0.19 + 0.67·K KB. Task 4 cuts the rest of the stage (the feed without specs) by
     44 % too.
   - PHP, inside `memory_limit`: the map (zend_array 56 B + 32 B per bucket + 8 B of hash per bucket: 376 B for K ≤ 8, 696 B
-    for K ≤ 16, 1,336 B for K ≤ 32) + 48 B per joined value; labels shared from the cache, a one-term value shares the
+    for K ≤ 16, 1,336 B for K ≤ 32) + 48 B per joined value; labels kept once in the object, a one-term value shares the
     term's name. Worst: every entry its own map (a variation attribute chosen), a simple entry with K values, a group entry
     with 1 (the others share the parent's strings): 40,000 × (map + 48·K) + 250,000 × (map + 48). Typical (no variation
     attribute chosen): one map per parent shared by its entries (requirement 7). The node table stays at 32 slots (+0).
@@ -384,7 +388,8 @@ catalogue (spec 005). Decimal units (1 MB = 1,000 KB).
   access level.
 
 ## Browser check
-Local site, admin logged in; no access level needed. Delete the option at the end.
+Local site in Theo's own Chrome (Claude in Chrome), admin logged in; no access level needed (the abilities are checked in
+the Acceptance criteria). Delete the option at the end.
 1. Settings page, "Optional product fields": the section text has the variations line; a seventh row "Specifications" after
    Expiration Date, a multi-select listing Brand, Color, Διαθεσιμότητα, Μέγεθος, Υλικό, Ελληνικό μέγεθος, Ελληνικό χρώμα;
    the description says at most 10 attributes and shows `<spec name="Υλικό">Βαμβάκι</spec>`.
@@ -398,25 +403,20 @@ Local site, admin logged in; no access level needed. Delete the option at the en
    dicha_skroutz_feed_specifications`.
 
 ## Open questions
-1. (After the performance review.) Do you accept 016's cost at the XML stage (Performance budget, the table)? libxml memory,
-   outside PHP's `memory_limit`, grows by 1.2 KB per spec per entry, and a host that kills the process leaves the old feed
-   with no PHP error. 013 q8, 014 q9 and docs/decisions.md ("streaming later") were decided on ≈ 350 MB for 014, not on these
-   numbers. Recommended: yes, as written: task 4 in scope (4 lines in `saveXML()`, the feed byte for byte, −44 % of the
-   whole stage for every shop) and a cap of 10 chosen attributes (requirements 1, 16, 17; the K = 10 row: 2.0 GB at the
-   target, 138 MB for a shop of 20,000 entries), raised when streaming lands. Alternatives: no cap (the K = 20 row and
-   beyond: 3.94 GB at the target with task 4); another cap N (the budget is that row); or streaming with XMLWriter
-   (F-UP-013-01) before 016, which removes the tree and the DOM (not measured) but rewrites the whole writer and delays 016.
-2. The spec's `name` is the attribute's label (Products → Attributes, WPML's translation when the feed is in Greek)?
-   Recommended: yes; a name of our own per attribute needs a mapping screen, later if a client asks.
-3. Several terms in one spec, joined with `, `? Recommended: yes; one spec per term would keep only the last (Skroutz).
+Decided (Theo, 2026-12-06; also in `docs/decisions.md` → 016):
+1. 016's cost at the XML stage (Performance budget, the table: libxml memory outside `memory_limit`, 1.2 KB per spec per
+   entry)? Decided: accepted with a cap of 10 chosen attributes (requirements 1, 16, 17; the K = 10 row) and task 4 in
+   scope. Streaming (F-UP-013-01) stays later; it would allow the cap to be raised.
+2. The spec's `name`? Decided: the attribute's label as it is in Products → Attributes, with no translation handling
+   ("Skroutz is very flexible in reading the attribute correctly"): `attribute_label` of `wc_get_attribute_taxonomies()`
+   (Design notes 1, requirement 3).
+3. Several terms in one spec, joined with `, `? Decided: yes.
 4. An attribute used for variations: each entry its own variations' value, "Any" the parent's terms, no specs in size
-   items? Recommended: yes (Design notes 4).
-5. Skip an attribute only where its own node has a value in that entry (not always when it is set as Manufacturer, Color,
-   Size or a 013 field)? Recommended: yes; the same in almost every case, and nothing is lost where that node is empty.
-6. Attributes hidden from the product page are written too when chosen? Recommended: yes, as 013; the admin chooses the
-   attribute, and the description says so.
-7. Custom (per-product) attributes? Recommended: not now; only attributes from Products → Attributes can be chosen, and
-   nothing is loaded automatically (Theo's guidance).
+   items? Decided: yes.
+5. Skip an attribute only where its own node has a value in that entry? Decided: yes.
+6. Attributes hidden from the product page are written too when chosen? Decided: yes.
+7. Custom (per-product) attributes? Decided: not now; a later spec, with no place in the order yet.
+- Kickoff: browser QA yes, in Theo's own Chrome (Claude in Chrome); parallel specs not asked (013 → 014 → 016 → 015).
 
 ## Follow-ups
 Review findings that did not block (major, medium, minor, low) and what QA found. The supervisor writes them, a human

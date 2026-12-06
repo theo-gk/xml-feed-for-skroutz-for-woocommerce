@@ -113,6 +113,22 @@ architect" lists what Theo left open.
     the values of variations in colour groups and size variations. `xmlProcess()` writes no
     element attributes today, so the creator changes: the byte-for-byte rule of spec 006 applies,
     and performance-reviewer runs (the terms of every chosen attribute on every product).
+  - **Kickoff and answers (Theo, 2026-12-06; spec 016 → Open questions):**
+    - Browser QA yes, in Theo's own Chrome (Claude in Chrome); parallel specs not asked (013 → 014
+      → 016 → 015 is sequential).
+    - The memory cost at the XML stage (spec 016 → Performance budget, after the performance
+      review's BLOCK) is accepted with a cap of 10 chosen attributes and task 4 (the SimpleXML
+      tree freed before the DOM is built) in scope. Streaming (F-UP-013-01) stays later; it would
+      let the cap be raised.
+    - The spec's `name` is the attribute's label as it is in Products → Attributes, with no
+      translation handling ("μην ασχολείσαι με μεταφράσεις… ο σκρουτζ είναι πολύ ευέλικτος στο να
+      διαβάζει σωστά το attribute").
+    - Several terms in one spec joined with `, `; an attribute used for variations gives each entry
+      its own variations' value ("Any": the parent's terms), size items get no specs; an attribute
+      is skipped only where its own node has a value in that entry; attributes hidden from the
+      product page are written when chosen.
+    - Custom (per-product) attributes: not in 016; a later spec, with no place in the order yet
+      ("άσ' το για αργότερα σε άλλο μελλοντικό spec").
 - **015, Wholesale Price (last).**
   - Guidance: Theo decides the sources when the spec starts: WooCommerce's native cost of goods
     for sure, maybe one third-party plugin too. The architect asks at kickoff.
