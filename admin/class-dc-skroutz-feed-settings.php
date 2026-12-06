@@ -406,6 +406,18 @@ class Dicha_Skroutz_Feed_Settings {
 			);
 		}
 
+		add_settings_field(
+			Dicha_Skroutz_Feed_Specifications::OPTION,
+			__( 'Specifications', 'xml-feed-for-skroutz-for-woocommerce' ),
+			[ $optional_form, 'render_specifications' ],
+			self::SECTIONS_PAGE,
+			'dicha_skroutz_feed_optional_fields_section',
+			[
+				'class'     => Dicha_Skroutz_Feed_Specifications::OPTION,
+				'label_for' => Dicha_Skroutz_Feed_Specifications::OPTION,
+			]
+		);
+
 		// Register the settings so options.php saves them, each with its sanitizer. No `default`: it would change what get_option() returns.
 		$sanitizers = [
 			'sanitize_attribute_list' => [ 'array', [ 'dicha_skroutz_feed_manufacturer', 'dicha_skroutz_feed_color', 'dicha_skroutz_feed_size', 'dicha_skroutz_feed_title_attributes', 'dicha_skroutz_feed_filter_categories', 'dicha_skroutz_feed_filter_tags' ] ],
@@ -426,6 +438,7 @@ class Dicha_Skroutz_Feed_Settings {
 			'sanitize_country_of_origin' => [ 'array', [ 'dicha_skroutz_feed_country_of_origin' ] ],
 			'sanitize_outlet'        => [ 'array', [ 'dicha_skroutz_feed_outlet' ] ],
 			'sanitize_expiration_date' => [ 'array', [ 'dicha_skroutz_feed_expiration_date' ] ],
+			'sanitize_specifications' => [ 'array', [ 'dicha_skroutz_feed_specifications' ] ],
 		];
 
 		foreach ( $sanitizers as $sanitizer => $registration ) {
@@ -481,6 +494,19 @@ class Dicha_Skroutz_Feed_Settings {
 
 		// Scalar items only: a nested array would make the creator fail with a TypeError.
 		return array_values( array_map( 'strval', wc_clean( array_filter( $input, 'is_scalar' ) ) ) );
+	}
+
+
+	/**
+	 * Sanitizes the Specifications setting: the attribute list, cleaned, without duplicates and at most 10 (spec 016).
+	 *
+	 * @param mixed  $input  The posted value, null when the field was not posted.
+	 * @param string $option The option, when called directly; empty takes it from the sanitize_option_ filter.
+	 *
+	 * @return array
+	 */
+	public function sanitize_specifications( $input, string $option = '' ): array {
+		return Dicha_Skroutz_Feed_Specifications::slugs( $this->sanitize_attribute_list( $input, $option ) );
 	}
 
 

@@ -30,9 +30,10 @@ class Dicha_Skroutz_Feed_Optional_Fields_Status {
 	 * The state and message of the fields.
 	 *
 	 * @param array<string, array{source: string, attribute: string, meta_key: string, text: string, tag?: string}> $configs The sanitized configs by field.
+	 * @param string[]                                                                                              $specifications The chosen Specifications attribute slugs (spec 016).
 	 * @return array{state: string, message: string}
 	 */
-	public static function check( array $configs ): array {
+	public static function check( array $configs, array $specifications = [] ): array {
 		$used    = [];
 		$problem = [];
 
@@ -68,6 +69,24 @@ class Dicha_Skroutz_Feed_Optional_Fields_Status {
 			$used[] = $name . ' (' . $detail . ')';
 			if ( $wrong ) {
 				$problem[] = $name . ': ' . $issue;
+			}
+		}
+
+		if ( [] !== $specifications ) {
+			$count  = count( $specifications );
+			$used[] = 'Specifications (' . $count . ' ' . ( 1 === $count ? 'attribute' : 'attributes' ) . ')';
+			$gone   = [];
+			foreach ( $specifications as $slug ) {
+				$taxonomy = 0 === strpos( $slug, 'pa_' ) ? $slug : 'pa_' . $slug;
+				if ( ! taxonomy_exists( $taxonomy ) ) {
+					$gone[] = $slug;
+				}
+			}
+			if ( [] !== $gone ) {
+				$named     = array_slice( $gone, 0, 10 );
+				$more      = count( $gone ) - count( $named );
+				$list      = implode( ', ', $named ) . ( $more > 0 ? ' and ' . $more . ' more' : '' );
+				$problem[] = 'Specifications: the ' . ( 1 === count( $gone ) ? 'attribute ' . $list . ' does' : 'attributes ' . $list . ' do' ) . ' not exist.';
 			}
 		}
 

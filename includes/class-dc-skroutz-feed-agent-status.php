@@ -406,7 +406,7 @@ class Dicha_Skroutz_Feed_Agent_Status {
 	 * @return array<string, string>
 	 */
 	private function check_optional_fields(): array {
-		$result = Dicha_Skroutz_Feed_Optional_Fields_Status::check( Dicha_Skroutz_Feed_Optional_Fields::stored_configs() );
+		$result = Dicha_Skroutz_Feed_Optional_Fields_Status::check( Dicha_Skroutz_Feed_Optional_Fields::stored_configs(), Dicha_Skroutz_Feed_Specifications::stored_slugs() );
 
 		return $this->check( 'optional_fields', 'Optional Skroutz fields', $result['state'], $result['message'] );
 	}

@@ -345,6 +345,16 @@ class Dicha_Skroutz_Feed_Settings_Registry {
 				'sanitize'    => 'sanitize_expiration_date',
 				'agent'       => true,
 			],
+			'specifications' => [
+				'option'      => 'dicha_skroutz_feed_specifications',
+				'key'         => null,
+				'label'       => 'Specifications',
+				'description' => 'Product attributes written in the feed as Skroutz Specifications, each with its name and its values joined with commas: the whole new list as a JSON array of attribute slugs as in Products > Attributes, without pa_, at most 10 (the first 10 are kept); [] empties it. An attribute is not repeated where its value goes to its own field (Manufacturer, Color, Size or an optional field); an attribute used for variations gives each entry its own value. Names, and the slugs of attributes not stored yet: list-setting-values.',
+				'type'        => 'list',
+				'secret'      => false,
+				'sanitize'    => 'sanitize_specifications',
+				'agent'       => true,
+			],
 			'agent_access' => [
 				'option'      => 'dicha_skroutz_feed_agent_access',
 				'key'         => null,

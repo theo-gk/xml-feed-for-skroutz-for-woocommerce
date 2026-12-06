@@ -42,6 +42,8 @@ class Dicha_Skroutz_Feed_Optional_Fields_Form {
 		esc_html_e( 'Use an attribute that no other field uses, and not one that is used for variations.', 'xml-feed-for-skroutz-for-woocommerce' );
 		echo '<br>';
 		esc_html_e( 'Outlet is also read from each variation, whose own value comes first; Expiration Date only from the product.', 'xml-feed-for-skroutz-for-woocommerce' );
+		echo '<br>';
+		esc_html_e( 'Specifications also read the attributes used for variations: each entry gets the value of its own variations.', 'xml-feed-for-skroutz-for-woocommerce' );
 	}
 
 	/**
@@ -137,6 +139,49 @@ class Dicha_Skroutz_Feed_Optional_Fields_Form {
 						esc_html( $this->example( $field ) )
 					);
 				}
+				?>
+			</p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Prints the Specifications row: the attributes written as Skroutz Specifications (spec 016).
+	 *
+	 * @param array<string, mixed> $args The arguments of add_settings_field().
+	 */
+	public function render_specifications( array $args ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- the callback signature of add_settings_field().
+
+		$option     = Dicha_Skroutz_Feed_Specifications::OPTION;
+		$stored     = Dicha_Skroutz_Feed_Specifications::stored_slugs();
+		$attributes = $this->attributes();
+
+		?>
+		<div class="dicha-skroutz-optional-field">
+			<!--suppress HtmlFormInputWithoutLabel -->
+			<select id="<?php echo esc_attr( $option ); ?>" name="<?php echo esc_attr( $option ); ?>[]" class="select-woo-input" multiple data-maximum-selection-length="<?php echo esc_attr( (string) Dicha_Skroutz_Feed_Specifications::MAX_CHOSEN ); ?>">
+				<?php foreach ( $attributes as $slug => $label ) : ?>
+					<option value="<?php echo esc_attr( $slug ); ?>"<?php selected( in_array( $slug, $stored, true ) ); ?>><?php echo esc_html( $label ); ?></option>
+				<?php endforeach; ?>
+				<?php foreach ( $stored as $slug ) : ?>
+					<?php if ( ! isset( $attributes[ $slug ] ) ) : ?>
+						<option value="<?php echo esc_attr( $slug ); ?>" selected="selected">
+							<?php
+							/* translators: %s: the slug of a product attribute that no longer exists. */
+							echo esc_html( sprintf( __( '%s (not found)', 'xml-feed-for-skroutz-for-woocommerce' ), $slug ) );
+							?>
+						</option>
+					<?php endif; ?>
+				<?php endforeach; ?>
+			</select>
+			<p class="desc">
+				<?php
+				printf(
+					/* translators: 1: the maximum number of attributes, 2: an example of a specification in the feed. */
+					esc_html__( 'Up to %1$s attributes. Each chosen attribute is written for the products that have it, its name as the name and its values joined with commas as the value, e.g. %2$s. It is not repeated where its value goes to its own field (Manufacturer, Color, Size or a field above). An attribute used for variations gives each entry its own value.', 'xml-feed-for-skroutz-for-woocommerce' ),
+					esc_html( (string) Dicha_Skroutz_Feed_Specifications::MAX_CHOSEN ),
+					'<code>' . esc_html( '<spec name="Υλικό">Βαμβάκι</spec>' ) . '</code>'
+				);
 				?>
 			</p>
 		</div>
