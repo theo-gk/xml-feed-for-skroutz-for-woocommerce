@@ -561,6 +561,9 @@ class Dicha_Skroutz_Feed_Settings {
 	 */
 	public function sanitize_private_file_name( $input, string $option = '' ): string {
 
+		// the ability calls this without the filter: the option is always this one
+		$option = '' === $option ? Dicha_Skroutz_Feed_File_Name::OPTION_PRIVATE : $option;
+
 		if ( $this->refuse_truncated_save() ) {
 			return $this->stored_string( $option );
 		}

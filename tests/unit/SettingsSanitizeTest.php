@@ -229,6 +229,16 @@ class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * regression: the ability calls the sanitizer outside the filter: an empty value after the opt-in must come back 'yes' (F-UP-017-02).
+	 */
+	public function test_private_file_name_called_directly_keeps_the_stored_yes(): void {
+
+		$this->stored['dicha_skroutz_feed_private_file_name'] = 'yes';
+
+		$this->assertSame( 'yes', $this->settings->sanitize_private_file_name( '' ) );
+	}
+
+	/**
 	 * logic: on the options.php save of the group without the last field of the form, a stored 'yes' stays and a posted 'yes' is not taken.
 	 */
 	public function test_private_file_name_on_a_truncated_save_keeps_the_stored_value(): void {
