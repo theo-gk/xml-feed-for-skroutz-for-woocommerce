@@ -91,7 +91,15 @@ class Dicha_Skroutz_Feed_Url_Settings {
 		$by_filter = Dicha_Skroutz_Feed_File_Name::set_by_filter();
 		$kept      = Dicha_Skroutz_Feed_Folder::kept_old_files();
 
-		if ( $is_on && ! $by_filter && ! Dicha_Skroutz_Feed_Folder::private_file_exists() ) {
+		if ( $is_on && ! $by_filter && [] === $kept && '' === Dicha_Skroutz_Feed_File_Name::key() ) {
+			$this->print_text( __( 'The private URL has no random part yet, so the feed is written to the guessable name. Create a new private URL.', 'xml-feed-for-skroutz-for-woocommerce' ) );
+			$this->print_button_form(
+				self::ACTION_NEW_KEY,
+				__( 'Change the private URL', 'xml-feed-for-skroutz-for-woocommerce' ),
+				__( 'Skroutz, BestPrice and every other marketplace that reads this feed need the new URL once it is created. Create it?', 'xml-feed-for-skroutz-for-woocommerce' ),
+				'button'
+			);
+		} elseif ( $is_on && ! $by_filter && ! Dicha_Skroutz_Feed_Folder::private_file_exists() ) {
 			$this->print_text( __( 'The file at this URL is created at the next generation (Update XML feed above).', 'xml-feed-for-skroutz-for-woocommerce' ) );
 		} elseif ( [] !== $kept ) {
 			$this->print_old_files_warning( $kept );

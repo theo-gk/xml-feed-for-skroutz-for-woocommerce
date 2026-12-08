@@ -278,4 +278,24 @@ class FileUrlActionsTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertNotSame( self::KEY, $new_key );
 		$this->assertSame( [ 'skroutz-' . $new_key . '.xml', 'skroutz-' . $new_key . '.xml.zip' ], $this->names() );
 	}
+
+	/**
+	 * regression: on without a valid random part, the box offers the new-key button (F-UP-017-03).
+	 */
+	public function test_box_offers_the_new_key_button_when_on_without_a_key(): void {
+
+		$this->options[ Dicha_Skroutz_Feed_File_Name::OPTION_KEY ] = '';
+		Functions\when( '__' )->returnArg();
+		Functions\when( 'esc_html' )->returnArg();
+		Functions\when( 'esc_attr' )->returnArg();
+		Functions\when( 'esc_url' )->returnArg();
+		Functions\when( 'admin_url' )->returnArg();
+		Functions\when( 'wp_nonce_field' )->justReturn( '' );
+
+		ob_start();
+		$this->actions->render_url_box();
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( Dicha_Skroutz_Feed_Url_Settings::ACTION_NEW_KEY, $html );
+	}
 }
