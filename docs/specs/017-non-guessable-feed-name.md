@@ -1,6 +1,6 @@
 # Spec 017: Non-guessable feed file name
 
-Status: draft · Size: M · Depends on: none (016 merged, PR #18; `dev` at `4d544c1`) · Branch: feature/017-non-guessable-feed-name
+Status: approved (Theo, 2026-12-08, with his remarks applied in bf9bae9) · Size: M · Depends on: none (016 merged, PR #18; `dev` at `4d544c1`) · Branch: feature/017-non-guessable-feed-name
 
 Plan: `docs/decisions.md` → "After spec 016: 015 on hold, the next specs (Theo, 2026-12-06)", entry "017". Reason: spec 015,
 open question 4 (the shop's costs would go into a file anyone can download if they guess its URL).
