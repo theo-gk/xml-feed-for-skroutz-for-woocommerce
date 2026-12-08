@@ -24,7 +24,23 @@ class Dicha_Skroutz_Feed_Paths {
 
 
 	/**
-	 * Generates and returns the filename for a feed, optionally customized by a filter.
+	 * The name of a feed without the random part, optionally customized by a filter.
+	 *
+	 * @param string $feed_type The type of feed, default is 'skroutz'.
+	 *
+	 * @return string The feed filename without the .xml extension and without the random part.
+	 */
+	public static function get_base_feed_filename( string $feed_type = 'skroutz' ): string {
+
+		$filename_final = trim( apply_filters( 'dicha_skroutz_feed_custom_xml_filename', $feed_type ) );
+
+		// remove .xml extension, if added by mistake
+		return preg_replace( '/\.xml$/i', '', $filename_final );
+	}
+
+
+	/**
+	 * Generates and returns the filename for a feed: the base name plus the random part when it is in use.
 	 *
 	 * @param string $feed_type The type of feed, default is 'skroutz'.
 	 *
@@ -32,10 +48,35 @@ class Dicha_Skroutz_Feed_Paths {
 	 */
 	public static function get_feed_filename( string $feed_type = 'skroutz' ): string {
 
-		$filename_final = trim( apply_filters( 'dicha_skroutz_feed_custom_xml_filename', $feed_type ) );
+		$base = self::get_base_feed_filename( $feed_type );
 
-		// remove .xml extension, if added by mistake
-		return preg_replace( '/\.xml$/i', '', $filename_final );
+		return $base . Dicha_Skroutz_Feed_File_Name::suffix( $feed_type, $base );
+	}
+
+
+	/**
+	 * The guessable name that is still written while the random part is in use.
+	 *
+	 * @param string $feed_type The type of feed, default is 'skroutz'.
+	 *
+	 * @return string The base name, or an empty string when the random part is not in use.
+	 */
+	public static function get_old_feed_filename( string $feed_type = 'skroutz' ): string {
+
+		$base = self::get_base_feed_filename( $feed_type );
+
+		return '' === Dicha_Skroutz_Feed_File_Name::suffix( $feed_type, $base ) ? '' : $base;
+	}
+
+
+	/**
+	 * The public URL of a file of the feed folder.
+	 *
+	 * @param string $name The file name without .xml.
+	 */
+	public static function get_xml_file_url( string $name ): string {
+
+		return wp_upload_dir()['baseurl'] . '/' . self::get_default_feed_upload_folder_name() . '/' . $name . '.xml';
 	}
 
 

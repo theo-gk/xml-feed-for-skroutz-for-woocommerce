@@ -52,6 +52,7 @@ class Dicha_Skroutz_Feed {
 		$this->define_product_hooks();
 		$this->define_monitor_hooks();
 		$this->define_feed_generation_hooks();
+		$this->define_feed_file_hooks();
 	}
 
 	/**
@@ -81,6 +82,7 @@ class Dicha_Skroutz_Feed {
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-i18n.php';
 
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-paths.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-file-name.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-availability.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/fields/class-dc-skroutz-feed-value-source.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/fields/class-dc-skroutz-feed-field-formats.php';
@@ -311,6 +313,20 @@ class Dicha_Skroutz_Feed {
 		$this->loader->add_action( 'admin_post_dicha_skroutz_feed_create_feed', $plugin_feed, 'create_feed_manual_mode' );
 		$this->loader->add_action( Dicha_Skroutz_Feed_Generation_Stats::HOOK, new Dicha_Skroutz_Feed_Generation_Stats(), 'record', 10, 1 );
 		$this->loader->add_filter( 'woocommerce_product_data_store_cpt_get_products_query', $plugin_feed, 'handle_skroutz_products_query_vars', 10, 2 );
+	}
+
+
+	/**
+	 * Register the hooks of the private feed file name: one way, and the key made when it is turned on.
+	 */
+	private function define_feed_file_hooks(): void {
+
+		$option    = Dicha_Skroutz_Feed_File_Name::OPTION_PRIVATE;
+		$file_name = new Dicha_Skroutz_Feed_File_Name();
+
+		$this->loader->add_filter( 'pre_update_option_' . $option, $file_name, 'keep_on', 10, 2 );
+		$this->loader->add_action( 'add_option_' . $option, $file_name, 'on_added', 10, 2 );
+		$this->loader->add_action( 'update_option_' . $option, $file_name, 'on_updated', 10, 2 );
 	}
 
 
