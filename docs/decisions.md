@@ -3,6 +3,36 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Spec 017, non-guessable feed name (Theo, 2026-12-08)
+
+- **Kickoff:** one spec (no parallel specs); browser QA yes, in Theo's own Chrome (Claude in Chrome).
+- **The random part is 16 characters, not 32** ("Νομίζω οι 32 χαρακτήρες είναι πάρα πολλοί, ας τους
+  κάνουμε 16"): 16 lowercase hex, 64 bits (`skroutz-<16 hex>.xml`). Because `get-last-errors`'
+  `redact()` only hides tokens of 32 characters or more, every ability output that can carry a feed
+  file name passes `Dicha_Skroutz_Feed_File_Name::mask()` (spec 017, requirement 21): no ability ever
+  returns the random part.
+- **The URL change must be clear** ("στη ρύθμιση που κάνεις optIn, να γράφει ξεκάθαρα ότι πρέπει να
+  κάνεις αλλαγή του URL στο Skroutz και όποιο άλλο marketplace το χρησιμοποιεί"): the checkbox
+  description, the warning after opting in and the assistant's setting description say that the
+  feed URL must be changed at Skroutz, BestPrice and every other marketplace that reads the feed.
+- **A last confirmation before "Remove the old URL"** ("να υπάρχει μια τελευταία επιβεβαίωση (ίσως JS
+  confirm) όταν πας να κάνεις διαγραφή του παλιού, που αποδέχεσαι ότι το έχεις αλλάξει στον Skroutz"):
+  a `window.confirm()` asking whether the new URL is already at Skroutz, BestPrice and every other
+  marketplace.
+- **The guides** ("οι οδηγοί για devs, agents, support κτλ να ενημερωθούν κατάλληλα για να λένε σωστές
+  πληροφορίες"): user guide, support-agent guide (also for AI support agents) and developer guide,
+  each with the content spec 017, requirement 23 lists.
+- **The draft's open questions, all as recommended:**
+  1. After opting in, the old file is kept and updated at every generation until a person clicks
+     "Remove the old URL" (no 404, no stale file, no redirect).
+  2. An assistant may opt in (`agent` true), after the person's yes; removing the old URL and
+     changing the random part are human-only buttons.
+  3. "Change the private URL" exists, human-only; the previous URL stops at once.
+  4. WP-CLI and the server-cron script print no URL; no new command.
+  5. `index.php` goes into the shared `dc-export-feeds/` folder on every site.
+  6. Uninstall unchanged; a reinstall takes the random part back from the file name.
+  7. The private URL shows only on the plugin's page, never through an ability.
+
 ## After spec 016: 015 on hold, the next specs (Theo, 2026-12-06)
 
 - **015, Wholesale Price: approved and on hold.** The spec is written and approved
@@ -13,7 +43,8 @@ each section.
   `dev` holds by then (line numbers of the creator, the rules file's section count and header date).
 - **Why it waits:** the costs would go into a file anyone can download if they know or guess its
   URL; Theo: exposing the cost publicly is bad (spec 015, open question 4).
-- **017, non-guessable feed file name (next spec, to be written).** Theo's requirements:
+- **017, non-guessable feed file name (written as spec 017; its decisions in the section above).**
+  Theo's requirements:
   - The feed file name gets a random suffix, so that nobody can guess the URL and read the feed.
   - Existing installs: a checkbox on the settings page lets the admin opt in. Nothing changes
     until they do, so Skroutz never gets a 404 after an update; after opting in the admin changes

@@ -6,18 +6,18 @@ Plan: `docs/decisions.md` → "After spec 016: 015 on hold, the next specs (Theo
 open question 4 (the shop's costs would go into a file anyone can download if they guess its URL).
 
 ## Goal
-The feed file name gets a random part (`skroutz-<32 hex>.xml`, `.xml.zip`), so only Skroutz, BestPrice and whoever the
+The feed file name gets a random part (`skroutz-<16 hex>.xml`, `.xml.zip`), so only Skroutz, BestPrice and whoever the
 shop gives the URL to can read the feed. New installs have it from the start, with no setting. Existing installs keep
 `skroutz.xml` until a person ticks "Use a private feed URL"; from then on every generation writes the new name and, until
 the person clicks "Remove the old URL", the old one too, so Skroutz never gets a 404 or a stale file while the shop changes
-the URL at Skroutz and BestPrice. The feed folder gets an `index.php`, so servers stop listing its files. A person can change
-the random part (a leaked URL). Assistants see the state, never the random part, and may opt in after the person's yes.
+the URL at Skroutz, BestPrice and every other marketplace that reads the feed (the page says so). The feed folder gets
+an `index.php`, so servers stop listing its files. A person can change the random part (a leaked URL). Assistants see the state, never the random part, and may opt in after the person's yes.
 
 ## Out of scope
 - IP access lists (Skroutz's preferred method): server configuration differs per host and BestPrice publishes no addresses.
   A redirect from the old URL: it would hand the new name to anyone who guesses the old one.
 - Turning the private name off from the page or an ability (one way; support can `php wp-cli option delete` it).
-- A URL in the output of `wp dicha-skroutz-xml generate` or the server-cron script; a new WP-CLI command (open question 4).
+- A URL in the output of `wp dicha-skroutz-xml generate` or the server-cron script; a new WP-CLI command (decision 4).
 - Any change to the XML content, streaming (F-UP-013-01), Wholesale Price (015). Other DC plugins' files in the folder.
 
 ## External API facts
@@ -53,10 +53,10 @@ Local facts, 2026-12-08 (WordPress 7.2-RC6, WooCommerce 11.3.1):
 ## Design notes (Theo's "for the architect" points)
 1. **New or existing install.** A missing option means an existing install on the old name (updates never reach the
    activation hook). The activation hook decides once, first match: the option exists (reactivation) → nothing; a file
-   `skroutz-<32 hex>.xml` exists (a reinstall: uninstall keeps the files) → private with that file's random part; `last_run`
+   `skroutz-<16 hex>.xml` exists (a reinstall: uninstall keeps the files) → private with that file's random part; `last_run`
    or `skroutz.xml` exists → nothing (old name); else → private, new random part. A network activation decides only for the
    site it runs in; the others stay on the old name (safe).
-2. **The old file** (open question 1): opting in gives `skroutz.xml` (and zip) the new name too, as a hard link (`link()`:
+2. **The old file** (decision 1): opting in gives `skroutz.xml` (and zip) the new name too, as a hard link (`link()`:
    one file, two names, no bytes copied), so the new URL works at once; while `skroutz.xml` exists every generation links it
    to the new file; "Remove the old URL" deletes that name. Every writer replaces a name by `rename()` of a temp file, never
    writes into an existing file, so a write never reaches the other name. Hosts without hard links: the generation copies
@@ -64,23 +64,43 @@ Local facts, 2026-12-08 (WordPress 7.2-RC6, WooCommerce 11.3.1):
 3. **BestPrice, feed types:** one random part per site for every feed type (`bestprice-<key>.xml`); the page shows the
    `skroutz` URL that Skroutz and BestPrice both read. **The filter** `dicha_skroutz_feed_custom_xml_filename` is called as
    today; when it returns the feed type unchanged the random part is added, any other name is used as it is.
-4. **Listing:** `index.php` (security.md: an index file and a random name), open question 5. **The URL** shows on the page
-   only: the random part is the feed's only protection, so abilities never return it (open question 7); guides show
-   `skroutz-<random>.xml`. **AI:** opting in changes nothing Skroutz reads (open question 2); removing the old URL and a new
-   random part (open question 3) break the URL Skroutz reads: human-only buttons. **Change log:** both options in the
-   registry, the key `secret`. **Uninstall:** unchanged (open question 6).
-5. **The zip's entry is always `<base>.xml`:** the zip at the guessable URL must not reveal the private name. 32 hex
-   (128 bits) also makes `get-last-errors`' `redact()` (`[A-Za-z0-9_-]{32,}`) hide any private name.
+4. **Listing:** `index.php` (security.md: an index file and a random name), decision 5. **The URL** shows on the page
+   only: the random part is the feed's only protection, so abilities never return it (decision 7); guides show
+   `skroutz-<random>.xml`. **AI:** opting in changes nothing Skroutz reads (decision 2); removing the old URL and a new
+   random part (decision 3) break the URL Skroutz reads: human-only buttons. **Change log:** both options in the
+   registry, the key `secret`. **Uninstall:** unchanged (decision 6).
+5. **The zip's entry is always `<base>.xml`:** the zip at the guessable URL must not reveal the private name.
+6. **The random part** (Theo, 2026-12-08: 16 characters, not 32): 16 lowercase hex = 64 bits. Guessing it over HTTP at
+   1,000 requests per second takes on average 2^63 / 1,000 s ≈ 2.9 × 10^8 years; lowercase hex has no case to get wrong on
+   hosts with case-insensitive file names. It is shorter than what `get-last-errors`' `redact()` hides
+   (`[A-Za-z0-9_-]{32,}`, catalogue code, not edited), so `redact()` is no guard: every ability output that can carry a
+   feed file name passes `mask()` first (requirement 21).
+
+## Decisions (Theo, 2026-12-08; also in `docs/decisions.md` → 017)
+All seven questions of the draft as recommended; the remarks on the random part's length, the texts and the guides are in
+Design notes 6 and requirements 16, 18, 21, 23.
+1. The old file after opting in: kept and updated at every generation until a person clicks "Remove the old URL" (not
+   deleted at once: a 404 at Skroutz; not kept stale; no redirect: it would reveal the new name). Cost while kept: none
+   with hard links; on a host without them double disk and 3 to 17 s per run (Performance budget).
+2. An assistant may opt in (`agent` true), as spec 005 decided for settings: nothing Skroutz reads changes, the preview
+   says what follows, and the URL-breaking steps stay human-only.
+3. Changing the random part: the human-only button "Change the private URL"; the previous URL stops at once (the answer
+   to a leaked URL).
+4. WP-CLI and the server-cron script print no URL (their output ends in cron mails and log files); no new command.
+5. `index.php` in the shared folder on every site, also those still on `skroutz.xml` (it also hides dc-feed-google-meta's
+   random names).
+6. Uninstall unchanged; a reinstall takes the random part back from the file name.
+7. The private URL only on the plugin's page, never through an ability (`skroutz-[hidden].xml`; DCP-020: never secrets).
 
 ## Requirements
 Names (`File_Name`, `Paths`)
 1. `File_Name::is_on()`: option `dicha_skroutz_feed_private_file_name` is `'yes'`. `key()`: option `dicha_skroutz_feed_file_key`
-   when it matches `^[0-9a-f]{32}$`, else `''`.
+   when it matches `^[0-9a-f]{16}$`, else `''`.
 2. `Paths::get_base_feed_filename( $type )` = today's `get_feed_filename()` (filter, trim, `.xml` removed). `File_Name::suffix(
    $type, $base )` = `'-' . key()` when `is_on()`, `key()` ≠ `''` and `$base === trim( $type )`, else `''`.
    `get_feed_filename()` = base + suffix; `get_old_feed_filename()` = base when the suffix ≠ `''`, else `''`;
    `get_xml_file_url( $name )` = `<uploads baseurl>/<folder>/<name>.xml`; `set_by_filter( $type )` = base ≠ `trim( $type )`.
-3. `new_key()`: `bin2hex( random_bytes( 16 ) )`, `''` on an `Exception`. `ensure_key()`: when `key()` is `''`, stores
+3. `new_key()`: `bin2hex( random_bytes( 8 ) )`, `''` on an `Exception`. `ensure_key()`: when `key()` is `''`, stores
    `new_key()` (autoload off); returns `key()` ≠ `''`. `replace_key()`: stores a new key, returns the previous `key()` (`''`
    if none); `null` and nothing stored when `new_key()` is `''`. `mask( $text )`: each `key()` → `[hidden]` (none: as is).
 4. One way: `pre_update_option_` of the private option → `keep_on( $value, $old_value )` = `'yes'` when `$old_value` is
@@ -89,7 +109,7 @@ Names (`File_Name`, `Paths`)
 5. `on_activation()` (Design notes 1), called by `Dicha_Skroutz_Feed_Activator::activate()` (which requires the paths and
    file-name files). Private = first the key, `update_option( key, …, false )`, then `add_option( private, 'yes', '', false )`
    (so requirement 4's hooks, where they run, find the key). Adoption: `glob( <folder><base>-*.xml )` (first 50), names
-   matching `^<preg_quote( base )>-([0-9a-f]{32})\.xml$`, the newest by `filemtime()`.
+   matching `^<preg_quote( base )>-([0-9a-f]{16})\.xml$`, the newest by `filemtime()`.
 6. A site updated from 1.2.4 (neither option, `skroutz.xml`, `last_run`) keeps the name `skroutz`; loading, a page view or a
    generation stores no new option.
 
@@ -126,29 +146,34 @@ Folder and generation (`Folder`, creator)
 14. `generation_running()`: one prepared query, options `LIKE` `esc_like( 'dicha_skroutz_feed_generation_lock_' ) . '%'`;
     true when one holds a time younger than `Generation_Lock::STALE_AFTER`.
 15. `remove_stale_temp_files( $folder, $type )`: base = `get_base_feed_filename( $type )`; `glob( <folder><base>*.tmp* )`,
-    first 50; `wp_delete_file()` on each name matching `^<preg_quote( base )>(-[0-9a-f]{32})?\.xml(\.zip)?\.[A-Za-z0-9]{8}
+    first 50; `wp_delete_file()` on each name matching `^<preg_quote( base )>(-[0-9a-f]{16})?\.xml(\.zip)?\.[A-Za-z0-9]{8}
     \.tmp(\.[A-Za-z0-9]+){0,2}$` (no spaces) whose `filemtime()` is older than `Generation_Lock::STALE_AFTER` (a younger one
     may belong to a live writer); never another file. Returns how many it deleted. The temp files of a killed run (the
     creator's, requirement 9's, libzip's) go at the first run of that feed type after they are 600 s old.
 
 Settings page (`Url_Settings`, settings class)
 16. While `! is_on()`: a first section "Feed URL", row "Private feed URL", checkbox `dicha_skroutz_feed_private_file_name`
-    value `yes`, label "Use a private feed URL"; description: a random part (e.g. `skroutz-<random>.xml`) lets only Skroutz,
-    BestPrice and whoever gets the URL read the feed; after saving, give the new URL above to Skroutz and BestPrice; the old
-    URL is still updated until you remove it above; this can not be turned off. With `set_by_filter()`: instead of the
-    checkbox "A developer filter (dicha_skroutz_feed_custom_xml_filename) sets the file name: no random part is added."
+    value `yes`, label "Use a private feed URL"; description, in this order (Theo, 2026-12-08: the URL change must be
+    clear): a random part (e.g. `skroutz-<random>.xml`) lets only Skroutz, BestPrice and whoever gets the URL read the feed;
+    in bold, "After saving you must change the feed URL at Skroutz, at BestPrice and at every other marketplace or service
+    that reads this feed, to the new URL shown above."; the old URL keeps working and is updated until you remove it above;
+    this can not be turned off. With `set_by_filter()`: instead of the checkbox "A developer filter
+    (dicha_skroutz_feed_custom_xml_filename) sets the file name: no random part is added."
 17. `sanitize_private_file_name( $input ): string`: truncated save → stored; stored `'yes'` → `'yes'`; `'yes'` posted →
     `'yes'`; else `''`. `register_setting()` type `string`.
 18. XML Feed Tools unchanged (its URL is the current name). After its form, `render_url_box()`: the result notice (19), then
     the first match: `is_on()`, no filter, `! private_file_exists()` → "The file at this URL is created at the next generation
-    (Update XML feed above)." and no button; old files kept → warning listing each old URL ("The feed is also written to the old URL, which anyone
-    can guess. Give Skroutz and BestPrice the URL above; when both read it, remove the old URL.") and button "Remove the old
-    URL"; `is_on()`, no filter → "Only those you give this URL to can read the feed." and secondary button "Change the
+    (Update XML feed above)." and no button; old files kept → warning listing each old URL ("The feed is also written to
+    the old URL, which anyone can guess. Change the feed URL at Skroutz, at BestPrice and at every other marketplace that
+    reads this feed to the URL above; when all of them read it, remove the old URL.") and button "Remove the old URL";
+    `is_on()`, no filter → "Only those you give this URL to can read the feed." and secondary button "Change the
     private URL"; a filter → the text of 16; else "Anyone who guesses this URL can read the feed. You can turn on a private
     URL in Feed URL below." Each button is its own form to `admin-post.php` (action, nonce) with `data-dicha-skroutz-confirm`
-    ("Skroutz and BestPrice must already read the new URL: the old one stops working. Remove it?" / "The current URL stops
-    working at once, and Skroutz and BestPrice get an error until you give them the new one. Change it?");
-    `admin/js/dc-skroutz-feed-admin.js` submits it only after `window.confirm()` of that text.
+    (remove, the person's last confirmation that the URL is changed, Theo 2026-12-08: "Have you already given the new URL to
+    Skroutz, BestPrice and every other marketplace that reads this feed? The old URL stops working at once. Remove it?" /
+    new key: "The current URL stops working at once, and Skroutz, BestPrice and every other marketplace that reads this
+    feed get an error until you give them the new one. Change it?"); `admin/js/dc-skroutz-feed-admin.js` submits it only
+    after `window.confirm()` of that text returns true.
 19. `handle_remove_old_file()`, `handle_new_key()`: without `Dicha_Skroutz_Feed_Settings::CAPABILITY` → `wp_die( …, 403 )`
     first; `check_admin_referer( <action> )`; `generation_running()` → `busy`. Remove: nothing kept, or
     `private_file_exists()` false (removing would leave no file) → `not_allowed`; else
@@ -163,19 +188,41 @@ Status, AI, release
     File_Status::details()` and passes `feed_url` through `mask()`. States, first match: a filter → `off`; `! is_on()` → `off`
     ("can be guessed"); on without a key → `error` (written to the guessable name; "Change the private URL"); `B.xml` exists
     and `private_file_exists()` is false → `attention` (the private URL works after the next generation); files kept →
-    `attention` (names them; remove once Skroutz and BestPrice read the new URL); no `index.php` → `attention` (added at the
-    next generation); else `ok`.
-21. `Generation_Stats::normalise()`: each error through `mask()` before `mb_substr()` (`get-generation-stats`).
+    `attention` (names them; remove once Skroutz, BestPrice and every other marketplace read the new URL); no `index.php`
+    → `attention` (added at the next generation); else `ok`.
+21. No ability returns the key (decision 7; `redact()` no longer hides it, Design notes 6). Every output that can carry a
+    feed file name, path or URL passes `File_Name::mask()` before any cut: `get-status` `details.feed_url` (20);
+    `get-generation-stats`: `Generation_Stats::normalise()` masks each error before `mb_substr()`; `get-last-errors`:
+    `Agent_Status::failed_job_item()` masks the Action Scheduler log message before `mb_substr()` (a PHP error that failed
+    the job can quote a feed file's path), and `feed_errors()` messages name no file. The rest never holds it:
+    `list-settings` (secret, `null`), `list-setting-changes` (`hidden`), `update-setting` (refused), `File_Status` (old
+    names only), `list-setting-values` (taxonomy settings only), the product, rules and missing-data abilities (no file
+    names).
 22. `README.txt` under `= Unreleased =`: "Security: The feed file name gets a random part so nobody can guess its URL: on new
     installs always, on existing shops after "Use a private feed URL" (the old URL works until they remove it). The feed
     folder gets an index.php so servers do not list it." and a "Dev:" line for the filter rule. `.pot` regenerated.
-23. Docs (docs-writer): user guide (opt-in, the new URL at Skroutz and BestPrice, both buttons); support agent guide
-    (states, files, the masked URL, `option delete` to go back, reinstall, log lines with the private name, hard links: one
-    file under two names, a copy where the host has none); developer guide (the rename-only rule of Design notes 2).
+23. Docs (docs-writer, same PR; Theo, 2026-12-08: the guides must say the right things). Each guide says:
+    - `docs/user-guide.md` (client, Greek): why a private URL; ticking "Use a private feed URL" and that it can not be
+      undone; that the feed URL must then be changed at Skroutz, at BestPrice and at every other marketplace or service
+      that reads the feed, where to copy it (the plugin's page only); "Remove the old URL" only after all of them read the
+      new one (its confirm); "Change the private URL" for a leaked URL (the old one stops at once, change it everywhere
+      again); new installs have a private URL from the start; the note shown until the first generation.
+    - `docs/support-agent.md` (support team and AI support agents, Greek): the `get-status` check `feed_url` and each state
+      of requirement 20 with what to tell the client; `details.feed_file_name` fields; that assistants see
+      `skroutz-[hidden].xml`, never the random part, and send the client to the plugin's page for the URL; the random
+      part is 16 lowercase hex; the files in `dc-export-feeds/` (private, kept old, `index.php`, temp files); hard links
+      (one file under two names) and hosts without them (`old_file_linked` false: double disk, the URL works after the
+      next generation); the filter rule; going back with `php wp-cli option delete dicha_skroutz_feed_private_file_name
+      dicha_skroutz_feed_file_key` and then the URL at every marketplace again; a reinstall takes the random part back
+      from the file; log lines that hold the private name (WooCommerce → Status → Logs); an assistant may opt in only
+      after the person's yes, the two buttons are human-only.
+    - `docs/developer.md` (English): `Dicha_Skroutz_Feed_File_Name`, `_Folder`, `_File_Status`, the two options, the
+      filter rule of Design notes 3, the rename-only rule of Design notes 2 for any code that writes feed files, the
+      temp-name pattern of requirement 15, `mask()` for any new ability output that can hold a file name.
 
 ## Interfaces
 - `includes/class-dc-skroutz-feed-file-name.php` → `Dicha_Skroutz_Feed_File_Name` (new, static): `OPTION_PRIVATE`, `OPTION_KEY`
-  (the two options), `KEY_PATTERN = '/^[0-9a-f]{32}$/'`, `MASK = '[hidden]'`; `is_on(): bool`; `key(): string`; `suffix( string
+  (the two options), `KEY_PATTERN = '/^[0-9a-f]{16}$/'`, `MASK = '[hidden]'`; `is_on(): bool`; `key(): string`; `suffix( string
   $feed_type, string $base_name ): string`; `set_by_filter( string $feed_type = 'skroutz' ): bool`; `new_key(): string`;
   `ensure_key(): bool`; `replace_key(): ?string`; `mask( string $text ): string`; `on_activation(): void`; `keep_on( $value,
   $old_value )`; `on_added( $option, $value ): void`; `on_updated( $old_value, $value ): void`.
@@ -213,10 +260,11 @@ Status, AI, release
 - Changed: `Dicha_Skroutz_Feed_Activator::activate()`; `Dicha_Skroutz_Feed::load_dependencies()`, new private
   `define_feed_file_hooks()`; `Dicha_Skroutz_Feed_Creator::saveXML()`; `Dicha_Skroutz_Feed_Settings::register_plugin_settings()`,
   `render_plugin_settings()` (one line), new `public sanitize_private_file_name( $input ): string`;
-  `Dicha_Skroutz_Feed_Settings_Registry::entries()`; `Dicha_Skroutz_Feed_Agent_Status::checks()`, `details()` (594 lines, +2,
-  limit 600); `Dicha_Skroutz_Feed_Generation_Stats::normalise()`; `admin/js/dc-skroutz-feed-admin.js`.
+  `Dicha_Skroutz_Feed_Settings_Registry::entries()`; `Dicha_Skroutz_Feed_Agent_Status::checks()`, `details()`,
+  `failed_job_item()` (one changed line; 594 lines, +2, limit 600); `Dicha_Skroutz_Feed_Generation_Stats::normalise()`;
+  `admin/js/dc-skroutz-feed-admin.js`.
 - Options, autoload off, removed by `uninstall.php`'s `dicha_skroutz_feed_%`: `dicha_skroutz_feed_private_file_name` `'yes'`
-  or `''` (missing = `''`); `dicha_skroutz_feed_file_key` `"9f3c2a7b1e4d6c8a0b5f2e1d7c3b9a01"` (32 lowercase hex, missing =
+  or `''` (missing = `''`); `dicha_skroutz_feed_file_key` `"9f3c2a7b1e4d6c8a"` (16 lowercase hex, 64 bits, missing =
   none). Files: `skroutz-<key>.xml`, `skroutz-<key>.xml.zip` (entry `skroutz.xml`), `index.php`; while kept, `skroutz.xml`
   and its zip (hard links to the private files; copies on a host without hard links); for a moment during a run,
   `<name>.<8 alnum>.tmp` (and libzip's `….tmp.<suffix>`), removed by requirement 15 when a killed run leaves them.
@@ -228,10 +276,10 @@ Status, AI, release
 
 | Task | Kinds | Test class |
 |---|---|---|
-| 1 | logic: requirements 1 to 5 (off; on with a key; on with an invalid key; a filter that renames; a filter returning `skroutz.xml`; `bestprice`; `mask()`; `keep_on()`; a key made on opt-in, a valid one kept; activation: option present, a private file adopted (the newer of two), `last_run` only, `skroutz.xml` only, nothing → on with a 32-hex key); data: requirement 6 | `FileNameTest` |
+| 1 | logic: requirements 1 to 5 (off; on with a key; on with an invalid key; a filter that renames; a filter returning `skroutz.xml`; `bestprice`; `mask()`; `keep_on()`; a key made on opt-in, a valid one kept; activation: option present, a private file adopted (the newer of two), `last_run` only, `skroutz.xml` only, nothing → on with a 16-hex key); data: requirement 6 | `FileNameTest` |
 | 2 | logic: requirements 7, 9 to 15 on a temp folder (index never overwritten; old file refreshed only while it exists, then `stat()['nlink']` 2 and the same bytes as the written file, zip too; error and no temp file left; kept bases; removal leaves `dc-feed-google-meta-1-x.xml`, `index.php` and private files, and the private file keeps its bytes; opt-in link: `nlink` 2 on both names, no `.tmp`, an existing private file with other bytes untouched, `private_file_exists()`; rename to a new key, an unmovable file deleted; fresh and stale lock; temp cleanup: deletes 601-s-old `skroutz.xml.<8>.tmp`, `skroutz-<key>.xml.zip.<8>.tmp.<6>.part` and a `.tmp` hard-linked to the private file (which stays intact), keeps a 60-s-old one, an old `dc-feed-google-meta-1-x.xml.<8>.tmp`, `skroutz.xml`, `index.php`) | `FeedFolderTest` |
 | 3 | security: each admin-post action refuses a user without the capability (403) and a bad nonce, and changes nothing; logic: `busy`, `not_allowed` (new key while files are kept, removal with nothing kept, removal while the private file is missing); `sanitize_private_file_name()` one way and on a truncated save | `FileUrlActionsTest`, `SettingsSanitizeTest` |
-| 4 | logic (what reaches the AI client): the check's state order (private file missing included), `details()` (`old_file_linked` true, false, null), `feed_url` masked, a stats error masked | `FileStatusTest`, `GenerationStatsTest` |
+| 4 | logic (what reaches the AI client): the check's state order (private file missing included), `details()` (`old_file_linked` true, false, null), `feed_url` masked, a stats error masked, a failed job's log message holding `…/skroutz-<key>.xml` returned as `…/skroutz-[hidden].xml` (and masked before the 200-character cut) | `FileStatusTest`, `GenerationStatsTest`, `AgentStatusFailedJobsTest` |
 
 None for the form row, the box, the notices, the confirm and the registry entries (output, texts, wiring: browser QA).
 `FeedFolderTest` writes real files under `sys_get_temp_dir()` (ages set with `touch()`) and removes them in `tear_down()`.
@@ -253,8 +301,8 @@ name (`skroutz.xml`, neither option). Restore at the end (Browser check, step 8)
 - [ ] `php wp-cli plugin deactivate xml-feed-for-skroutz-for-woocommerce && php wp-cli plugin activate
       xml-feed-for-skroutz-for-woocommerce`: still neither option.
 - [ ] New install, one `php wp-cli eval`: keep `dicha_skroutz_feed_last_run`, delete it and both options, filter
-      `dicha_skroutz_feed_upload_folder` to an empty `dc-qa-017`, `on_activation()` → `is_on()` and a 32-hex `key()`; then
-      `skroutz-<32 × a>.xml` there, both options deleted, `on_activation()` → `key()` is the 32 `a`. Restore `last_run`,
+      `dicha_skroutz_feed_upload_folder` to an empty `dc-qa-017`, `on_activation()` → `is_on()` and a 16-hex `key()`; then
+      `skroutz-<16 × a>.xml` there, both options deleted, `on_activation()` → `key()` is the 16 `a`. Restore `last_run`,
       delete both options and `dc-qa-017`.
 - [ ] Hard links, before the Browser check (neither option, no `skroutz-*` in `$F`), Git Bash: `head -c 600000000
       /dev/zero > $F/skroutz.xml; head -c 80000000 /dev/zero > $F/skroutz.xml.zip`; `df -k $F` (A); `php wp-cli eval '$t =
@@ -299,7 +347,7 @@ name (`skroutz.xml`, neither option). Restore at the end (Browser check, step 8)
    (`patterns/DCP-020-ai-abilities/includes/ai/class-{{SLUG}}-abilities.php`, not edited). Files: new
    `includes/class-dc-skroutz-feed-file-status.php`, `includes/class-dc-skroutz-feed-agent-status.php`,
    `includes/class-dc-skroutz-feed-generation-stats.php`, `includes/class-dc-skroutz-feed.php` (require), `README.txt`, the
-   `.pot`. Tests: `FileStatusTest`, `GenerationStatsTest`. Requirement 23: docs-writer, same PR.
+   `.pot`. Tests: `FileStatusTest`, `GenerationStatsTest`, `AgentStatusFailedJobsTest`. Requirement 23: docs-writer, same PR.
 
 ## WooCommerce compatibility
 - HPOS: not affected (no order data). Block checkout: not affected.
@@ -339,9 +387,10 @@ specifications) per entry → XML 530 to 750 MB, zip (≈ 14 %) 73 to 105 MB, to
   carries a nonce and is removed from the address bar.
 - The checkbox is on the existing `options.php` form (`settings_fields()` nonce, `option_page_capability_*`), sanitized one
   way; `pre_update_option_` keeps `'yes'` for every other writer (WP-CLI, code).
-- Secret: the key. `random_bytes()`, 128 bits, autoload off, `secret` in the registry (null in `list-settings`, hidden in the
-  change log, refused by `update-setting`), masked in `get-status` and `get-generation-stats`, never printed by WP-CLI, the
-  server-cron script or the monitor's email. A failed write logs its path to WooCommerce → Status → Logs
+- Secret: the key. `random_bytes()`, 64 bits (16 lowercase hex, Design notes 6), autoload off, `secret` in the registry
+  (null in `list-settings`, hidden in the change log, refused by `update-setting`), masked in `get-status`,
+  `get-generation-stats` and `get-last-errors` (requirement 21: `redact()` does not catch 16 characters), never printed by
+  WP-CLI, the server-cron script or the monitor's email. A failed write logs its path to WooCommerce → Status → Logs
   (`manage_woocommerce`): accepted, in the support guide.
 - Files: no path or name comes from a request; `index.php` makes the public folder unlistable; deletions and renames
   touch only the plugin's own `<base>.xml`/`.zip` and names carrying the key. No redirect from the old URL, which stays
@@ -352,14 +401,17 @@ specifications) per entry → XML 530 to 750 MB, zip (≈ 14 %) 73 to 105 MB, to
 
 ## AI abilities (MCP)
 - `get-status`: check `feed_url`, details `feed_file_name`, `feed_url` masked (requirement 20). `get-last-errors`: no new
-  area (a kept old URL is a state; a failed refresh is in the run's errors and the log). `get-generation-stats`: masked.
+  area (a kept old URL is a state; a failed refresh is in the run's errors and the log), messages masked (requirement 21).
+  `get-generation-stats`: masked.
 - Registry `private_file_name`: option `dicha_skroutz_feed_private_file_name`, key null, label "Private feed URL", `enum`
   `{ "yes": "On: random part in the file name", "": "Off: guessable file name" }`, `secret` false, `sanitize`
-  `sanitize_private_file_name`, `agent` true (open question 2). Description: 'Whether the feed file name has a random part
+  `sanitize_private_file_name`, `agent` true (decision 2). Description: 'Whether the feed file name has a random part
   (skroutz-<random>.xml), so that nobody can guess its URL. One way: after "yes", "" changes nothing. Turning it on gives
-  the current feed the new URL too (on a few hosts only from the next generation) and keeps the old URL (skroutz.xml) updated at every generation, so Skroutz keeps working;
-  the person then gives Skroutz and BestPrice the new URL, which only the plugin\'s page shows, and removes the old one
-  there (Remove the old URL). New installs have it on from the start.'
+  the current feed the new URL too (on a few hosts only from the next generation) and keeps the old URL (skroutz.xml)
+  updated at every generation, so Skroutz keeps working. After it the person must change the feed URL at Skroutz, at
+  BestPrice and at every other marketplace that reads the feed, copying the new URL from the plugin\'s page (the only
+  place that shows it), and then remove the old URL there (Remove the old URL). Tell the person this before asking for
+  the yes. New installs have it on from the start.'
 - Registry `feed_file_key`: option `dicha_skroutz_feed_file_key`, key null, label "Random part of the feed file name",
   `string`, `secret` true, `sanitize` `''`, `agent` false. Description: 'The random part of the private feed file name. Never
   shown to assistants; a person changes it on the plugin\'s page (Change the private URL).'
@@ -371,34 +423,22 @@ Theo's own Chrome (Claude in Chrome), admin logged in; the AI steps of the Accep
 (the human sets it); no step lowers it. Page: http://demo-wordpress.test/wp-admin/admin.php?page=xml-feed-for-skroutz-for-woocommerce
 1. "Update XML feed", then http://demo-wordpress.test/wp-content/uploads/dc-export-feeds/: no "Index of" listing.
 2. Page: URL `…/dc-export-feeds/skroutz.xml`, "Anyone who guesses this URL…"; first section "Feed URL" with the unticked
-   "Use a private feed URL" and its description.
-3. Tick, Save: "Settings saved."; URL `…/skroutz-<32 hex>.xml`; a warning names `…/skroutz.xml` with "Remove the old URL";
-   no "Feed URL" section. The new URL opens the XML with the same `<created_at>` as `skroutz.xml`.
+   "Use a private feed URL" and its description, which says in bold that the feed URL must then be changed at Skroutz,
+   BestPrice and every other marketplace or service that reads the feed.
+3. Tick, Save: "Settings saved."; URL `…/skroutz-<16 hex>.xml`; a warning names `…/skroutz.xml`, tells to change the URL
+   at Skroutz, BestPrice and every other marketplace, with "Remove the old URL"; no "Feed URL" section. The new URL opens
+   the XML with the same `<created_at>` as `skroutz.xml`.
 4. "Update XML feed": both URLs show the same, newer `<created_at>`.
-5. "Remove the old URL": a confirm; Cancel changes nothing; OK → "The old URL is removed."; `…/skroutz.xml` and its zip give
-   404, the private URL opens; dc-feed-google-meta's files are still there; the box offers "Change the private URL".
+5. "Remove the old URL": the browser's confirm asks "Have you already given the new URL to Skroutz, BestPrice and every
+   other marketplace that reads this feed? …"; Cancel changes nothing (both URLs still open); OK → "The old URL is
+   removed."; `…/skroutz.xml` and its zip give 404, the private URL opens; dc-feed-google-meta's files are still there; the box offers "Change the private URL".
 6. "Change the private URL", OK: a success notice; a new random part that opens the same XML; the previous URL gives 404.
 7. Reload: no notice.
 8. Restore: `php wp-cli option delete dicha_skroutz_feed_private_file_name dicha_skroutz_feed_file_key`, "Update XML feed"
    (writes `skroutz.xml`), delete `skroutz-*` and `index.php` from the folder.
 
 ## Open questions
-1. The old file after opting in: (a) deleted at once (404 at Skroutz until changed there), (b) kept, not updated (stale
-   prices and stock), (c) kept and updated until a person clicks "Remove the old URL", (d) a redirect. Recommended: (c):
-   Theo's "never a 404" also covers the days the shop needs at Skroutz and BestPrice; (d) reveals the new name. Cost while kept:
-   none with hard links; on a host without them, double disk and 3 to 17 s per run (Performance budget).
-2. May an assistant opt in (`agent` true)? Recommended: yes, as spec 005 decided for settings: with (c) nothing Skroutz
-   reads changes, the preview says what follows, and the URL-breaking steps stay human-only.
-3. Changing the random part: human-only "Change the private URL", the previous URL dead at once? Recommended: yes, the
-   answer to a leaked URL (015's costs), about 40 lines; without it only a developer can do it.
-4. WP-CLI and server cron: no URL in their output, no new command? Recommended: yes; that output ends in cron mails and log
-   files. Alternative: `wp dicha-skroutz-xml url [--type=<type>]`.
-5. `index.php` in the shared folder on every site, also those on `skroutz.xml`? Recommended: yes; it also hides
-   dc-feed-google-meta's random names, and the other DC feed plugins touch only their own files.
-6. Uninstall unchanged, a reinstall taking the random part back from the file name? Recommended: yes; keeping the key after
-   uninstall breaks "every option is removed", deleting the private files turns a reinstall into a 404 at Skroutz.
-7. The private URL only on the page, never through an ability (`skroutz-[hidden].xml`)? Recommended: yes (DCP-020: never
-   secrets); an assistant's output reaches its AI provider, and the assistant can say where to copy the URL.
+None: the seven questions of the draft are decided (Decisions, Theo, 2026-12-08).
 
 ## Follow-ups
 Review findings that did not block (major, medium, minor, low) and what QA found. The supervisor writes them, a human
