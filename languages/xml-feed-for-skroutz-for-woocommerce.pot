@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-08T14:27:07+00:00\n"
+"POT-Creation-Date: 2026-12-08T14:59:55+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: xml-feed-for-skroutz-for-woocommerce\n"
@@ -174,11 +174,11 @@ msgid "You can find the logs in the <a href=\"%s\" target=\"_blank\">WooCommerce
 msgstr ""
 
 #: admin/class-dc-skroutz-feed-schedule-fields.php:203
-msgid "Basic logging only shows info about feed generation."
+msgid "Basic logging only shows info about feed generation, in one log file per day."
 msgstr ""
 
 #: admin/class-dc-skroutz-feed-schedule-fields.php:205
-msgid "Full logging also shows problematic products and the reasons for skipping them."
+msgid "Full logging also shows problematic products and the reasons for skipping them, in one log file per run."
 msgstr ""
 
 #: admin/class-dc-skroutz-feed-schedule-fields.php:221
