@@ -447,4 +447,36 @@ decides: fix now, new task, or reject. The requirements above never change becau
 Each one starts with its ID, `[F-UP-<spec number>-<n>]`, so that it can be named exactly. When one is fixed or rejected,
 its line is removed and its ID is never used again: the `Next:` line only goes up.
 
-Next: [F-UP-017-01]
+- [F-UP-017-01] medium (security): uninstall + persistent object cache (Redis/Memcached). `uninstall.php:28-38` deletes the
+  options with raw SQL and clears only `alloptions`; the two autoload-off options stay cached, so a reinstall's
+  `on_activation()` (`includes/class-dc-skroutz-feed-file-name.php:151`) sees `'yes'` and writes nothing. On the next cache
+  flush the key is gone, `suffix()` is `''`, every generation writes the guessable `skroutz.xml`, and the
+  `skroutz-<key>.xml` Skroutz reads stays frozen (stale prices and stock) with no alert (`last_run` updates). Fix:
+  `delete_option()` for both options in `uninstall.php` (as for `agent_access`, lines 21-22), or `wp_cache_delete()` of
+  both keys and `notoptions` at the start of `on_activation()`.
+- [F-UP-017-02] low (security, browser-qa): `update-setting private_file_name ""` after the opt-in previews `yes → ""`
+  with a token, and its apply answers `applied: true` with `change_id ""` while nothing changes (`keep_on`). The
+  acceptance criterion expects `dc_value_rejected`, and `docs/support-agent.md:889` says so. Cause: the ability calls the
+  sanitizer without `$option` (`admin/class-dc-skroutz-feed-settings.php:562-568`), so `stored_string()` returns `''`.
+  Fix: default `$option` to `Dicha_Skroutz_Feed_File_Name::OPTION_PRIVATE`, or check `File_Name::is_on()`.
+- [F-UP-017-03] minor (code, security): on without a valid key (a failed `random_bytes()`, or the key alone deleted by
+  hand or by F-UP-017-01): the feed goes to the guessable name and `get-status` (`file-status.php:34-36`) says "Change
+  the private URL", but the box (`admin/class-dc-skroutz-feed-url-settings.php:94`) shows "created at the next
+  generation" with no button, forever. Fix: a first branch for `'' === key()` showing the `ACTION_NEW_KEY` button
+  (`handle_new_key()` already works there).
+- [F-UP-017-04] minor (code): host without `link()`, from the opt-in to the next generation: `check_feed_file` says
+  `error`, `get-last-errors` `feed_missing` and health `error` (`includes/class-dc-skroutz-feed-agent-status.php:167,
+  247-258`, `feed_file()` :557), while Skroutz reads `skroutz.xml` fine. Fix: one helper returning `<old>.xml` when the
+  private file is missing, used by all three.
+- [F-UP-017-05] minor (code), needs a decision: a separate `bestprice` feed type (`--type=bestprice`): the warning lists
+  `…/bestprice.xml` and says "to the URL above", but the page shows only the `skroutz` private URL; after "Remove the old
+  URL" `bestprice-<key>.xml` is shown nowhere (`admin/class-dc-skroutz-feed-url-settings.php:260-276`). Proposal: next to
+  each kept old URL, its private URL, on the page only.
+- [F-UP-017-06] minor (performance): no lock heartbeat in `saveXML()` before `refresh_old_file()`
+  (`admin/class-dc-skroutz-feed-creator.php:1691`, last write :278). On a host without hard links the copy adds 17–34 s;
+  the lock goes stale only if `saveXML()` exceeds ≈ 535 s, after which "Remove the old URL" could race the copy. Fix:
+  `$this->heartbeat()` before `refresh_old_file()`.
+- [F-UP-017-07] minor (code): test lines 1,865 against 1,216 of production (1.53×, limit 1.5×), mostly the test-engineer's
+  `FileNameTest` and `FeedFolderTest` the spec asked for.
+
+Next: [F-UP-017-08]
