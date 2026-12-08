@@ -34,15 +34,21 @@ jQuery(function($) {
 	$('.dicha-skroutz-copy-url').on('click', function() {
 		const button = $(this);
 		const text = button.attr('data-url');
-		const label = button.text();
+
+		// The original label is kept once per button, the restore timer too, so quick clicks never store a message as the label.
+		if (undefined === button.data('label')) {
+			button.data('label', button.text());
+		}
+		clearTimeout(button.data('timer'));
+		button.text(button.data('label'));
 
 		function done(message, restore) {
 			button.text(message);
 			wp.a11y.speak(message);
 			if (restore) {
-				setTimeout(function() {
-					button.text(label);
-				}, 2000);
+				button.data('timer', setTimeout(function() {
+					button.text(button.data('label'));
+				}, 2000));
 			}
 		}
 
@@ -57,6 +63,7 @@ jQuery(function($) {
 				copied = false;
 			}
 			area.remove();
+			button.trigger('focus');
 
 			if (copied) {
 				done(button.attr('data-copied'), true);
