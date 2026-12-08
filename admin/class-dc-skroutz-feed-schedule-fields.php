@@ -200,9 +200,9 @@ class Dicha_Skroutz_Feed_Schedule_Fields {
 			<?php /* translators: %s: Link to WooCommerce Logs page */ ?>
 			<?php echo wp_kses_post( sprintf( __( 'You can find the logs in the <a href="%s" target="_blank">WooCommerce Logs</a> page.', 'xml-feed-for-skroutz-for-woocommerce' ), admin_url( 'admin.php?page=wc-status&tab=logs' ) ) ); ?>
 			<br>
-			<?php esc_html_e( 'Basic logging only shows info about feed generation.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+			<?php esc_html_e( 'Basic logging only shows info about feed generation, in one log file per day.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 			<br>
-			<?php esc_html_e( 'Full logging also shows problematic products and the reasons for skipping them.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
+			<?php esc_html_e( 'Full logging also shows problematic products and the reasons for skipping them, in one log file per run.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 		</p>
 		<?php
 	}

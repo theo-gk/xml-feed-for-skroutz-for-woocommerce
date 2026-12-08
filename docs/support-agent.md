@@ -35,7 +35,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 ### "XML feed generation failed. Enable and then check plugin logs for more details."
 
 - Αιτίες: αδυναμία δημιουργίας φακέλου `uploads/dc-export-feeds`, αδυναμία εγγραφής ή μετονομασίας αρχείου (δικαιώματα, χώρος), τελείωσε η μνήμη.
-- Έλεγχος: Log level "Basic logging" ή "Full logging", νέα δημιουργία, και στο log με source `xml-feed-for-skroutz-for-woocommerce-<HHMM>` η γραμμή `XML file generation failed. Errors: ...` με ένα από:
+- Έλεγχος: Log level "Basic logging" ή "Full logging", νέα δημιουργία, και στο log η γραμμή `XML file generation failed. Errors: ...` (source: με Basic logging `xml-feed-for-skroutz-for-woocommerce`, ένα αρχείο ανά ημέρα· με Full logging `xml-feed-for-skroutz-for-woocommerce-<HHMM>`, ένα αρχείο ανά δημιουργία) με ένα από:
   - `Could not create folder <path> inside /uploads/`
   - `Could not create the file: <path>`
   - `Could not create the file: <path>.zip`
@@ -46,7 +46,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 ### Το feed δεν ανανεώθηκε και το log λέει "The feed is not valid XML, the previous file is kept"
 
 - Τι βλέπει ο πελάτης: το κουμπί "Update XML feed" ή το monitor δείχνει αποτυχία (`XML feed generation failed. Enable and then check plugin logs for more details.`), και το `skroutz.xml` μένει το παλιό (η ημερομηνία του δεν αλλάζει). Το Skroutz συνεχίζει να διαβάζει το προηγούμενο έγκυρο αρχείο.
-- Τι σημαίνει: το XML που χτίστηκε δεν φορτώνεται από το libxml, άρα δεν γράφεται. Το μήνυμα μπαίνει στη λίστα `XML file generation failed. Errors: ...` (source `xml-feed-for-skroutz-for-woocommerce-<HHMM>`, critical) και στο `errors` του `get-generation-stats` (όχι σε προϊόν συγκεκριμένο).
+- Τι σημαίνει: το XML που χτίστηκε δεν φορτώνεται από το libxml, άρα δεν γράφεται. Το μήνυμα μπαίνει στη λίστα `XML file generation failed. Errors: ...` (critical· source `xml-feed-for-skroutz-for-woocommerce` με Basic logging, `xml-feed-for-skroutz-for-woocommerce-<HHMM>` με Full logging) και στο `errors` του `get-generation-stats` (όχι σε προϊόν συγκεκριμένο).
 - Σημείωση: από το spec 016 κάθε τιμή του feed καθαρίζεται από χαρακτήρες που το XML δεν επιτρέπει (έλεγχοι εκτός από tab, LF, CR, DEL, U+FFFE, U+FFFF και άκυρα bytes UTF-8, καθένας γίνεται κενό). Οπότε η συνηθισμένη αιτία έχει εξαλειφθεί και το μήνυμα είναι σπάνιο.
 - Έλεγχος: ποια τιμή έσπασε το XML. Αν υπάρχει AI, `find-products-missing-data` και `preview-product-entry` για ύποπτα προϊόντα. Ψάξε φίλτρο developer στα `dicha_skroutz_feed_custom_node_data` ή `dicha_skroutz_feed_custom_options` που βάζει τιμές, ή όνομα node/attribute που δεν είναι έγκυρο XML.
 - Λύση: διόρθωσε την πηγή (το προϊόν ή το φίλτρο) και ξαναδημιούργησε το feed. Το προηγούμενο αρχείο δεν χάνεται, άρα δεν υπάρχει επείγον για το Skroutz.
@@ -201,7 +201,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 ### Το get-last-errors δείχνει `timed_out_by_scheduler` ή `job_failed`
 
 - `timed_out_by_scheduler`: ο Action Scheduler έκοψε το action στα 300 s, αλλά το feed φτιάχτηκε (ή φτιάχνεται ακόμα). Έλεγχος: `last_run` στο `get-status`/στη σελίδα ρυθμίσεων. Λύση: καμία. Για μεγάλο κατάλογο σύστησε "No WP Cron" με server cron.
-- `job_failed`: πραγματική αποτυχία. Έλεγχος: Scheduled Actions (το `where`), logs με source `xml-feed-for-skroutz-for-woocommerce-<HHMM>`, και τα συμπτώματα "XML feed generation failed" και "Το feed δεν ανανεώνεται αυτόματα" παραπάνω.
+- `job_failed`: πραγματική αποτυχία. Έλεγχος: Scheduled Actions (το `where`), logs (source `xml-feed-for-skroutz-for-woocommerce` με Basic logging, `xml-feed-for-skroutz-for-woocommerce-<HHMM>` με Full logging), και τα συμπτώματα "XML feed generation failed" και "Το feed δεν ανανεώνεται αυτόματα" παραπάνω.
 
 ### Ιδιωτικό URL του feed: τι λέω στον πελάτη (spec 017)
 
@@ -318,12 +318,12 @@ Spec: `docs/specs/017-non-guessable-feed-name.md`. Το όνομα του feed �
 
 ### Logs (WooCommerce → Status → Logs)
 
-Το Log level (`dicha_skroutz_feed_log_level`): `disabled` = δεν γράφεται τίποτα, `minimal` (προεπιλογή) = πληροφορίες δημιουργίας, `full` = και τα προϊόντα με σφάλματα.
+Το Log level (`dicha_skroutz_feed_log_level`): `disabled` = δεν γράφεται τίποτα, `minimal` (προεπιλογή, Basic logging) = πληροφορίες δημιουργίας, όλες οι δημιουργίες της ημέρας σε ένα αρχείο με source `xml-feed-for-skroutz-for-woocommerce`, `full` (Full logging) = και τα προϊόντα με σφάλματα, ένα αρχείο ανά δημιουργία με source `xml-feed-for-skroutz-for-woocommerce-<HHMM>` (ώρα έναρξης).
 
 | Source | Επίπεδο | Μήνυμα |
 |---|---|---|
 | `xml-feed-for-skroutz-for-woocommerce` | warning | `XML generation skipped for feed type <type>: another generation is already running.` |
-| `xml-feed-for-skroutz-for-woocommerce-<HHMM>` | critical | `XML file generation failed. Errors: <λίστα>` |
+| `xml-feed-for-skroutz-for-woocommerce` (Basic logging) ή `xml-feed-for-skroutz-for-woocommerce-<HHMM>` (Full logging) | critical | `XML file generation failed. Errors: <λίστα>` |
 | ίδιο | info | `XML generation started for feed type: <type>` |
 | ίδιο | info | `XML creation start time: <d-m-Y H:i:s>` |
 | ίδιο | info | `XML generation duration: <m> minutes and <s> seconds` |
@@ -529,7 +529,7 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 | Area | Code | Μήνυμα | Σημασία |
 |---|---|---|---|
 | `jobs` | `timed_out_by_scheduler` | `Action Scheduler marked the job failed after 300 s, but the feed was generated at <ISO 8601>.` ή `Action Scheduler marked the job failed after 300 s, but the generation is still running.` | Σχεδόν ψευδές σφάλμα: ο Action Scheduler μαρκάρει ως failed ένα action που τρέχει πάνω από 300 s, ενώ η δημιουργία (ένα μεγάλο action) μπορεί να συνεχίστηκε. Ισχύει για το νεότερο failed `dicha_skroutz_feed_generation` όταν το `last_run` είναι μετά την προγραμματισμένη ώρα του και μέχρι τόσες ώρες μετά όσες το πρόγραμμα (24 αν δεν υπάρχει), ή όταν τρέχει ακόμα δημιουργία (μη ληγμένο lock) που ξεκίνησε μετά την προγραμματισμένη ώρα. Δεν ζητά ενέργεια. Για μεγάλα καταστήματα προτείνεται "No WP Cron" με server cron. |
-| `jobs` | `job_failed` | `Job <hook> failed: <τελευταίο μήνυμα του log, έως 200 χαρακτήρες>` (ή `Job <hook> failed.`). Το τυχαίο κομμάτι ενός ονόματος αρχείου μέσα στο μήνυμα γίνεται `[hidden]` πριν την κοπή | Πραγματική αποτυχία. Ένα στοιχείο ανά hook (`dicha_skroutz_feed_generation`, `dicha_skroutz_feed_monitor`) με `count` τα failed actions από το `since`. Το `where` είναι το Scheduled Actions φιλτραρισμένο στο hook. Η αιτία ψάχνεται στα logs του WooCommerce (source `xml-feed-for-skroutz-for-woocommerce-<HHMM>`). Το `timed_out_by_scheduler` ελέγχεται μόνο για το generation, το monitor δίνει πάντα `job_failed`. |
+| `jobs` | `job_failed` | `Job <hook> failed: <τελευταίο μήνυμα του log, έως 200 χαρακτήρες>` (ή `Job <hook> failed.`). Το τυχαίο κομμάτι ενός ονόματος αρχείου μέσα στο μήνυμα γίνεται `[hidden]` πριν την κοπή | Πραγματική αποτυχία. Ένα στοιχείο ανά hook (`dicha_skroutz_feed_generation`, `dicha_skroutz_feed_monitor`) με `count` τα failed actions από το `since`. Το `where` είναι το Scheduled Actions φιλτραρισμένο στο hook. Η αιτία ψάχνεται στα logs του WooCommerce (source `xml-feed-for-skroutz-for-woocommerce` με Basic logging, `xml-feed-for-skroutz-for-woocommerce-<HHMM>` με Full logging). Το `timed_out_by_scheduler` ελέγχεται μόνο για το generation, το monitor δίνει πάντα `job_failed`. |
 | `feed` | `feed_missing` | `The feed has been generated before (<ISO 8601>) but its file is missing.` | Λείπει το αρχείο. |
 | `feed` | `feed_stale` | `The feed was last generated <age> ago, more than the <n> hours before an alert.` | Παλιό feed. |
 

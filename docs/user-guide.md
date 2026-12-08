@@ -56,7 +56,7 @@
 | EAN/Barcode field | Προσθέτει δικό του πεδίο EAN. Προτείνεται να μένει ανενεργό και να χρησιμοποιείς το πεδίο "GTIN, UPC, EAN, or ISBN" του WooCommerce. |
 | Product categories filter, Product tags filter | Περιορίζει ποια προϊόντα μπαίνουν στο feed. |
 | Fixed Shipping Cost, Free Shipping over | Σταθερό κόστος αποστολής και ποσό από το οποίο η αποστολή είναι δωρεάν (αριθμοί 0 ή μεγαλύτεροι). |
-| Log level | "No logging", "Basic logging" ή "Full logging". |
+| Log level | "No logging", "Basic logging" ή "Full logging". Το Basic γράφει όλες τις δημιουργίες της ημέρας σε ένα αρχείο καταγραφής. Το Full γράφει ένα αρχείο για κάθε δημιουργία και δείχνει και τα προϊόντα με πρόβλημα. |
 | Enable Generation Monitor, Email Address to Notify | Ειδοποίηση στο email σου αν το feed δεν ανανεωθεί για πάνω από 4 ώρες. |
 
 ### Καθημερινή χρήση
