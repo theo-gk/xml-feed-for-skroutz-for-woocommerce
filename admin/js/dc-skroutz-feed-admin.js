@@ -30,6 +30,53 @@ jQuery(function($) {
 		}
 	});
 
+	// Copy URL button: the Clipboard API on a secure page, a temporary textarea otherwise, the selected text as the last resort.
+	$('.dicha-skroutz-copy-url').on('click', function() {
+		const button = $(this);
+		const text = button.attr('data-url');
+		const label = button.text();
+
+		function done(message, restore) {
+			button.text(message);
+			wp.a11y.speak(message);
+			if (restore) {
+				setTimeout(function() {
+					button.text(label);
+				}, 2000);
+			}
+		}
+
+		function fallback() {
+			const area = $('<textarea readonly>').val(text).css({position: 'fixed', top: 0, opacity: 0}).appendTo('body');
+			let copied = false;
+
+			area.trigger('select');
+			try {
+				copied = document.execCommand('copy');
+			} catch (e) {
+				copied = false;
+			}
+			area.remove();
+
+			if (copied) {
+				done(button.attr('data-copied'), true);
+				return;
+			}
+
+			const code = button.siblings('code')[0];
+			window.getSelection().selectAllChildren(code);
+			done(button.attr('data-manual'), false);
+		}
+
+		if (navigator.clipboard && window.isSecureContext) {
+			navigator.clipboard.writeText(text).then(function() {
+				done(button.attr('data-copied'), true);
+			}, fallback);
+		} else {
+			fallback();
+		}
+	});
+
 	// remove successful run param from url if exists
 	const url = new URL(window.location.href);
 	const searchParams = new URLSearchParams(url.search);

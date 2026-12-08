@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-08T11:52:28+00:00\n"
+"POT-Creation-Date: 2026-12-08T14:15:28+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: xml-feed-for-skroutz-for-woocommerce\n"
@@ -306,158 +306,170 @@ msgstr ""
 msgid "Submit the following URL to Skroutz or BestPrice:"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:204
+#: admin/class-dc-skroutz-feed-settings.php:202
+msgid "Copied!"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:203
+msgid "Press Ctrl+C to copy"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:203
+msgid "Copy URL"
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-settings.php:208
 msgid "View XML feed"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:208
+#: admin/class-dc-skroutz-feed-settings.php:212
 msgid "Update XML feed"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:208
+#: admin/class-dc-skroutz-feed-settings.php:212
 msgid "Create XML feed"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:215
+#: admin/class-dc-skroutz-feed-settings.php:219
 msgid "Setup Guide & Documentation"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:218
+#: admin/class-dc-skroutz-feed-settings.php:222
 msgid "Setup Guide for Users/Shop managers"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:222
+#: admin/class-dc-skroutz-feed-settings.php:226
 msgid "Documentation for Developers"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:266
+#: admin/class-dc-skroutz-feed-settings.php:270
 msgid "XML feed was generated successfully!"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:268
+#: admin/class-dc-skroutz-feed-settings.php:272
 msgid "View XML"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:273
+#: admin/class-dc-skroutz-feed-settings.php:277
 #: includes/dicha-skroutz-feed-create-cron.php:21
 msgid "A feed generation is already running. Please try again in a few minutes."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:277
+#: admin/class-dc-skroutz-feed-settings.php:281
 msgid "XML feed generation failed. Enable and then check plugin logs for more details."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:315
+#: admin/class-dc-skroutz-feed-settings.php:319
 msgid "Feed URL"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:322
+#: admin/class-dc-skroutz-feed-settings.php:326
 msgid "Private feed URL"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:332
+#: admin/class-dc-skroutz-feed-settings.php:336
 msgid "Feed generation schedule"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:339
+#: admin/class-dc-skroutz-feed-settings.php:343
 msgid "Settings for Plugin Skroutz/Best Price XML"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:348
+#: admin/class-dc-skroutz-feed-settings.php:352
 msgid "Optional product fields"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:355
+#: admin/class-dc-skroutz-feed-settings.php:359
 msgid "Log settings"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:362
+#: admin/class-dc-skroutz-feed-settings.php:366
 msgid "Feed generation monitor"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:370
+#: admin/class-dc-skroutz-feed-settings.php:374
 msgid "WP Cron Schedule"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:371
+#: admin/class-dc-skroutz-feed-settings.php:375
 msgid "Manufacturer"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:372
+#: admin/class-dc-skroutz-feed-settings.php:376
 msgid "Color"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:373
+#: admin/class-dc-skroutz-feed-settings.php:377
 msgid "Sizes for Variations"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:374
+#: admin/class-dc-skroutz-feed-settings.php:378
 msgid "Default size if missing"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:375
+#: admin/class-dc-skroutz-feed-settings.php:379
 msgid "Default Availability"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:376
+#: admin/class-dc-skroutz-feed-settings.php:380
 msgid "Include products on backorder"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:377
+#: admin/class-dc-skroutz-feed-settings.php:381
 msgid "Attributes in Product name"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:378
+#: admin/class-dc-skroutz-feed-settings.php:382
 msgid "Description to display"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:379
+#: admin/class-dc-skroutz-feed-settings.php:383
 msgid "Global Price Increase (%)"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:380
+#: admin/class-dc-skroutz-feed-settings.php:384
 msgid "EAN/Barcode field"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:383
+#: admin/class-dc-skroutz-feed-settings.php:387
 msgid "Product categories filter"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:384
+#: admin/class-dc-skroutz-feed-settings.php:388
 msgid "Product tags filter"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:385
+#: admin/class-dc-skroutz-feed-settings.php:389
 msgid "Fixed Shipping Cost"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:386
+#: admin/class-dc-skroutz-feed-settings.php:390
 msgid "Free Shipping over"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:387
+#: admin/class-dc-skroutz-feed-settings.php:391
 msgid "Log level"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:388
+#: admin/class-dc-skroutz-feed-settings.php:392
 msgid "Enable Generation Monitor"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:389
+#: admin/class-dc-skroutz-feed-settings.php:393
 msgid "Email Address to Notify"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:433
+#: admin/class-dc-skroutz-feed-settings.php:437
 msgid "Specifications"
 msgstr ""
 
 #. translators: %s: the value of the max_input_vars PHP setting.
-#: admin/class-dc-skroutz-feed-settings.php:919
+#: admin/class-dc-skroutz-feed-settings.php:926
 #, php-format
 msgid "Nothing was saved: the form has more fields than the server accepts in one request (max_input_vars is %s). Ask your host to raise max_input_vars, or select fewer categories and tags."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-settings.php:990
+#: admin/class-dc-skroutz-feed-settings.php:997
 msgid "Settings"
 msgstr ""
 
@@ -466,7 +478,7 @@ msgid "The address Skroutz, BestPrice and other marketplaces read the feed from.
 msgstr ""
 
 #: admin/class-dc-skroutz-feed-url-settings.php:62
-#: admin/class-dc-skroutz-feed-url-settings.php:107
+#: admin/class-dc-skroutz-feed-url-settings.php:115
 msgid "A developer filter (dicha_skroutz_feed_custom_xml_filename) sets the file name: no random part is added."
 msgstr ""
 
@@ -487,66 +499,75 @@ msgid "The old URL keeps working and is updated until you remove it above. This 
 msgstr ""
 
 #: admin/class-dc-skroutz-feed-url-settings.php:95
-msgid "The file at this URL is created at the next generation (Update XML feed above)."
+msgid "The private URL has no random part yet, so the feed is written to the guessable name. Create a new private URL."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-url-settings.php:99
-msgid "Only those you give this URL to can read the feed."
-msgstr ""
-
-#: admin/class-dc-skroutz-feed-url-settings.php:102
+#: admin/class-dc-skroutz-feed-url-settings.php:98
+#: admin/class-dc-skroutz-feed-url-settings.php:110
 msgid "Change the private URL"
 msgstr ""
 
+#: admin/class-dc-skroutz-feed-url-settings.php:99
+msgid "Skroutz, BestPrice and every other marketplace that reads this feed need the new URL once it is created. Create it?"
+msgstr ""
+
 #: admin/class-dc-skroutz-feed-url-settings.php:103
+msgid "The file at this URL is created at the next generation (Update XML feed above)."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-url-settings.php:107
+msgid "Only those you give this URL to can read the feed."
+msgstr ""
+
+#: admin/class-dc-skroutz-feed-url-settings.php:111
 msgid "The current URL stops working at once, and Skroutz, BestPrice and every other marketplace that reads this feed get an error until you give them the new one. Change it?"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-url-settings.php:109
+#: admin/class-dc-skroutz-feed-url-settings.php:117
 msgid "Anyone who guesses this URL can read the feed. You can turn on a private URL in Feed URL below."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-url-settings.php:184
+#: admin/class-dc-skroutz-feed-url-settings.php:192
 msgid "You are not allowed to change the feed URL."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-url-settings.php:224
+#: admin/class-dc-skroutz-feed-url-settings.php:232
 msgid "The old URL is removed."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-url-settings.php:225
+#: admin/class-dc-skroutz-feed-url-settings.php:233
 msgid "The old URL could not be removed completely. Check the permissions of the feed folder and try again."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-url-settings.php:226
+#: admin/class-dc-skroutz-feed-url-settings.php:234
 msgid "The private URL is changed. Give the new URL to Skroutz, BestPrice and every other marketplace that reads this feed."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-url-settings.php:227
+#: admin/class-dc-skroutz-feed-url-settings.php:235
 msgid "The private URL is changed, but some feed files could not be renamed. They work after the next generation (Update XML feed above)."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-url-settings.php:228
+#: admin/class-dc-skroutz-feed-url-settings.php:236
 msgid "The private URL could not be changed: no random part could be made. Try again."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-url-settings.php:229
+#: admin/class-dc-skroutz-feed-url-settings.php:237
 msgid "A feed generation is running. Try again in a few minutes."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-url-settings.php:230
+#: admin/class-dc-skroutz-feed-url-settings.php:238
 msgid "This is not possible now. Reload the page to see what it offers."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-url-settings.php:263
+#: admin/class-dc-skroutz-feed-url-settings.php:271
 msgid "The feed is also written to the old URL, which anyone can guess. Change the feed URL at Skroutz, at BestPrice and at every other marketplace that reads this feed to the URL above; when all of them read it, remove the old URL."
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-url-settings.php:273
+#: admin/class-dc-skroutz-feed-url-settings.php:281
 msgid "Remove the old URL"
 msgstr ""
 
-#: admin/class-dc-skroutz-feed-url-settings.php:274
+#: admin/class-dc-skroutz-feed-url-settings.php:282
 msgid "Have you already given the new URL to Skroutz, BestPrice and every other marketplace that reads this feed? The old URL stops working at once. Remove it?"
 msgstr ""
 
