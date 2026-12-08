@@ -35,7 +35,9 @@
 6. Στα **Product categories filter** και **Product tags filter** διάλεξε "Exclude" ή "Include" και τις κατηγορίες ή ετικέτες, αν θες να περιορίσεις το feed.
 7. Πάτα **Save Changes** (κάτω από τη φόρμα ρυθμίσεων). Πάνω από τη φόρμα βλέπεις το μήνυμα "Settings saved.".
 8. Στην ενότητα **XML Feed Tools** πάτα **Create XML feed**.
-9. Αντίγραψε το URL που φαίνεται κάτω από το "Submit the following URL to Skroutz or BestPrice:" και δώσε το στο Skroutz ή στο BestPrice.  Αν το feed έχει ιδιωτικό URL, δες την ενότητα "Ιδιωτικό URL του feed" παρακάτω.
+9. Πάτα **Copy URL** δίπλα στο URL που φαίνεται κάτω από το "Submit the following URL to Skroutz or BestPrice:" και δώσε το στο Skroutz ή στο BestPrice.
+   Όταν αντιγραφεί, το κουμπί γράφει "Copied!" για δύο δευτερόλεπτα. Δουλεύει και σε site χωρίς https. Αν ο browser δεν επιτρέπει την αντιγραφή, το κουμπί γράφει "Press Ctrl+C to copy" και το URL είναι ήδη επιλεγμένο: πάτα Ctrl+C.
+  Αν το feed έχει ιδιωτικό URL, δες την ενότητα "Ιδιωτικό URL του feed" παρακάτω.
 
 ### Τι σημαίνει κάθε ρύθμιση
 
