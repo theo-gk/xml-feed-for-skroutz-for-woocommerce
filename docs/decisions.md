@@ -3,6 +3,17 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## "View XML" shows the latest feed (Theo, 2026-12-08, PR #21)
+
+- Browsers cache the static feed file (servers send it with `Last-Modified` and no `Cache-Control`),
+  so after a new generation "View XML" sometimes showed an old feed. The admin's "View XML feed"
+  button and "View XML" link carry `?v=<modification time of the feed file>`
+  (`Dicha_Skroutz_Feed_Paths::get_default_xml_file_view_url()`), not `time()`: the URL changes only
+  when the file changes, so an unchanged large feed is not downloaded again. The URL given to
+  Skroutz and BestPrice, the spec-017 URL box and `get-status`'s `feed_url` carry no parameter. A CDN
+  that ignores query strings is a server setting, not the plugin's. Size S fix, browser QA not run
+  (Theo).
+
 ## Spec 017, non-guessable feed name (Theo, 2026-12-08)
 
 - **Kickoff:** one spec (no parallel specs); browser QA yes, in Theo's own Chrome (Claude in Chrome).
