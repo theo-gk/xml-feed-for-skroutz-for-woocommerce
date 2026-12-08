@@ -186,6 +186,7 @@ class Dicha_Skroutz_Feed_Settings {
 		}
 
 		$last_run = Dicha_Skroutz_Feed_Monitor::get_last_run_display_time();
+		$feed_url = Dicha_Skroutz_Feed_Paths::get_default_xml_file_url();
 		?>
 		<div class="wrap xml-feed-for-skroutz-for-woocommerce-settings">
 			<?php $this->print_feed_result_notice(); ?>
@@ -196,7 +197,11 @@ class Dicha_Skroutz_Feed_Settings {
 				</p>
 				<p><?php esc_html_e( 'Submit the following URL to Skroutz or BestPrice:', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 					<br>
-					<code><?php echo esc_url( Dicha_Skroutz_Feed_Paths::get_default_xml_file_url() ); ?></code>
+					<code><?php echo esc_url( $feed_url ); ?></code>
+					<button type="button" class="button button-small dicha-skroutz-copy-url"
+					        data-url="<?php echo esc_url( $feed_url ); ?>"
+					        data-copied="<?php esc_attr_e( 'Copied!', 'xml-feed-for-skroutz-for-woocommerce' ); ?>"
+					        data-manual="<?php esc_attr_e( 'Press Ctrl+C to copy', 'xml-feed-for-skroutz-for-woocommerce' ); ?>"><?php esc_html_e( 'Copy URL', 'xml-feed-for-skroutz-for-woocommerce' ); ?></button>
 				</p>
 				<p class="submit">
 					<?php if ( $last_run ) : ?>

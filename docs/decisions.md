@@ -3,6 +3,22 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## "Copy URL" button next to the feed URL (Theo, 2026-12-08, PR #22)
+
+- Size S small feature, the 5-line spec in the PR body approved by Theo ("Ok, με browser QA"). A
+  `type="button"` button in the "XML Feed Tools" box copies the URL to submit to Skroutz and
+  BestPrice (the plain feed URL, no `?v=`): `navigator.clipboard.writeText()` on a secure page, a
+  temporary textarea + `document.execCommand('copy')` otherwise (admins over plain http), and as the
+  last resort the URL selected with "Press Ctrl+C to copy". The result is spoken with
+  `wp.a11y.speak()`. The spec-017 URL box (old URLs) gets no button.
+- Theo had the three non-blocking review findings fixed in the same PR ("Ναι διόρθωσέ τα όλα"): the
+  label no longer sticks on "Copied!" after a quick second click, focus returns to the button after
+  the fallback copy, the feed URL is computed once. He also asked for the .pot to be regenerated at
+  the end; it changed only in its date and line references.
+- Left as follow-ups (PR body): `[F-UP-P22-1]` when the Clipboard API rejects, the textarea fallback
+  runs after the promise, outside the click; if the browser refuses it there, the person gets
+  "Press Ctrl+C to copy" with the URL selected, which is acceptable.
+
 ## "View XML" shows the latest feed (Theo, 2026-12-08, PR #21)
 
 - Browsers cache the static feed file (servers send it with `Last-Modified` and no `Cache-Control`),

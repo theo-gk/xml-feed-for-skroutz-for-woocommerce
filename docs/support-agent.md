@@ -205,7 +205,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 
 ### Ιδιωτικό URL του feed: τι λέω στον πελάτη (spec 017)
 
-Spec: `docs/specs/017-non-guessable-feed-name.md`. Το όνομα του feed παίρνει τυχαίο κομμάτι: `skroutz-<16 lowercase hex>.xml` και `skroutz-<16 hex>.xml.zip` (64 bit). Οι βοηθοί AI το βλέπουν πάντα ως `skroutz-[hidden].xml`. Το κομμάτι είναι η μόνη προστασία του feed: **δεν το γράφεις ποτέ σε ticket, email, chat ή απάντηση βοηθού και δεν το ζητάς από τον πελάτη.** Ο πελάτης το αντιγράφει από τη σελίδα **Digital Challenge → Skroutz/BestPrice XML**, ενότητα **XML Feed Tools**, κάτω από το "Submit the following URL to Skroutz or BestPrice:". Στο zip, το αρχείο μέσα στο zip λέγεται πάντα `skroutz.xml` (όχι το ιδιωτικό όνομα).
+Spec: `docs/specs/017-non-guessable-feed-name.md`. Το όνομα του feed παίρνει τυχαίο κομμάτι: `skroutz-<16 lowercase hex>.xml` και `skroutz-<16 hex>.xml.zip` (64 bit). Οι βοηθοί AI το βλέπουν πάντα ως `skroutz-[hidden].xml`. Το κομμάτι είναι η μόνη προστασία του feed: **δεν το γράφεις ποτέ σε ticket, email, chat ή απάντηση βοηθού και δεν το ζητάς από τον πελάτη.** Ο πελάτης το αντιγράφει (κουμπί **Copy URL** δίπλα στο URL) από τη σελίδα **Digital Challenge → Skroutz/BestPrice XML**, ενότητα **XML Feed Tools**, κάτω από το "Submit the following URL to Skroutz or BestPrice:". Στο zip, το αρχείο μέσα στο zip λέγεται πάντα `skroutz.xml` (όχι το ιδιωτικό όνομα). Το **Copy URL** δείχνει "Copied!" για 2 s. Σε σελίδα χωρίς https (ή αν το Clipboard API αποτύχει) αντιγράφει με προσωρινό textarea· αν και αυτό αποτύχει, επιλέγει το URL και γράφει "Press Ctrl+C to copy": ο πελάτης πατά Ctrl+C. Δεν είναι σφάλμα του πρόσθετου.
 
 **Πότε ισχύει.**
 
