@@ -514,4 +514,26 @@ class FileNameTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertArrayNotHasKey( Dicha_Skroutz_Feed_File_Name::OPTION_PRIVATE, $this->options );
 		$this->assertArrayNotHasKey( Dicha_Skroutz_Feed_File_Name::OPTION_KEY, $this->options );
 	}
+
+	/**
+	 * Kind: regression. The "View XML" links carry the modification time of the file, so a browser
+	 * does not show a cached older feed; a missing file gives the plain URL.
+	 */
+	public function test_view_url_carries_the_file_modification_time(): void {
+
+		Functions\when( 'add_query_arg' )->alias(
+			function ( $key, $value, $url ) {
+				return $url . '?' . $key . '=' . $value;
+			}
+		);
+		$plain = 'https://shop.test/wp-content/uploads/dc-export-feeds/skroutz.xml';
+
+		$this->assertSame( $plain, Dicha_Skroutz_Feed_Paths::get_default_xml_file_view_url() );
+
+		$this->touch_file( 'skroutz.xml', 100 );
+		$this->assertSame(
+			$plain . '?v=' . filemtime( $this->folder . 'skroutz.xml' ),
+			Dicha_Skroutz_Feed_Paths::get_default_xml_file_view_url()
+		);
+	}
 }

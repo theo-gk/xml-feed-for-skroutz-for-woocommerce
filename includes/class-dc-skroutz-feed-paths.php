@@ -108,4 +108,18 @@ class Dicha_Skroutz_Feed_Paths {
 
 		return $uploads_baseurl . '/' . $feed_folder . '/' . $feed_filename . '.xml';
 	}
+
+
+	/**
+	 * The URL the admin links open to view the feed: the default URL with the modification time
+	 * of the file as `v`, so a browser does not show a cached older copy. No `v` when the file is missing.
+	 */
+	public static function get_default_xml_file_view_url(): string {
+
+		$url   = self::get_default_xml_file_url();
+		$path  = self::get_default_feed_filepath() . self::get_feed_filename() . '.xml';
+		$mtime = is_file( $path ) ? filemtime( $path ) : false;
+
+		return false === $mtime ? $url : add_query_arg( 'v', $mtime, $url );
+	}
 }
