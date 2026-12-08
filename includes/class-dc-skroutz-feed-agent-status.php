@@ -550,12 +550,17 @@ class Dicha_Skroutz_Feed_Agent_Status {
 
 
 	/**
-	 * Path of the feed file.
+	 * Path of the feed file: the private one, or the old one while the private one does not exist yet
+	 * (a host without hard links, from the opt-in to the next generation).
 	 *
 	 * @return string
 	 */
 	private function feed_file(): string {
-		return Dicha_Skroutz_Feed_Paths::get_default_feed_filepath() . Dicha_Skroutz_Feed_Paths::get_feed_filename() . '.xml';
+		$folder = Dicha_Skroutz_Feed_Paths::get_default_feed_filepath();
+		$file   = $folder . Dicha_Skroutz_Feed_Paths::get_feed_filename() . '.xml';
+		$old    = Dicha_Skroutz_Feed_Paths::get_old_feed_filename();
+
+		return '' !== $old && ! is_file( $file ) && is_file( $folder . $old . '.xml' ) ? $folder . $old . '.xml' : $file;
 	}
 
 

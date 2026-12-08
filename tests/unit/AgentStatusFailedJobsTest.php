@@ -32,6 +32,7 @@ if ( ! class_exists( 'ActionScheduler' ) ) {
 
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-monitor.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-file-name.php';
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-paths.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-agent-status.php';
 
 class AgentStatusFailedJobsTest extends Dicha_Skroutz_Feed_Test_Case {
@@ -124,5 +125,46 @@ class AgentStatusFailedJobsTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->assertStringNotContainsString( '9f3c', $item['message'] );
 		$this->assertStringContainsString( '/skroutz-[hid', $item['message'] );
+	}
+
+	/**
+	 * regression: on a host without hard links the old file is the feed until the first private one exists, so the status checks do not report it missing (F-UP-017-04).
+	 */
+	public function test_feed_file_is_the_old_file_until_the_private_one_exists(): void {
+		$key  = '9f3c2a7b1e4d6c8a';
+		$base = sys_get_temp_dir() . '/dicha-skroutz-status-' . bin2hex( random_bytes( 4 ) );
+		$dir  = $base . '/dc-export-feeds/';
+
+		mkdir( $dir, 0777, true );
+		touch( $dir . 'skroutz.xml' );
+
+		Functions\when( 'wp_upload_dir' )->justReturn( [ 'basedir' => $base ] );
+		Functions\when( 'trailingslashit' )->alias( fn( $value ) => rtrim( $value, '/\\' ) . '/' );
+		Functions\when( 'apply_filters' )->returnArg( 2 );
+		Functions\when( 'get_option' )->alias(
+			static function ( $name, $default_value = false ) use ( $key ) {
+				$stored = [
+					Dicha_Skroutz_Feed_File_Name::OPTION_PRIVATE => 'yes',
+					Dicha_Skroutz_Feed_File_Name::OPTION_KEY     => $key,
+				];
+
+				return $stored[ $name ] ?? $default_value;
+			}
+		);
+
+		$method = new ReflectionMethod( Dicha_Skroutz_Feed_Agent_Status::class, 'feed_file' );
+		$method->setAccessible( true );
+		$status = new Dicha_Skroutz_Feed_Agent_Status();
+
+		$this->assertSame( $dir . 'skroutz.xml', $method->invoke( $status ) );
+
+		touch( $dir . 'skroutz-' . $key . '.xml' );
+
+		$this->assertSame( $dir . 'skroutz-' . $key . '.xml', $method->invoke( $status ) );
+
+		unlink( $dir . 'skroutz.xml' );
+		unlink( $dir . 'skroutz-' . $key . '.xml' );
+		rmdir( $dir );
+		rmdir( $base );
 	}
 }
