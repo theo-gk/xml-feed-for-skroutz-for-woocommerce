@@ -272,7 +272,7 @@ class Dicha_Skroutz_Feed_Generation_Stats {
 		if ( isset( $run['errors'] ) && is_array( $run['errors'] ) ) {
 			foreach ( $run['errors'] as $error ) {
 				if ( is_string( $error ) ) {
-					$errors[] = mb_substr( $error, 0, 200 );
+					$errors[] = mb_substr( Dicha_Skroutz_Feed_File_Name::mask( $error ), 0, 200 );
 					if ( count( $errors ) >= 3 ) {
 						break;
 					}

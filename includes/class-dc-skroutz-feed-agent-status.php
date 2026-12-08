@@ -45,6 +45,7 @@ class Dicha_Skroutz_Feed_Agent_Status {
 		return [
 			$this->check_feed_file(),
 			$this->check_feed_fresh(),
+			Dicha_Skroutz_Feed_File_Status::check(),
 			$this->check_schedule(),
 			$this->check_jobs_overdue(),
 			$this->check_generation_running(),
@@ -71,7 +72,8 @@ class Dicha_Skroutz_Feed_Agent_Status {
 		$lock     = $this->lock_time();
 
 		return [
-			'feed_url'               => Dicha_Skroutz_Feed_Paths::get_default_xml_file_url(),
+			'feed_url'               => Dicha_Skroutz_Feed_File_Name::mask( Dicha_Skroutz_Feed_Paths::get_default_xml_file_url() ),
+			'feed_file_name'         => Dicha_Skroutz_Feed_File_Status::details(),
 			'feed_file_bytes'        => false === $size ? null : $size,
 			'feed_modified'          => false === $modified ? null : $this->iso( $modified ),
 			'last_run'               => null === $last_run ? null : $this->iso( $last_run ),
@@ -205,7 +207,7 @@ class Dicha_Skroutz_Feed_Agent_Status {
 		$logs      = ActionScheduler::logger()->get_logs( $id );
 		$last      = empty( $logs ) ? null : end( $logs );
 		$code      = 'job_failed';
-		$message   = 'Job ' . $hook . ' failed' . ( $last ? ': ' . mb_substr( wp_strip_all_tags( $last->get_message() ), 0, 200 ) : '.' );
+		$message   = 'Job ' . $hook . ' failed' . ( $last ? ': ' . mb_substr( Dicha_Skroutz_Feed_File_Name::mask( wp_strip_all_tags( $last->get_message() ) ), 0, 200 ) : '.' );
 
 		if ( Dicha_Skroutz_Feed_Monitor::GENERATION_HOOK === $hook ) {
 			$cron      = $this->cron();

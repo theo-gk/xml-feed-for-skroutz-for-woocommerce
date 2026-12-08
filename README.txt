@@ -128,6 +128,8 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 == Changelog ==
 
 = Unreleased =
+* Security: The feed file name gets a random part so nobody can guess its URL: on new installs always, on existing shops after "Use a private feed URL" (the old URL works until they remove it). The feed folder gets an index.php so servers do not list it.
+* Dev: A file name set with the filter `dicha_skroutz_feed_custom_xml_filename` gets no random part.
 * Performance: Building the feed uses less peak memory in the XML stage.
 * Fix: Characters that XML does not allow are removed from the feed instead of breaking it.
 * Feature: The feed can include Skroutz Specifications: the product attributes chosen in the settings, each with its name and values.
