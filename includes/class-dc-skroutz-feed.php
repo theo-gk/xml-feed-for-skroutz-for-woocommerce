@@ -83,6 +83,7 @@ class Dicha_Skroutz_Feed {
 
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-paths.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-file-name.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-folder.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/class-dc-skroutz-feed-availability.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/fields/class-dc-skroutz-feed-value-source.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'includes/fields/class-dc-skroutz-feed-field-formats.php';
@@ -327,6 +328,10 @@ class Dicha_Skroutz_Feed {
 		$this->loader->add_filter( 'pre_update_option_' . $option, $file_name, 'keep_on', 10, 2 );
 		$this->loader->add_action( 'add_option_' . $option, $file_name, 'on_added', 10, 2 );
 		$this->loader->add_action( 'update_option_' . $option, $file_name, 'on_updated', 10, 2 );
+
+		// after the key is made (priority 10): the index file and the link of the old file to the private name
+		$this->loader->add_action( 'add_option_' . $option, new Dicha_Skroutz_Feed_Folder(), 'on_option_added', 20, 2 );
+		$this->loader->add_action( 'update_option_' . $option, new Dicha_Skroutz_Feed_Folder(), 'on_option_updated', 20, 2 );
 	}
 
 

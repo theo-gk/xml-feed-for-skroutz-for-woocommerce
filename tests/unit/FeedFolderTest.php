@@ -186,6 +186,10 @@ class FeedFolderTest extends Dicha_Skroutz_Feed_Test_Case {
 				return $sql . '|' . implode( '|', $args );
 			}
 
+			public function esc_like( $text ) {
+				return $text;
+			}
+
 			public function get_var( $sql = null ) {
 				return $this->values[0] ?? null;
 			}
