@@ -1688,6 +1688,9 @@ class Dicha_Skroutz_Feed_Creator {
 			return;
 		}
 
+		// the copy of the old file can take long on a host without hard links
+		$this->heartbeat();
+
 		$refresh_error = Dicha_Skroutz_Feed_Folder::refresh_old_file( $xml_location_path, $this->feed_type, $filename_with_path );
 
 		if ( '' !== $refresh_error ) {
