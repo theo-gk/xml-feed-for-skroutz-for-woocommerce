@@ -200,7 +200,7 @@ class Dicha_Skroutz_Feed_Settings {
 				</p>
 				<p class="submit">
 					<?php if ( $last_run ) : ?>
-						<a href="<?php echo esc_url( Dicha_Skroutz_Feed_Paths::get_default_xml_file_url() ); ?>" target="_blank" class="button button-primary">
+						<a href="<?php echo esc_url( Dicha_Skroutz_Feed_Paths::get_default_xml_file_view_url() ); ?>" target="_blank" class="button button-primary">
 							<?php esc_html_e( 'View XML feed', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 						</a>
 					<?php endif; ?>
@@ -264,7 +264,7 @@ class Dicha_Skroutz_Feed_Settings {
 			?>
 			<div class="notice notice-success">
 				<p><?php esc_html_e( 'XML feed was generated successfully!', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
-					<a href="<?php echo esc_url( Dicha_Skroutz_Feed_Paths::get_default_xml_file_url() ); ?>"
+					<a href="<?php echo esc_url( Dicha_Skroutz_Feed_Paths::get_default_xml_file_view_url() ); ?>"
 					   target="_blank"><?php esc_html_e( 'View XML', 'xml-feed-for-skroutz-for-woocommerce' ); ?></a>
 				</p>
 			</div>
