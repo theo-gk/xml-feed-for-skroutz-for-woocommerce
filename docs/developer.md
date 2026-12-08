@@ -397,7 +397,7 @@ Filters, defaults and data:
 
 ## Logs
 
-Via `wc_get_logger()`, sources `xml-feed-for-skroutz-for-woocommerce` (lock refusal), `xml-feed-for-skroutz-for-woocommerce-<HHMM>` (each run), `xml-feed-for-skroutz-for-woocommerce-generation-alert` (monitor). Level from `dicha_skroutz_feed_log_level` (`disabled`, `minimal`, `full`). Full message list: `docs/support-agent.md`.
+Via `wc_get_logger()`, sources `xml-feed-for-skroutz-for-woocommerce` (lock refusal), `xml-feed-for-skroutz-for-woocommerce-<HHMM>` (each run, only with `full`; with `minimal` the run is written to the plain `xml-feed-for-skroutz-for-woocommerce` source, one log file per day, chosen in `Dicha_Skroutz_Feed_Creator::write_logs()`), `xml-feed-for-skroutz-for-woocommerce-generation-alert` (monitor). Level from `dicha_skroutz_feed_log_level` (`disabled`, `minimal`, `full`). Full message list: `docs/support-agent.md`.
 
 ## Tests and checks
 
