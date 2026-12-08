@@ -124,6 +124,7 @@ class Dicha_Skroutz_Feed {
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-admin.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-settings.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-settings-registry.php';
+		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-url-settings.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-settings-fields.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-schedule-fields.php';
 		require_once DICHA_SKROUTZ_FEED_PLUGIN_DIR . 'admin/class-dc-skroutz-feed-product-fields.php';
@@ -332,6 +333,13 @@ class Dicha_Skroutz_Feed {
 		// after the key is made (priority 10): the index file and the link of the old file to the private name
 		$this->loader->add_action( 'add_option_' . $option, new Dicha_Skroutz_Feed_Folder(), 'on_option_added', 20, 2 );
 		$this->loader->add_action( 'update_option_' . $option, new Dicha_Skroutz_Feed_Folder(), 'on_option_updated', 20, 2 );
+
+		// the two buttons of the page (logged-in users only: no nopriv action)
+		$url_settings = new Dicha_Skroutz_Feed_Url_Settings();
+
+		$this->loader->add_action( 'admin_post_' . Dicha_Skroutz_Feed_Url_Settings::ACTION_REMOVE, $url_settings, 'handle_remove_old_file' );
+		$this->loader->add_action( 'admin_post_' . Dicha_Skroutz_Feed_Url_Settings::ACTION_NEW_KEY, $url_settings, 'handle_new_key' );
+		$this->loader->add_filter( 'removable_query_args', $url_settings, 'add_removable_query_args' );
 	}
 
 

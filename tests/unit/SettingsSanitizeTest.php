@@ -88,6 +88,9 @@ class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 			'term ids'               => [ 'dicha_skroutz_feed_filter_categories', 'sanitize_attribute_list', [ '12', '40' ], [ '12', '40' ] ],
 			'checkbox ticked'        => [ 'dicha_skroutz_feed_monitor_enabled', 'sanitize_yes_or_empty', 'yes', 'yes' ],
 			'checkbox not posted'    => [ 'dicha_skroutz_feed_monitor_enabled', 'sanitize_yes_or_empty', null, '' ],
+			'private ticked'         => [ 'dicha_skroutz_feed_private_file_name', 'sanitize_private_file_name', 'yes', 'yes' ],
+			'private not posted'     => [ 'dicha_skroutz_feed_private_file_name', 'sanitize_private_file_name', null, '' ],
+			'private other value'    => [ 'dicha_skroutz_feed_private_file_name', 'sanitize_private_file_name', 'on', '' ],
 			'checkbox other value'   => [ 'dicha_skroutz_feed_include_backorders', 'sanitize_yes_or_empty', 'on', '' ],
 			'availability key'       => [ 'dicha_skroutz_feed_availability', 'sanitize_availability', '2.5', '2.5' ],
 			'description long'       => [ 'dicha_skroutz_feed_description', 'sanitize_description', 'long', 'long' ],
@@ -210,6 +213,37 @@ class SettingsSanitizeTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertSame( '10', $this->run_for( 'dicha_skroutz_feed_global_markup', 'sanitize_global_markup', '' ) );
 		$this->assertSame( 'shop@example.com', $this->run_for( 'dicha_skroutz_feed_monitor_email', 'sanitize_monitor_email', '' ) );
 		$this->assertSame( [ 'h' => 6, 'm' => 45 ], $this->run_for( 'dicha_skroutz_feed_cron', 'sanitize_cron', null ) );
+	}
+
+	/**
+	 * logic: the private feed URL is one way: once stored 'yes', a save without the checkbox (it is not on the form any more) keeps it.
+	 */
+	public function test_private_file_name_stays_on_once_stored(): void {
+
+		$option = 'dicha_skroutz_feed_private_file_name';
+
+		$this->stored[ $option ] = 'yes';
+
+		$this->assertSame( 'yes', $this->run_for( $option, 'sanitize_private_file_name', null ) );
+		$this->assertSame( 'yes', $this->run_for( $option, 'sanitize_private_file_name', '' ) );
+	}
+
+	/**
+	 * logic: on the options.php save of the group without the last field of the form, a stored 'yes' stays and a posted 'yes' is not taken.
+	 */
+	public function test_private_file_name_on_a_truncated_save_keeps_the_stored_value(): void {
+
+		$GLOBALS['pagenow']        = 'options.php';
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST['option_page']      = Dicha_Skroutz_Feed_Settings::OPTION_GROUP;
+		Functions\when( 'add_settings_error' )->justReturn( null );
+		$option = 'dicha_skroutz_feed_private_file_name';
+
+		$this->assertSame( '', $this->run_for( $option, 'sanitize_private_file_name', 'yes' ) );
+
+		$this->stored[ $option ] = 'yes';
+
+		$this->assertSame( 'yes', $this->run_for( $option, 'sanitize_private_file_name', null ) );
 	}
 
 	/**

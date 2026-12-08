@@ -210,6 +210,7 @@ class Dicha_Skroutz_Feed_Settings {
 				<input type="hidden" name="action" value="dicha_skroutz_feed_create_feed">
 				<?php wp_nonce_field( 'dicha_skroutz_feed_create_feed' ); ?>
 			</form>
+			<?php ( new Dicha_Skroutz_Feed_Url_Settings() )->render_url_box(); ?>
 			<div class="dicha-skroutz-feed-documentation-wrapper">
 				<h2><?php esc_html_e( 'Setup Guide & Documentation', 'xml-feed-for-skroutz-for-woocommerce' ); ?></h2>
 				<p>
@@ -305,6 +306,27 @@ class Dicha_Skroutz_Feed_Settings {
 		$schedule_fields = new Dicha_Skroutz_Feed_Schedule_Fields();
 
 		// First add_settings_section, before add_settings_field
+		// The private feed URL: the first section, only until it is turned on (one way).
+		if ( ! Dicha_Skroutz_Feed_File_Name::is_on() ) {
+			$url_settings = new Dicha_Skroutz_Feed_Url_Settings();
+
+			add_settings_section(
+				'dicha_skroutz_feed_url_section',
+				__( 'Feed URL', 'xml-feed-for-skroutz-for-woocommerce' ),
+				[ $url_settings, 'print_section_info' ],
+				self::SECTIONS_PAGE
+			);
+
+			add_settings_field(
+				Dicha_Skroutz_Feed_File_Name::OPTION_PRIVATE,
+				__( 'Private feed URL', 'xml-feed-for-skroutz-for-woocommerce' ),
+				[ $url_settings, 'render_private_field' ],
+				self::SECTIONS_PAGE,
+				'dicha_skroutz_feed_url_section',
+				[ 'class' => Dicha_Skroutz_Feed_File_Name::OPTION_PRIVATE ]
+			);
+		}
+
 		add_settings_section(
 			'dicha_skroutz_feed_cron_section',
 			__( 'Feed generation schedule', 'xml-feed-for-skroutz-for-woocommerce' ),
@@ -427,6 +449,7 @@ class Dicha_Skroutz_Feed_Settings {
 			'sanitize_categories_mode' => [ 'string', [ 'dicha_skroutz_incl_excl_mode_categories' ] ],
 			'sanitize_tags_mode'      => [ 'string', [ 'dicha_skroutz_incl_excl_mode_tags' ] ],
 			'sanitize_log_level'      => [ 'string', [ 'dicha_skroutz_feed_log_level' ] ],
+			'sanitize_private_file_name' => [ 'string', [ Dicha_Skroutz_Feed_File_Name::OPTION_PRIVATE ] ],
 			'sanitize_global_markup'  => [ 'string', [ 'dicha_skroutz_feed_global_markup' ] ],
 			'sanitize_shipping_cost'  => [ 'string', [ 'dicha_skroutz_feed_shipping_cost' ] ],
 			'sanitize_free_shipping'  => [ 'string', [ 'dicha_skroutz_feed_free_shipping' ] ],
@@ -525,6 +548,24 @@ class Dicha_Skroutz_Feed_Settings {
 		}
 
 		return 'yes' === $input ? 'yes' : '';
+	}
+
+
+	/**
+	 * Sanitizes the private feed URL checkbox: one way, 'yes' stays 'yes'.
+	 *
+	 * @param mixed  $input  The posted value, null when the checkbox was not ticked (or is not on the form any more).
+	 * @param string $option The option, when called directly; empty takes it from the sanitize_option_ filter.
+	 *
+	 * @return string
+	 */
+	public function sanitize_private_file_name( $input, string $option = '' ): string {
+
+		if ( $this->refuse_truncated_save() ) {
+			return $this->stored_string( $option );
+		}
+
+		return 'yes' === $this->stored_string( $option ) || 'yes' === $input ? 'yes' : '';
 	}
 
 

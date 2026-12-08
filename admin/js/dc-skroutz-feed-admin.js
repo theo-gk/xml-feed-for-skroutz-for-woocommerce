@@ -23,6 +23,13 @@ jQuery(function($) {
 
 	$('.dicha-skroutz-optional-source').on('change', toggleOptionalInputs).each(toggleOptionalInputs);
 
+	// The two buttons of the feed URL box: send the form only after the person confirms the question printed on it.
+	$('form[data-dicha-skroutz-confirm]').on('submit', function(event) {
+		if (!window.confirm($(this).attr('data-dicha-skroutz-confirm'))) {
+			event.preventDefault();
+		}
+	});
+
 	// remove successful run param from url if exists
 	const url = new URL(window.location.href);
 	const searchParams = new URLSearchParams(url.search);
