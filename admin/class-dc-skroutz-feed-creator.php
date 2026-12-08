@@ -1385,7 +1385,8 @@ class Dicha_Skroutz_Feed_Creator {
 
 
 	/**
-	 * Creates a new WC log file and prints script info and products with errors.
+	 * Writes the run info to the WC log: one file per day for basic logging, one file
+	 * per run for full logging (which also lists the products with errors).
 	 *
 	 * @return void
 	 */
@@ -1403,7 +1404,8 @@ class Dicha_Skroutz_Feed_Creator {
 		$xml_generation_duration = intval( $this->xml_generation_time - $this->start_full_time );
 		$full_script_duration    = intval( microtime( true ) - $this->start_full_time );
 
-		$logger  = wc_get_logger();
+		$logger = wc_get_logger();
+
 		// Basic logging: one file per day. Full logging: one file per run.
 		$source  = 'full' === $log_level ? DICHA_SKROUTZ_FEED_SLUG . '-' . get_date_from_gmt( $start_time, 'Hi' ) : DICHA_SKROUTZ_FEED_SLUG;
 		$context = [ 'source' => $source ];
