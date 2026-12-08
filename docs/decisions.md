@@ -3,6 +3,17 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Basic logging in one log file per day (Theo, 2026-12-08, PR #23)
+
+- Size S small feature, the 5-line spec in the PR body approved by Theo ("Ok, προχώρα"). Clients
+  complained about many small log files (an hourly feed left 24 a day). Log level `minimal` now
+  writes with the source `xml-feed-for-skroutz-for-woocommerce` (one file per day, shared with the
+  lock warnings); `full` keeps `xml-feed-for-skroutz-for-woocommerce-<HHMM>` (one file per run,
+  with the products with errors), so a run with many errors never grows the daily file.
+- Browser QA not run: Theo checks it himself ("Όχι, θα το δω εγώ").
+- Left as follow-ups (PR body): `[F-UP-P23-1]` the docblock of `write_logs()` still says "Creates a
+  new WC log file"; `[F-UP-P23-2]` the alignment of the `$source` assignment in `write_logs()`.
+
 ## "Copy URL" button next to the feed URL (Theo, 2026-12-08, PR #22)
 
 - Size S small feature, the 5-line spec in the PR body approved by Theo ("Ok, με browser QA"). A
