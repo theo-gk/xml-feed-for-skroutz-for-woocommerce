@@ -32,6 +32,7 @@ class UninstallTest extends Dicha_Skroutz_Feed_Test_Case {
 			}
 		);
 		Functions\when( 'wp_cache_delete' )->justReturn( true );
+		Functions\when( 'as_unschedule_all_actions' )->justReturn( null );
 
 		$GLOBALS['wpdb'] = new class() {
 			public $options = 'wp_options';
@@ -49,7 +50,9 @@ class UninstallTest extends Dicha_Skroutz_Feed_Test_Case {
 			}
 		};
 
-		define( 'WP_UNINSTALL_PLUGIN', true );
+		if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
+			define( 'WP_UNINSTALL_PLUGIN', true );
+		}
 		require dirname( __DIR__, 2 ) . '/uninstall.php';
 
 		$this->assertContains( 'dicha_skroutz_feed_private_file_name', $deleted );
