@@ -1404,7 +1404,9 @@ class Dicha_Skroutz_Feed_Creator {
 		$full_script_duration    = intval( microtime( true ) - $this->start_full_time );
 
 		$logger  = wc_get_logger();
-		$context = [ 'source' => DICHA_SKROUTZ_FEED_SLUG . '-' . get_date_from_gmt( $start_time, 'Hi' ) ];
+		// Basic logging: one file per day. Full logging: one file per run.
+		$source  = 'full' === $log_level ? DICHA_SKROUTZ_FEED_SLUG . '-' . get_date_from_gmt( $start_time, 'Hi' ) : DICHA_SKROUTZ_FEED_SLUG;
+		$context = [ 'source' => $source ];
 
 		if ( ! empty( $this->xml_creation_errors ) ) {
 			$logger->critical( 'XML file generation failed. Errors: ' . implode( ', ', $this->xml_creation_errors ), $context );
