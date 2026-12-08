@@ -35,7 +35,7 @@
 6. Στα **Product categories filter** και **Product tags filter** διάλεξε "Exclude" ή "Include" και τις κατηγορίες ή ετικέτες, αν θες να περιορίσεις το feed.
 7. Πάτα **Save Changes** (κάτω από τη φόρμα ρυθμίσεων). Πάνω από τη φόρμα βλέπεις το μήνυμα "Settings saved.".
 8. Στην ενότητα **XML Feed Tools** πάτα **Create XML feed**.
-9. Αντίγραψε το URL που φαίνεται κάτω από το "Submit the following URL to Skroutz or BestPrice:" και δώσε το στο Skroutz ή στο BestPrice.
+9. Αντίγραψε το URL που φαίνεται κάτω από το "Submit the following URL to Skroutz or BestPrice:" και δώσε το στο Skroutz ή στο BestPrice.  Αν το feed έχει ιδιωτικό URL, δες την ενότητα "Ιδιωτικό URL του feed" παρακάτω.
 
 ### Τι σημαίνει κάθε ρύθμιση
 
@@ -99,7 +99,83 @@
 
 **Πόσο μνήμη χρειάζεται;** Τουλάχιστον 256MB PHP memory, προτείνονται 512MB ή περισσότερα.
 
-**Υπάρχει και zip;** Ναι, δημιουργείται πάντα και αρχείο zip δίπλα στο XML.
+**Υπάρχει και zip;** Ναι, δημιουργείται πάντα και αρχείο zip δίπλα στο XML (με το ίδιο όνομα και κατάληξη `.xml.zip`).
+
+## Ιδιωτικό URL του feed (Private feed URL)
+
+### Τι κάνει
+
+Το feed είναι ένα δημόσιο αρχείο. Αν το όνομά του είναι `skroutz.xml`, οποιοσδήποτε μπορεί να το μαντέψει και να το κατεβάσει. Με το ιδιωτικό URL το όνομα παίρνει ένα τυχαίο κομμάτι, π.χ. `skroutz-<τυχαίο>.xml`. Έτσι το διαβάζουν μόνο το Skroutz, το BestPrice και όσοι πάρουν το URL από εσένα.
+
+- **Νέες εγκαταστάσεις:** το ιδιωτικό URL ισχύει από την αρχή. Δεν χρειάζεται να κάνεις κάτι.
+- **Υπάρχοντα καταστήματα:** το feed μένει στο `skroutz.xml` μέχρι να ενεργοποιήσεις εσύ το "Use a private feed URL".
+- Ο φάκελος των αρχείων feed έχει πια ένα αρχείο `index.php`, ώστε ο server να μην δείχνει τη λίστα των αρχείων του.
+
+### Τι χρειάζεται
+
+- Πρόσβαση διαχειριστή (administrator).
+- Πρόσβαση στις ρυθμίσεις του feed στο Skroutz, στο BestPrice και σε **κάθε άλλο marketplace ή υπηρεσία** που διαβάζει το feed σου. Μετά την ενεργοποίηση πρέπει να αλλάξεις το URL σε όλα.
+
+### Ρύθμιση
+
+**Ενεργοποίηση (υπάρχον κατάστημα):**
+
+1. Πήγαινε στο **Digital Challenge → Skroutz/BestPrice XML**.
+2. Στην πρώτη ενότητα **Feed URL**, γραμμή **Private feed URL**, τσέκαρε **Use a private feed URL**. Διάβασε την περιγραφή: λέει με έντονα γράμματα ότι μετά την αποθήκευση πρέπει να αλλάξεις το URL στο Skroutz, στο BestPrice και σε κάθε άλλο marketplace.
+3. Πάτα **Save Changes**. Η ενεργοποίηση **δεν αναιρείται από τη σελίδα**. Αν χρειαστεί να γυρίσεις πίσω, επικοινώνησε με την υποστήριξη.
+4. Το νέο URL φαίνεται στην ενότητα **XML Feed Tools**, κάτω από το "Submit the following URL to Skroutz or BestPrice:". Αντίγραψέ το **από εκεί**: είναι το μοναδικό μέρος που το δείχνει. Δεν το δείχνουν οι βοηθοί AI, ούτε τα μηνύματα της υποστήριξης.
+5. Άλλαξε το URL στο Skroutz, στο BestPrice και σε κάθε άλλο marketplace ή υπηρεσία που διαβάζει το feed. Αν το Skroutz διαβάζει το zip, δώσε το URL του zip (το ίδιο όνομα με κατάληξη `.xml.zip`).
+6. Όταν **όλοι** διαβάζουν το νέο URL, πάτα **Remove the old URL** (δες παρακάτω).
+
+Μέχρι να πατήσεις **Remove the old URL**, το πρόσθετο γράφει σε κάθε δημιουργία και το παλιό URL (`skroutz.xml`). Έτσι το Skroutz δεν παίρνει ποτέ σφάλμα 404 ή παλιό αρχείο όσο αλλάζεις το URL. Το παλιό όμως μπορεί να το μαντέψει οποιοσδήποτε, γι' αυτό δεν πρέπει να μένει για πάντα.
+
+### Τι σημαίνει κάθε ρύθμιση και κουμπί
+
+| Όνομα | Τι κάνει |
+|---|---|
+| Use a private feed URL | Δίνει στο όνομα του feed ένα τυχαίο κομμάτι. Δεν γυρνά πίσω από τη σελίδα. Η ενότητα **Feed URL** φεύγει μετά την ενεργοποίηση. Αν ένας developer έχει ορίσει το όνομα του αρχείου με κώδικα, η σελίδα το λέει και δεν προσθέτει τυχαίο κομμάτι. |
+| Remove the old URL | Σβήνει το παλιό URL (`skroutz.xml` και το zip του). Το ιδιωτικό URL δεν επηρεάζεται. Πριν σβήσει ρωτά: "Have you already given the new URL to Skroutz, BestPrice and every other marketplace that reads this feed? The old URL stops working at once. Remove it?". Πάτα OK μόνο αν το έχεις κάνει σε όλους. |
+| Change the private URL | Φτιάχνει νέο τυχαίο κομμάτι. Χρήσιμο όταν το URL διέρρευσε. Το **προηγούμενο URL σταματά αμέσως**. Ρωτά: "The current URL stops working at once, and Skroutz, BestPrice and every other marketplace that reads this feed get an error until you give them the new one. Change it?". Μετά πρέπει να δώσεις το νέο URL ξανά σε όλους. Το κουμπί εμφανίζεται μόνο αφού σβήσεις το παλιό URL. |
+
+### Καθημερινή χρήση
+
+- Το URL του feed που δίνεις στο Skroutz και στο BestPrice είναι πάντα αυτό της ενότητας **XML Feed Tools**.
+- Η ανανέωση (**Update XML feed**, πρόγραμμα, server cron) δουλεύει όπως πριν.
+- **Μετά την ενεργοποίηση:** δες την προειδοποίηση κάτω από το URL. Αναφέρει το παλιό URL και τι να κάνεις. Εμφανίζεται μέχρι να πατήσεις **Remove the old URL**.
+- **Αν το URL διέρρευσε:** πάτα **Change the private URL** (αφού έχεις σβήσει το παλιό URL) και δώσε το νέο παντού.
+- **Αν απεγκαταστήσεις και ξαναεγκαταστήσεις το πρόσθετο:** τα αρχεία feed μένουν στον φάκελο, και το πρόσθετο ξαναπαίρνει το τυχαίο κομμάτι από το όνομα του αρχείου. Το URL δεν αλλάζει.
+- Οι βοηθοί AI βλέπουν το URL μόνο ως `skroutz-[hidden].xml`. Μπορούν να ενεργοποιήσουν το ιδιωτικό URL, αλλά μόνο αφού πεις ρητά ναι. Τα κουμπιά **Remove the old URL** και **Change the private URL** τα πατά μόνο άνθρωπος.
+
+### Μηνύματα και τι σημαίνουν
+
+| Μήνυμα | Τι σημαίνει | Τι κάνεις |
+|---|---|---|
+| "Anyone who guesses this URL can read the feed. You can turn on a private URL in Feed URL below." | Το feed είναι στο `skroutz.xml`. | Ενεργοποίησε το **Use a private feed URL** αν θέλεις. |
+| "The file at this URL is created at the next generation (Update XML feed above)." | Το ιδιωτικό URL δεν έχει ακόμα αρχείο (νέα εγκατάσταση ή server που δεν το έφτιαξε αμέσως). | Πάτα **Update XML feed** και περίμενε το μήνυμα επιτυχίας. Μέχρι τότε το Skroutz συνεχίζει να διαβάζει το παλιό URL. |
+| "The feed is also written to the old URL, which anyone can guess. Change the feed URL at Skroutz, at BestPrice and at every other marketplace that reads this feed to the URL above; when all of them read it, remove the old URL." | Το παλιό URL γράφεται ακόμα. Κάτω από το μήνυμα φαίνονται τα παλιά URL. | Άλλαξε το URL παντού και μετά πάτα **Remove the old URL**. |
+| "Only those you give this URL to can read the feed." | Όλα εντάξει: μόνο το ιδιωτικό URL υπάρχει. | Τίποτα. |
+| "A developer filter (dicha_skroutz_feed_custom_xml_filename) sets the file name: no random part is added." | Ένας developer ορίζει το όνομα του αρχείου με κώδικα. | Το ιδιωτικό URL δεν εφαρμόζεται. Μίλησε με τον developer ή την υποστήριξη. |
+| "The old URL is removed." | Το παλιό URL σβήστηκε. | Τίποτα. |
+| "The old URL could not be removed completely. Check the permissions of the feed folder and try again." | Δεν σβήστηκαν όλα τα παλιά αρχεία. | Δες τα δικαιώματα του φακέλου στο hosting και ξαναπροσπάθησε, ή ζήτα την υποστήριξη. |
+| "The private URL is changed. Give the new URL to Skroutz, BestPrice and every other marketplace that reads this feed." | Το URL άλλαξε. | Δώσε το νέο URL παντού. |
+| "The private URL is changed, but some feed files could not be renamed. They work after the next generation (Update XML feed above)." | Το νέο URL δουλεύει μετά την επόμενη δημιουργία. | Πάτα **Update XML feed**. Δώσε το νέο URL παντού. |
+| "The private URL could not be changed: no random part could be made. Try again." | Δεν φτιάχτηκε τυχαίο κομμάτι. Το URL δεν άλλαξε. | Ξαναπροσπάθησε. Αν επανέρχεται, υποστήριξη. |
+| "A feed generation is running. Try again in a few minutes." | Τρέχει δημιουργία του feed. | Περίμενε λίγα λεπτά και ξαναπάτα το κουμπί. |
+| "This is not possible now. Reload the page to see what it offers." | Το κουμπί δεν ισχύει πια (π.χ. δεν υπάρχει παλιό URL να σβηστεί). | Ξαναφόρτωσε τη σελίδα. |
+
+### Συχνές ερωτήσεις
+
+**Γιατί να το ενεργοποιήσω;** Το feed είναι δημόσιο αρχείο και περιέχει τις τιμές σου. Με τυχαίο όνομα μόνο όσοι έχουν το URL μπορούν να το διαβάσουν.
+
+**Πρέπει να αλλάξω κάτι στο Skroutz;** Ναι. Μετά την ενεργοποίηση πρέπει να αλλάξεις το URL στο Skroutz, στο BestPrice και σε κάθε άλλο marketplace ή υπηρεσία που διαβάζει το feed. Το παλιό URL δουλεύει μέχρι να το σβήσεις, ώστε να μην χαθεί ούτε μία ανανέωση.
+
+**Μπορώ να σβήσω αμέσως το παλιό URL;** Μπορείς, αλλά αν κάποιος δεν έχει πάρει ακόμα το νέο URL, θα παίρνει σφάλμα. Γι' αυτό το κουμπί σε ρωτά πρώτα.
+
+**Μπορώ να το απενεργοποιήσω;** Όχι από τη σελίδα. Αν χρειαστεί, η υποστήριξη το γυρνά πίσω και θα πρέπει να δώσεις ξανά το URL παντού.
+
+**Το feed μου είναι πολύ μεγάλο. Θα πιάσει διπλό χώρο το παλιό URL;** Στα περισσότερα hosting όχι: το παλιό και το νέο όνομα είναι το ίδιο αρχείο. Σε λίγα hosting που δεν το επιτρέπουν, κρατούνται δύο αντίγραφα και η δημιουργία παίρνει λίγα δευτερόλεπτα παραπάνω μέχρι να σβήσεις το παλιό URL.
+
+**Γιατί ο βοηθός AI δεν μου δείχνει το URL;** Το τυχαίο κομμάτι είναι η μόνη προστασία του feed. Το βλέπεις μόνο στη σελίδα του πρόσθετου.
 
 ## Προαιρετικά πεδία προϊόντος (Optional product fields)
 

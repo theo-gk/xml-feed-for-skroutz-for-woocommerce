@@ -7,7 +7,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 Βασικά σημεία:
 
 - Ρυθμίσεις: **Digital Challenge → Skroutz/BestPrice XML** (απαιτεί `manage_options`), αποθήκευση από `options.php`.
-- Αρχεία feed: `wp-content/uploads/dc-export-feeds/<feed_type>.xml` και `<feed_type>.xml.zip` (το `skroutz` είναι ο προεπιλεγμένος τύπος). Το όνομα φακέλου και αρχείου αλλάζει από developer με φίλτρα.
+- Αρχεία feed: `wp-content/uploads/dc-export-feeds/<feed_type>.xml` και `<feed_type>.xml.zip` (το `skroutz` είναι ο προεπιλεγμένος τύπος), ή, με ιδιωτικό URL (νέες εγκαταστάσεις και όποιοι το ενεργοποίησαν), `skroutz-<16 hex>.xml` και `.xml.zip`. Βλ. "Ιδιωτικό URL του feed: τι λέω στον πελάτη (spec 017)". Το όνομα φακέλου και αρχείου αλλάζει από developer με φίλτρα.
 - Logs: WooCommerce → Status → Logs (πηγές στον πίνακα παρακάτω).
 - Action Scheduler: ομάδα `dicha_feeds_generation`, hooks `dicha_skroutz_feed_generation` και `dicha_skroutz_feed_monitor`.
 
@@ -203,6 +203,72 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 - `timed_out_by_scheduler`: ο Action Scheduler έκοψε το action στα 300 s, αλλά το feed φτιάχτηκε (ή φτιάχνεται ακόμα). Έλεγχος: `last_run` στο `get-status`/στη σελίδα ρυθμίσεων. Λύση: καμία. Για μεγάλο κατάλογο σύστησε "No WP Cron" με server cron.
 - `job_failed`: πραγματική αποτυχία. Έλεγχος: Scheduled Actions (το `where`), logs με source `xml-feed-for-skroutz-for-woocommerce-<HHMM>`, και τα συμπτώματα "XML feed generation failed" και "Το feed δεν ανανεώνεται αυτόματα" παραπάνω.
 
+### Ιδιωτικό URL του feed: τι λέω στον πελάτη (spec 017)
+
+Spec: `docs/specs/017-non-guessable-feed-name.md`. Το όνομα του feed παίρνει τυχαίο κομμάτι: `skroutz-<16 lowercase hex>.xml` και `skroutz-<16 hex>.xml.zip` (64 bit). Οι βοηθοί AI το βλέπουν πάντα ως `skroutz-[hidden].xml`. Το κομμάτι είναι η μόνη προστασία του feed: **δεν το γράφεις ποτέ σε ticket, email, chat ή απάντηση βοηθού και δεν το ζητάς από τον πελάτη.** Ο πελάτης το αντιγράφει από τη σελίδα **Digital Challenge → Skroutz/BestPrice XML**, ενότητα **XML Feed Tools**, κάτω από το "Submit the following URL to Skroutz or BestPrice:". Στο zip, το αρχείο μέσα στο zip λέγεται πάντα `skroutz.xml` (όχι το ιδιωτικό όνομα).
+
+**Πότε ισχύει.**
+
+- Νέα εγκατάσταση (ενεργοποίηση του πρόσθετου όταν δεν υπάρχει η option `dicha_skroutz_feed_private_file_name`, ούτε `dicha_skroutz_feed_last_run`, ούτε αρχείο `skroutz.xml`): ιδιωτικό από την αρχή, χωρίς ρύθμιση.
+- Επανεγκατάσταση (η απεγκατάσταση κρατά τα αρχεία): αν υπάρχει αρχείο `skroutz-<16 hex>.xml` (το νεότερο, από τα πρώτα 50 όνοματα), το πρόσθετο ξαναπαίρνει το τυχαίο κομμάτι από το όνομά του και το URL δεν αλλάζει.
+- Υπάρχον κατάστημα (ενημέρωση από παλιά έκδοση): μένει στο `skroutz.xml`. Η ενημέρωση δεν τρέχει ποτέ το activation hook, άρα δεν αλλάζει τίποτα μόνο του. Η ενεργοποίηση ξανά (deactivate/activate) του πρόσθετου σε κατάστημα που έχει ήδη `last_run` ή `skroutz.xml` δεν το αλλάζει.
+- Multisite (network activation): αποφασίζει μόνο για το site όπου τρέχει. Τα άλλα μένουν στο παλιό όνομα.
+- Άλλαξε το όνομα με το φίλτρο `dicha_skroutz_feed_custom_xml_filename`: δες παρακάτω "Το φίλτρο του όνοματος".
+
+**Οι ενέργειες του πελάτη, με τη σειρά** (όλα στη σελίδα του πρόσθετου):
+
+1. Στην ενότητα **Feed URL**, τσεκάρει **Use a private feed URL** και πατά **Save Changes**. Είναι μονόδρομο: από τη σελίδα, από το `update-setting` και από κώδικα (`pre_update_option_`) δεν γυρνά.
+2. Αντιγράφει το νέο URL και **αλλάζει το feed URL στο Skroutz, στο BestPrice και σε κάθε άλλο marketplace ή υπηρεσία που διαβάζει το feed.** Αυτό πρέπει να του το πεις πάντα πριν ενεργοποιήσει.
+3. Μέχρι να τα αλλάξει όλα, το παλιό URL (`skroutz.xml` και zip) μένει και ανανεώνεται σε κάθε δημιουργία, ώστε το Skroutz να μην πάρει 404 ή παλιό αρχείο.
+4. Όταν όλοι διαβάζουν το νέο URL, πατά **Remove the old URL**. Ο browser ρωτά (αυτολεξεί): `Have you already given the new URL to Skroutz, BestPrice and every other marketplace that reads this feed? The old URL stops working at once. Remove it?`. Μετά, το κουμπί γίνεται **Change the private URL**.
+5. Αν το URL διέρρευσε: **Change the private URL**. Ο browser ρωτά: `The current URL stops working at once, and Skroutz, BestPrice and every other marketplace that reads this feed get an error until you give them the new one. Change it?`. Το προηγούμενο URL σταματά αμέσως και πρέπει να ξαναδώσει το νέο παντού. Το κουμπί δεν υπάρχει όσο μένει παλιό URL (πρώτα **Remove the old URL**).
+
+Τα δύο κουμπιά είναι admin-post forms (`dicha_skroutz_feed_remove_old_file`, `dicha_skroutz_feed_new_file_key`), μόνο για `manage_options` (αλλιώς 403), με nonce, και **μόνο ανθρώπου**: δεν υπάρχει ability που τα κάνει.
+
+**Επιστροφή στο παλιό όνομα** (μόνο developer ή υποστήριξη, μετά από αίτημα του πελάτη): από τη ρίζα του WordPress, `php wp-cli option delete dicha_skroutz_feed_private_file_name dicha_skroutz_feed_file_key` (σε hosting με `wp`: `wp option delete ...`). Μετά πάτα **Update XML feed**, που γράφει `skroutz.xml`. Τα αρχεία `skroutz-<hex>.xml` μένουν στον φάκελο: σβήνονται με το χέρι (το πρόσθετο δεν τα σβήνει) και **πρέπει να σβηστούν πριν από κάθε νέα ενεργοποίηση ή επανεγκατάσταση του πρόσθετου**, αλλιώς το πρόσθετο ξαναπαίρνει από αυτά το τυχαίο κομμάτι (στην ενεργοποίηση ελέγχεται πρώτα αν υπάρχει ιδιωτικό αρχείο). Ο πελάτης πρέπει να βάλει ξανά το `skroutz.xml` σε όλα τα marketplaces. Δες και το αντίστοιχο σύμπτωμα παρακάτω.
+
+### Το Skroutz ή το BestPrice δεν διαβάζει το feed μετά το ιδιωτικό URL
+
+- Αιτίες, με σειρά: (1) ο πελάτης δεν άλλαξε ακόμα το URL στο marketplace, και μετά είπε "Remove the old URL" ή "Change the private URL" (το παλιό URL δίνει 404), (2) το νέο URL δεν έχει ακόμα αρχείο: νέα εγκατάσταση χωρίς δημιουργία, ή host χωρίς hard links, (3) "Change the private URL" με `changed_partly`, (4) λάθος αντιγραφή του URL ή δόθηκε το URL του `.xml` ενώ το Skroutz έχει το zip (ή αντίστροφα).
+- Έλεγχος: `get-status` → check `feed_url` και `details.feed_file_name` (`private_file_ready`, `old_urls`, `folder_protected`). Στη σελίδα: το μήνυμα κάτω από το URL (βλ. πίνακα "Ειδοποιήσεις"). Στον φάκελο `wp-content/uploads/dc-export-feeds/`: αρχεία `skroutz-<16 hex>.xml` και `.xml.zip`. Το URL το ανοίγει ο ίδιος ο πελάτης, όχι εσύ.
+- Λύση: αν `private_file_ready` false, ο πελάτης πατά **Update XML feed**. Αν το URL αλλάχτηκε με "Change the private URL", πρέπει να το ξαναδώσει παντού. Δεν υπάρχει ανάκτηση του προηγούμενου URL από τη σελίδα.
+- Κλιμάκωση: αν ο φάκελος δεν γράφεται ή τα αρχεία δεν δημιουργούνται (log `Could not create the file: ...`), developer.
+
+### Το κουμπί "Remove the old URL" ή το "Change the private URL" δεν εμφανίζεται
+
+Η σελίδα δείχνει, με αυτή τη σειρά, μόνο ένα από τα παρακάτω (πρώτο που ισχύει):
+
+1. Ιδιωτικό, χωρίς φίλτρο, και το ιδιωτικό αρχείο δεν υπάρχει: `The file at this URL is created at the next generation (Update XML feed above).` Κανένα κουμπί. Ο πελάτης πατά **Update XML feed**. (Το "Remove the old URL" δεν επιτρέπεται όσο δεν υπάρχει το ιδιωτικό αρχείο: θα έμενε το feed χωρίς αρχείο.)
+2. Μένουν παλιά αρχεία: προειδοποίηση με τα παλιά URL και κουμπί **Remove the old URL**.
+3. Ιδιωτικό, τίποτα παλιό: `Only those you give this URL to can read the feed.` και κουμπί **Change the private URL**.
+4. Το όνομα το ορίζει φίλτρο: κείμενο για το φίλτρο, κανένα κουμπί.
+5. Αλλιώς: `Anyone who guesses this URL can read the feed. You can turn on a private URL in Feed URL below.`
+
+Αν ένα κουμπί πατηθεί όταν δεν ισχύει, ή τρέχει δημιουργία, η σελίδα δείχνει `not_allowed` ή `busy` (βλ. πίνακα). Η ενότητα **Feed URL** (το checkbox) εμφανίζεται μόνο όσο το ιδιωτικό URL είναι κλειστό.
+
+### Ο φάκελος `dc-export-feeds/` και τα αρχεία του (ιδιωτικό URL)
+
+| Αρχείο | Τι είναι |
+|---|---|
+| `skroutz-<16 hex>.xml`, `skroutz-<16 hex>.xml.zip` | Το ιδιωτικό feed (και `bestprice-<16 hex>.xml` για τον τύπο `bestprice`, με το ίδιο τυχαίο κομμάτι). |
+| `skroutz.xml`, `skroutz.xml.zip` | Παλιό URL που μένει ενώ υπάρχει ιδιωτικό (μέχρι το "Remove the old URL"). Ανανεώνεται σε κάθε δημιουργία. |
+| `index.php` (`<?php // Silence is golden.`) | Γράφεται σε κάθε κατάστημα (και στα παλιά), στην πρώτη δημιουργία ή στην ενεργοποίηση του ιδιωτικού URL. Ο server δεν δείχνει πια τη λίστα του φακέλου (και τα τυχαία όνοματα των άλλων DC feed plugins). Δεν ξαναγράφεται αν υπάρχει. |
+| `<όνομα>.xml.<8 χαρ.>.tmp` (και του zip, και `….tmp.<επίθημα>` της libzip) | Προσωρινά, για λίγα δευτερόλεπτα κατά τη δημιουργία. Αν η δημιουργία σκοτωθεί, μένουν και σβήνονται στην επόμενη δημιουργία του ίδιου τύπου αφού περάσουν 600 s. Δεν σβήνεται ποτέ άλλο αρχείο (π.χ. του `dc-feed-google-meta`). |
+
+Το **Remove the old URL** σβήνει μόνο `skroutz.xml` και `skroutz.xml.zip` (ανά τύπο feed που έχει ιδιωτικό αρχείο), ποτέ το ιδιωτικό, το `index.php` ή αρχείο άλλου πρόσθετου.
+
+### Hard links και hosting χωρίς hard links
+
+- Όταν ο πελάτης ενεργοποιεί το ιδιωτικό URL, το `skroutz.xml` (και το zip) παίρνει και το νέο όνομα ως **hard link**: ένα αρχείο με δύο όνοματα, χωρίς αντιγραφή bytes. Το νέο URL δουλεύει αμέσως. Σε κάθε δημιουργία, το πρόσθετο γράφει νέο προσωρινό αρχείο και το μετονομάζει πάνω από κάθε όνομα, οπότε το παλιό και το νέο ονόμα δείχνουν στα ίδια δεδομένα. Δεν χρειάζεται διπλός χώρος.
+- Αν ο host δεν δίνει hard links (η συνάρτηση `link` είναι απενεργοποιημένη στο `disable_functions`, ή το filesystem δεν τα υποστηρίζει): η ενεργοποίηση δεν κάνει τίποτα αμέσως, **το ιδιωτικό URL δουλεύει μετά την επόμενη δημιουργία** (η σελίδα λέει `The file at this URL is created at the next generation (Update XML feed above).`, το check `feed_url` δείχνει `attention`) και το Skroutz συνεχίζει να διαβάζει το παλιό URL. Η δημιουργία **αντιγράφει** το αρχείο στο παλιό όνομα: διπλός χώρος στον δίσκο και λίγα δευτερόλεπτα παραπάνω ανά δημιουργία (περίπου 3 έως 17 s για καταλόγους γύρω στις 290.000 εγγραφές) όσο μένει το παλιό URL. Αν γεμίσει ο δίσκος, η δημιουργία αποτυγχάνει (το ιδιωτικό αρχείο είναι ήδη νέο, το παλιό μια δημιουργία πίσω).
+- Έλεγχος: `get-status` → `details.feed_file_name.old_file_linked`: `true` hard link, `false` ξεχωριστό αντίγραφο (host χωρίς hard links), `null` δεν υπάρχει παλιό URL. Λύση: ο πελάτης αλλάζει το URL στα marketplaces και πατά **Remove the old URL**, οπότε σταματά το κόστος.
+
+### Το φίλτρο του όνοματος (`dicha_skroutz_feed_custom_xml_filename`)
+
+- Το φίλτρο καλείται όπως πριν. Αν επιστρέψει τον τύπο του feed αμετάβλητο (π.χ. `skroutz`), προστίθεται το τυχαίο κομμάτι. **Κάθε άλλο όνομα χρησιμοποιείται όπως είναι, χωρίς τυχαίο κομμάτι.**
+- Τότε η σελίδα δείχνει στη θέση του checkbox: `A developer filter (dicha_skroutz_feed_custom_xml_filename) sets the file name: no random part is added.`, και το `get-status` δείχνει check `feed_url` `off` με `details.feed_file_name.set_by_filter` true.
+- Αν ήδη υπάρχει ιδιωτικό όνομα και το φίλτρο το αλλάξει, το `private` γίνεται false. Η αλλαγή του φίλτρου είναι δουλειά developer.
+
 ## Μηνύματα, σφάλματα και logs αυτολεξεί
 
 ### Ειδοποιήσεις στη σελίδα ρυθμίσεων
@@ -215,6 +281,21 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 | `A feed generation is already running. Please try again in a few minutes.` | `feed_success=2` (notice-warning) | Τρέχει ήδη δημιουργία του ίδιου τύπου feed |
 | `XML feed generation failed. Enable and then check plugin logs for more details.` | `feed_success=0` (notice-error) | Αποτυχία, δες logs |
 | `You are not allowed to generate the XML feed.` | HTTP 403 | Ο χρήστης δεν έχει `manage_options` |
+| `You are not allowed to change the feed URL.` | HTTP 403 των δύο κουμπιών του ιδιωτικού URL | Ο χρήστης δεν έχει `manage_options` |
+| `The file at this URL is created at the next generation (Update XML feed above).` | Κάτω από το URL: ιδιωτικό, χωρίς φίλτρο, δεν υπάρχει το ιδιωτικό αρχείο | Κανένα κουμπί. Update XML feed. |
+| `The feed is also written to the old URL, which anyone can guess. Change the feed URL at Skroutz, at BestPrice and at every other marketplace that reads this feed to the URL above; when all of them read it, remove the old URL.` | Warning με λίστα των παλιών URL και κουμπί **Remove the old URL** | Βλ. "Ιδιωτικό URL του feed" |
+| `Only those you give this URL to can read the feed.` | Ιδιωτικό, τίποτα παλιό. Κουμπί **Change the private URL** | Όλα εντάξει |
+| `Anyone who guesses this URL can read the feed. You can turn on a private URL in Feed URL below.` | Το όνομα είναι το παλιό | Ο πελάτης μπορεί να ενεργοποιήσει το ιδιωτικό URL |
+| `A developer filter (dicha_skroutz_feed_custom_xml_filename) sets the file name: no random part is added.` | Φίλτρο ορίζει το όνομα (στη θέση του checkbox και στο box) | Βλ. "Το φίλτρο του ονόματος" |
+| `The old URL is removed.` | Αποτέλεσμα `removed` (success) | Επιτυχία |
+| `The old URL could not be removed completely. Check the permissions of the feed folder and try again.` | `remove_failed` (error) | Έμεινε αρχείο. Δικαιώματα φακέλου |
+| `The private URL is changed. Give the new URL to Skroutz, BestPrice and every other marketplace that reads this feed.` | `changed` (success) | Ο πελάτης δίνει το νέο URL παντού |
+| `The private URL is changed, but some feed files could not be renamed. They work after the next generation (Update XML feed above).` | `changed_partly` (warning) | Update XML feed. Κάποια αρχεία του προηγούμενου κλειδιού που δεν μετονομάστηκαν σβήστηκαν |
+| `The private URL could not be changed: no random part could be made. Try again.` | `change_failed` (error): το `random_bytes()` απέτυχε, τίποτα δεν άλλαξε | Ξαναπροσπάθεια, αλλιώς developer |
+| `A feed generation is running. Try again in a few minutes.` | `busy` (warning) | Τρέχει δημιουργία (lock). Βλ. το πρώτο σύμπτωμα |
+| `This is not possible now. Reload the page to see what it offers.` | `not_allowed` (error): Remove χωρίς παλιό URL ή χωρίς ιδιωτικό αρχείο, Change όταν δεν είναι ιδιωτικό, με φίλτρο ή με παλιό URL | Reload |
+
+Τα αποτελέσματα των δύο κουμπιών φαίνονται μόνο αν το URL έχει `dicha_skroutz_feed_file_result=<κωδικός>` και το έγκυρο `dicha_skroutz_feed_file_notice` (nonce του action `dicha_skroutz_feed_file_result`). Και τα δύο αφαιρούνται από τη γραμμή διευθύνσεων.
 
 ### WP-CLI
 
@@ -251,17 +332,26 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 | `xml-feed-for-skroutz-for-woocommerce-generation-alert` | alert | `Possible error in Skroutz XML generation process. Last time generated: <time>` |
 | ίδιο | info | `The Skroutz XML file generation was successful and is back on schedule. Last time generated: <time>` |
 
+Γραμμές του critical `XML file generation failed. Errors: <λίστα>` που αφορούν τα αρχεία (spec 017). Η διαδρομή **περιέχει το τυχαίο κομμάτι του ιδιωτικού ονόματος**: μην την επικολλάς σε δημόσιο φόρουμ, ticket ή chat (το log το βλέπουν όσοι έχουν `manage_woocommerce`):
+
+| Γραμμή (μέσα στη λίστα Errors) | Σημασία |
+|---|---|
+| `Could not create the file: <διαδρομή>` και `Could not create the file: <διαδρομή>.zip` | Δεν γράφτηκε το XML ή το zip στον φάκελο (δικαιώματα, γεμάτος δίσκος). Η διαδρομή είναι του ιδιωτικού ονόματος όταν είναι ενεργό. |
+| `Could not update the old feed file: <διαδρομή>.xml` (ή `.xml.zip`) | Δεν ανανεώθηκε το παλιό URL (`skroutz.xml`) από το νέο αρχείο. Η δημιουργία θεωρείται αποτυχημένη και το `last_run` δεν αλλάζει. Η διαδρομή είναι του παλιού ονόματος. |
+
+Το `get-last-errors` και το `get-generation-stats` δείχνουν αυτές τις διαδρομές με `[hidden]` στη θέση του τυχαίου κομματιού.
+
 Το alert source γράφεται όταν τρέχει ο έλεγχος του monitor και το Log level δεν είναι `disabled`. Email: θέμα `Alert about Skroutz XML generation at <site> (<D d-m-Y>)`, κείμενο ίδιο με τα δύο μηνύματα του alert source.
 
 ## Ποιος άλλαξε μια ρύθμιση (change log)
 
-Κάθε αλλαγή των 29 options (27 ρυθμίσεων, μαζί με τα προαιρετικά πεδία και τα Specifications, και 2 πρόσβασης AI) καταγράφεται στην option `dicha_skroutz_feed_change_log` (χωρίς autoload), μόνο από την έκδοση που την έφερε και μετά. Δεν έχει οθόνη. Δεν γράφεται όταν η τιμή δεν αλλάζει (δύο φορές Save Changes χωρίς αλλαγή = καμία εγγραφή). Δεν επαναφέρει τιμές, μόνο ενημερώνει.
+Κάθε αλλαγή των 31 options (29 ρυθμίσεων, μαζί με τα προαιρετικά πεδία και τα Specifications, και 2 πρόσβασης AI) καταγράφεται στην option `dicha_skroutz_feed_change_log` (χωρίς autoload), μόνο από την έκδοση που την έφερε και μετά. Δεν έχει οθόνη. Δεν γράφεται όταν η τιμή δεν αλλάζει (δύο φορές Save Changes χωρίς αλλαγή = καμία εγγραφή). Δεν επαναφέρει τιμές, μόνο ενημερώνει.
 
 - Έλεγχος (WP-CLI): `wp option get dicha_skroutz_feed_change_log --format=json`. Πρώτη η πιο πρόσφατη εγγραφή. Κρατούνται οι τελευταίες **100** εγγραφές, οι παλαιότερες σβήνονται. Αν η option λείπει, δεν έχει γίνει αλλαγή από την ενημέρωση και μετά.
 - Πεδία εγγραφής: `id`, `time` (Unix timestamp, UTC), `user_id` και `user_login` (ο χρήστης που έκανε την αλλαγή. `0` και κενό όταν δεν υπάρχει χρήστης, π.χ. WP-CLI ή cron), `via` (από πού), `option` (η option που άλλαξε), `changes` (λίστα) και `reason` (κενό, γεμίζει μόνο για AI ability).
 - Τιμές του `via`: `admin` (σελίδα ρυθμίσεων ή άλλη οθόνη διαχείρισης), `cli` (WP-CLI), `cron` (προγραμματισμένη εργασία), `rest`, `ajax`, `ability` (AI assistant), `code` (άλλο πρόσθετο ή κώδικας).
 - Κάθε στοιχείο του `changes` έχει `setting` (το id της ρύθμισης, π.χ. `log_level`, `cron_hours`, `cron_minute`, `monitor_email`) και `before` / `after`. Η αλλαγή του προγράμματος δίνει μία εγγραφή με δύο στοιχεία (`cron_hours`, `cron_minute`). Στην πρώτη αποθήκευση μιας option το `before` είναι `null`.
-- Αντί για `before` / `after` μπορεί να υπάρχει `hidden`: `too_large` (τιμή πάνω από 1000 bytes, π.χ. λίστα με πολλές κατηγορίες: φαίνεται ότι άλλαξε, όχι το τι), `unregistered` (κλειδί που δεν γνωρίζει το πρόσθετο), `secret` (σήμερα καμία ρύθμιση δεν είναι μυστική).
+- Αντί για `before` / `after` μπορεί να υπάρχει `hidden`: `too_large` (τιμή πάνω από 1000 bytes, π.χ. λίστα με πολλές κατηγορίες: φαίνεται ότι άλλαξε, όχι το τι), `unregistered` (κλειδί που δεν γνωρίζει το πρόσθετο), `secret` (το τυχαίο κομμάτι του ονόματος του feed, `feed_file_key`: η αλλαγή φαίνεται, όχι η τιμή).
 - Το log δείχνει ποιος, πότε και από πού, όχι αν η αλλαγή ήταν σωστή. Κρατά τις τιμές όπως είναι στη ρύθμιση, μαζί με το email του monitor και το `user_login`: μην το επικολλάς σε δημόσιο φόρουμ.
 - Δεν καταγράφονται: `dicha_skroutz_feed_last_run`, `_last_alert_time`, `_generation_lock_*` (δεν είναι ρυθμίσεις) και τα meta προϊόντων (EAN, διαθεσιμότητα, Skroutz Price).
 - Απεγκατάσταση: το log σβήνεται μαζί με τις υπόλοιπες options.
@@ -271,7 +361,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 
 Όλες στη σελίδα **Digital Challenge → Skroutz/BestPrice XML**. Αποθηκεύονται από το `options.php` και κάθε option έχει δικό της sanitizer. Αποθηκεύονται χωρίς autoload.
 
-Autoload: το φίλτρο `wp_default_autoload_value` (WordPress 6.6+) δίνει `auto-off` στις 29 options όταν δημιουργούνται, από οποιοδήποτε αίτημα (και WP-CLI, cron, REST). Σε WordPress 6.0 έως 6.5 το φίλτρο δεν υπάρχει και μια option που δημιουργείται πρώτη φορά από τη φόρμα μπορεί να φορτώνεται αυτόματα (μικρές τιμές, χωρίς πρακτικό πρόβλημα). Όσες είναι ήδη αποθηκευμένες με `off`/`no` δεν αλλάζουν. Έλεγχος: `SELECT autoload FROM wp_options WHERE option_name = '<option>'`.
+Autoload: το φίλτρο `wp_default_autoload_value` (WordPress 6.6+) δίνει `auto-off` στις 31 options όταν δημιουργούνται, από οποιοδήποτε αίτημα (και WP-CLI, cron, REST). Σε WordPress 6.0 έως 6.5 το φίλτρο δεν υπάρχει και μια option που δημιουργείται πρώτη φορά από τη φόρμα μπορεί να φορτώνεται αυτόματα (μικρές τιμές, χωρίς πρακτικό πρόβλημα). Όσες είναι ήδη αποθηκευμένες με `off`/`no` δεν αλλάζουν. Έλεγχος: `SELECT autoload FROM wp_options WHERE option_name = '<option>'`.
 
 Οι sanitizers τρέχουν όταν αποθηκεύεις από τη φόρμα και όταν αλλάζει ρύθμιση το `update-setting` (το καλεί ρητά). Αλλαγή με `wp option update`, κώδικα ή REST γράφει την τιμή όπως δόθηκε, χωρίς έλεγχο. Οι τρεις αριθμητικές ρυθμίσεις (Global Price Increase, Fixed Shipping Cost, Free Shipping over) ελέγχονται πια και στον server: αρνητικό ή μη αριθμητικό (`abc`, `10%`) κρατά την αποθηκευμένη τιμή.
 
@@ -302,6 +392,8 @@ Autoload: το φίλτρο `wp_default_autoload_value` (WordPress 6.6+) δίν�
 | Log level | `dicha_skroutz_feed_log_level` | `disabled`, `minimal`, `full` | `minimal` | Βλ. Logs |
 | Enable Generation Monitor | `dicha_skroutz_feed_monitor_enabled` | `yes` ή κενό | κλειστό | Ενεργοποιεί το ωριαίο `dicha_skroutz_feed_monitor` |
 | Email Address to Notify | `dicha_skroutz_feed_monitor_email` | ένα email | κενό | Παραλήπτης alert |
+| Use a private feed URL (ενότητα **Feed URL**, γραμμή "Private feed URL"; registry id `private_file_name`, label "Private feed URL") | `dicha_skroutz_feed_private_file_name` | `yes` ή κενό (κενό δεν γυρνά πίσω από φόρμα, ability ή κώδικα: μονόδρομο) | κενό (αλλά `yes` από την ενεργοποίηση σε νέα εγκατάσταση, βλ. spec 017) | Το όνομα του feed παίρνει τυχαίο κομμάτι, το παλιό URL μένει ενημερωμένο μέχρι το **Remove the old URL**. Ο πελάτης πρέπει να αλλάξει το URL σε Skroutz, BestPrice και κάθε marketplace. Η ενότητα φεύγει από τη σελίδα όταν είναι `yes`. `agent` true: ο βοηθός μπορεί να το ενεργοποιήσει μόνο με ρητό ναι. Αυτόματα γράφεται το `dicha_skroutz_feed_file_key` |
+| Τυχαίο κομμάτι του ονόματος (registry id `feed_file_key`, label "Random part of the feed file name") | `dicha_skroutz_feed_file_key` | 16 lowercase hex (`^[0-9a-f]{16}$`), αλλιώς θεωρείται ότι λείπει | δεν υπάρχει | Secret: `list-settings` δείχνει `value` null και `secret` true, το `update-setting` το αρνείται (`dc_not_changeable`), το change log το κρύβει (`hidden` `secret`). Αλλάζει μόνο με το κουμπί **Change the private URL** (νέο κλειδί, μετονομασία των αρχείων) |
 | AI assistant access (σελίδα Digital Challenge → AI assistant) | `dicha_skroutz_feed_agent_access` | `off`, `read`, `read_changes` | `off` | Επίπεδο πρόσβασης βοηθού AI. Δεν αλλάζει από ability. Δεν είναι στη σελίδα του πρόσθετου. |
 | AI assistant access until | `dicha_skroutz_feed_agent_access_until` | Unix time ή `permanent` | κενό | Λήξη των αλλαγών (24 ώρες ή μόνιμα). Γράφεται μόνο από τη φόρμα της πρόσβασης. |
 
@@ -322,7 +414,9 @@ Meta ανά προϊόν ή παραλλαγή: `dicha_skroutz_feed_custom_avail
 - Το πρόσθετο κρατά τις 10 τελευταίες δημιουργίες feed (option `dicha_skroutz_feed_generation_stats`), κοινές για όλους τους τύπους. Δημιουργίες που κόπηκαν δεν καταγράφονται.
 - Το WP Cron δεν είναι αξιόπιστο σε χαμηλή επισκεψιμότητα.
 - Απεγκατάσταση: σβήνει όλες τις options του πρόσθετου (το change log, τα στατιστικά δημιουργιών και τις δύο options πρόσβασης AI), τα transients των abilities (`dicha_skroutz_feed_ab_tok_*`, `dicha_skroutz_feed_ab_rate_*`) και τα προγραμματισμένα actions. Δεν σβήνει meta προϊόντων (EAN, διαθεσιμότητα, Skroutz Price, Skroutz outlet, Expiration date) ούτε τα αρχεία feed στο `uploads/dc-export-feeds/`. Δεν υπάρχει ρύθμιση "Delete all data".
-- Το feed έχει δημόσιο URL (το χρειάζεται το Skroutz).
+- Το feed έχει δημόσιο URL (το χρειάζεται το Skroutz). Το ιδιωτικό URL (spec 017) δεν είναι αυθεντικοποίηση: είναι τυχαίο όνομα (64 bit) και προστατεύει μόνο όσο το URL μένει μυστικό. Το Skroutz δεν κάνει authentication (προτιμά λίστες IP, που το πρόσθετο δεν στήνει). Άγνωστα: οι κανόνες του BestPrice για το URL και το όριο μήκους URL στο Skroutz/BestPrice.
+- Ιδιωτικό URL, όρια: μονόδρομο από τη σελίδα. Δεν υπάρχει redirect από το παλιό URL (θα έδινε το νέο όνομα σε όποιον μαντέψει το παλιό). Τα `wp dicha-skroutz-xml generate` και το server-cron script δεν τυπώνουν URL. Αλλαγές του τυχαίου κομματιού μόνο από το κουμπί, και μόνο όταν δεν μένει παλιό URL. Τα κουμπιά αρνούνται όσο τρέχει δημιουργία (`busy`). Το πρόσθετο κοιτά έως 50 αρχεία (`glob`) του κοινού φακέλου. Ο φάκελος είναι κοινός με άλλα DC feed plugins: το πρόσθετο σβήνει μόνο τα δικά του αρχεία.
+- Ο φάκελος παίρνει `index.php` σε όλα τα καταστήματα, και σε όσα μένουν στο `skroutz.xml`. Το ιδιωτικό όνομα ισχύει και για το `bestprice` (ένα τυχαίο κομμάτι ανά site, `bestprice-<16 hex>.xml`): η σελίδα δείχνει το URL του `skroutz`, που διαβάζουν και τα δύο.
 - Δεν υπάρχει ελληνική μετάφραση στον κώδικα.
 
 ## Ικανότητες AI (AI abilities)
@@ -368,8 +462,8 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 |---|---|---|---|
 | `get-status` | read | Πρώτη κλήση για κάθε ερώτηση: έκδοση, περιβάλλον, `health` (`ok`, `attention`, `error`), τα `checks`, το `agent_access` (επίπεδο και λήξη) και τα `details` του πρόσθετου. | Όχι |
 | `get-last-errors` | read | Τα γνωστά προβλήματα, νεότερα πρώτα, ανά area. Είσοδος: `area`, `since` (ISO 8601, προεπιλογή 30 ημέρες· κενό `""` μετράει σαν να μην δόθηκε), `limit` (1 έως 50, προεπιλογή 20). Το `checked` λέει ποια areas διαβάστηκαν: σφάλμα που λείπει από area που δεν ελέγχθηκε δεν αποδεικνύει τίποτα. Emails και μακριά tokens κρύβονται. | Όχι |
-| `list-settings` | read | Οι 29 ρυθμίσεις (27 του πρόσθετου και 2 της πρόσβασης AI): `id`, `label`, `description`, `type`, `value`, `secret`, `is_set`, `can_change`, και `choices` για τα enum. Είσοδος: `setting` (προαιρετικό). Στο επίπεδο `read` το `can_change` είναι παντού `false`. Δείχνει το email του monitor (δεν είναι μυστικό). | Όχι |
-| `update-setting` | read_changes | Αλλάζει μία ρύθμιση, μόνο από τις 27 του πρόσθετου. Είσοδος: `setting`, `value`, `reason` (1 έως 200 χαρακτήρες, γράφεται στο change log), `preview_token`. | Ναι |
+| `list-settings` | read | Οι 31 ρυθμίσεις (29 του πρόσθετου και 2 της πρόσβασης AI): `id`, `label`, `description`, `type`, `value`, `secret`, `is_set`, `can_change`, και `choices` για τα enum. Είσοδος: `setting` (προαιρετικό). Στο επίπεδο `read` το `can_change` είναι παντού `false`. Δείχνει το email του monitor (δεν είναι μυστικό). | Όχι |
+| `update-setting` | read_changes | Αλλάζει μία ρύθμιση, μόνο από τις 28 του πρόσθετου που το επιτρέπουν (όχι το `feed_file_key`). Είσοδος: `setting`, `value`, `reason` (1 έως 200 χαρακτήρες, γράφεται στο change log), `preview_token`. | Ναι |
 | `list-setting-changes` | read | Το change log (νεότερες πρώτα, έως 50): ποιος, πότε, από πού (`via`), πριν και μετά, `reason`. Είσοδος: `setting`, `via`, `limit`. Το `kept` είναι το πλήθος που κρατιέται (έως 100). | Όχι |
 
 **Έλεγχοι του `get-status`** (στη σειρά, με `id`, `label`, `state`, `message`, `where`). Τα μηνύματα είναι αγγλικά και αυτολεξεί:
@@ -382,6 +476,13 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 | `feed_fresh` | ok | `The feed was generated <age> ago.` | Μέσα στο όριο (προεπιλογή 4 ώρες, φίλτρο `dicha_skroutz_feed_max_hours_before_alert`). |
 | `feed_fresh` | attention | `The feed was generated <age> ago, more than the <n> hours before an alert.` (και ` An alert was sent.` αν υπάρχει `dicha_skroutz_feed_last_alert_time`) | Το feed είναι παλιό. Δες `schedule`, `jobs_overdue`, `get-last-errors`. |
 | `feed_fresh` | attention | `The feed has never been generated.` | |
+| `feed_url` | off | `A developer filter sets the file name, so no random part is added.` | Το φίλτρο `dicha_skroutz_feed_custom_xml_filename` ορίζει το όνομα (`details.feed_file_name.set_by_filter` true). Τίποτα να κάνει ο πελάτης. Αν το θέλει ιδιωτικό, developer. |
+| `feed_url` | off | `The feed URL has no random part and can be guessed. The person can turn on "Use a private feed URL" on the plugin's page.` | Παλιό όνομα. Πες στον πελάτη ότι μετά την ενεργοποίηση πρέπει να αλλάξει το URL σε Skroutz, BestPrice και κάθε marketplace. Ενεργοποίηση: ο πελάτης ή, με ρητό ναι, το `update-setting` `private_file_name` `"yes"`. |
+| `feed_url` | error | `The private feed URL is on but has no random part, so the feed is written to the guessable name. The person must press "Change the private URL" on the plugin's page.` | Η option είναι `yes` αλλά λείπει ή δεν είναι έγκυρο (16 hex) το `dicha_skroutz_feed_file_key` (π.χ. σβήστηκε με το χέρι). Ο πελάτης πατά **Change the private URL** και δίνει το νέο URL παντού. Αν το κουμπί δεν εμφανίζεται (παλιό URL), developer. |
+| `feed_url` | attention | `The private URL works after the next feed generation.` | Υπάρχει `skroutz.xml` αλλά όχι το ιδιωτικό αρχείο (νέα εγκατάσταση που δεν έχει δημιουργηθεί, ή host χωρίς hard links). Ο πελάτης πατά **Update XML feed**. Μέχρι τότε το marketplace διαβάζει το παλιό URL. |
+| `feed_url` | attention | `The feed is also written to the old URL, which anyone can guess (skroutz.xml). Remove it once Skroutz, BestPrice and every other marketplace read the new URL.` (τα ονόματα χωρισμένα με κόμμα, π.χ. `bestprice.xml, skroutz.xml`) | Μένει παλιό URL. Πες στον πελάτη: πρώτα αλλάζει το URL παντού, μετά **Remove the old URL** (άνθρωπος, με το confirm). Ο βοηθός δεν το κάνει. |
+| `feed_url` | attention | `The feed folder has no index.php yet; it is added at the next generation.` | Ο φάκελος δεν έχει `index.php`: ο server μπορεί να δείχνει τη λίστα των αρχείων. Λύση: **Update XML feed**. |
+| `feed_url` | ok | `The feed has a private URL.` | Όλα εντάξει. |
 | `schedule` | ok | `Every <h> hours at minute <m>.` | Υπάρχει pending ή in-progress `dicha_skroutz_feed_generation`. |
 | `schedule` | error | `A schedule is saved but no generation is pending or running.` | Λείπει το action. Η αποθήκευση της σελίδας ρυθμίσεων ξαναστήνει το πρόγραμμα. |
 | `schedule` | off | `No WP Cron: a server cron job or WP-CLI must generate the feed.` | Εσκεμμένο αν υπάρχει server cron. |
@@ -404,14 +505,29 @@ Option `dicha_skroutz_feed_agent_access` (χωρίς autoload), τιμές `off`
 
 Το `health` είναι το χειρότερο από τα states `ok`, `attention`, `error` (το `off` δεν μετρά).
 
-Τα `details` του `get-status` (ποτέ το email): `feed_url`, `feed_file_bytes`, `feed_modified`, `last_run`, `schedule` (`hours`, `minute`), `next_generation`, `generation_running`, `monitor_enabled`, `max_hours_before_alert`, `last_alert`, `log_level`. Ώρες σε ISO 8601 UTC, ή `null`.
+Ο έλεγχος `feed_url` (label `Feed URL`, `where` η σελίδα του πρόσθετου) έρχεται μετά το `feed_fresh`. Οι καταστάσεις ελέγχονται με τη σειρά του πίνακα και ισχύει η πρώτη που ταιριάζει: φίλτρο, παλιό όνομα, χωρίς κλειδί, ιδιωτικό αρχείο που λείπει, παλιό URL που μένει, χωρίς `index.php`, ok. Το label και τα μηνύματα του ελέγχου είναι αγγλικά (δεν μεταφράζονται).
+
+**Τι βλέπει ο βοηθός για το URL.** Το `details.feed_url` έχει το τυχαίο κομμάτι κρυμμένο: `https://<site>/wp-content/uploads/dc-export-feeds/skroutz-[hidden].xml` όσο το ιδιωτικό όνομα είναι σε χρήση, αλλιώς το πραγματικό URL (`.../skroutz.xml`). **Κανένα ability δεν επιστρέφει το τυχαίο κομμάτι** (16 lowercase hex). Ο βοηθός δεν το ξέρει, δεν το μαντεύει και δεν το ζητά: στέλνει τον πελάτη στη σελίδα του πρόσθετου (**XML Feed Tools**) για να το αντιγράψει. Το ίδιο `[hidden]` μπαίνει στα μηνύματα του `get-generation-stats` και του `get-last-errors` (π.χ. ένα `job_failed` με διαδρομή αρχείου). Το `redact()` του `get-last-errors` δεν το πιάνει (κρύβει μόνο tokens από 32 χαρακτήρες και πάνω), γι' αυτό μπαίνει ξεχωριστό κρύψιμο.
+
+**`details.feed_file_name`:**
+
+| Πεδίο | Τιμή |
+|---|---|
+| `private` | boolean: το τυχαίο κομμάτι είναι στο όνομα του `skroutz` |
+| `set_by_filter` | boolean: το όνομα το ορίζει το φίλτρο `dicha_skroutz_feed_custom_xml_filename` |
+| `private_file_ready` | boolean: υπάρχει το ιδιωτικό αρχείο (false και όταν δεν είναι ιδιωτικό) |
+| `old_urls` | λίστα με πλήρη URL των παλιών αρχείων που μένουν (π.χ. `https://<site>/wp-content/uploads/dc-export-feeds/skroutz.xml`), `[]` αν δεν μένει κανένα |
+| `old_file_linked` | `true`: το παλιό αρχείο είναι το ίδιο αρχείο με το ιδιωτικό (hard link). `false`: ξεχωριστό αντίγραφο (host χωρίς hard links: διπλός χώρος, το URL δουλεύει μετά την επόμενη δημιουργία). `null`: δεν μένει παλιό URL |
+| `folder_protected` | boolean: υπάρχει το `index.php` στον φάκελο |
+
+Τα `details` του `get-status` (ποτέ το email, ποτέ το τυχαίο κομμάτι): `feed_url`, `feed_file_name`, `feed_file_bytes`, `feed_modified`, `last_run`, `schedule` (`hours`, `minute`), `next_generation`, `generation_running`, `monitor_enabled`, `max_hours_before_alert`, `last_alert`, `log_level`. Ώρες σε ISO 8601 UTC, ή `null`.
 
 **Areas του `get-last-errors`:**
 
 | Area | Code | Μήνυμα | Σημασία |
 |---|---|---|---|
 | `jobs` | `timed_out_by_scheduler` | `Action Scheduler marked the job failed after 300 s, but the feed was generated at <ISO 8601>.` ή `Action Scheduler marked the job failed after 300 s, but the generation is still running.` | Σχεδόν ψευδές σφάλμα: ο Action Scheduler μαρκάρει ως failed ένα action που τρέχει πάνω από 300 s, ενώ η δημιουργία (ένα μεγάλο action) μπορεί να συνεχίστηκε. Ισχύει για το νεότερο failed `dicha_skroutz_feed_generation` όταν το `last_run` είναι μετά την προγραμματισμένη ώρα του και μέχρι τόσες ώρες μετά όσες το πρόγραμμα (24 αν δεν υπάρχει), ή όταν τρέχει ακόμα δημιουργία (μη ληγμένο lock) που ξεκίνησε μετά την προγραμματισμένη ώρα. Δεν ζητά ενέργεια. Για μεγάλα καταστήματα προτείνεται "No WP Cron" με server cron. |
-| `jobs` | `job_failed` | `Job <hook> failed: <τελευταίο μήνυμα του log, έως 200 χαρακτήρες>` (ή `Job <hook> failed.`) | Πραγματική αποτυχία. Ένα στοιχείο ανά hook (`dicha_skroutz_feed_generation`, `dicha_skroutz_feed_monitor`) με `count` τα failed actions από το `since`. Το `where` είναι το Scheduled Actions φιλτραρισμένο στο hook. Η αιτία ψάχνεται στα logs του WooCommerce (source `xml-feed-for-skroutz-for-woocommerce-<HHMM>`). Το `timed_out_by_scheduler` ελέγχεται μόνο για το generation, το monitor δίνει πάντα `job_failed`. |
+| `jobs` | `job_failed` | `Job <hook> failed: <τελευταίο μήνυμα του log, έως 200 χαρακτήρες>` (ή `Job <hook> failed.`). Το τυχαίο κομμάτι ενός ονόματος αρχείου μέσα στο μήνυμα γίνεται `[hidden]` πριν την κοπή | Πραγματική αποτυχία. Ένα στοιχείο ανά hook (`dicha_skroutz_feed_generation`, `dicha_skroutz_feed_monitor`) με `count` τα failed actions από το `since`. Το `where` είναι το Scheduled Actions φιλτραρισμένο στο hook. Η αιτία ψάχνεται στα logs του WooCommerce (source `xml-feed-for-skroutz-for-woocommerce-<HHMM>`). Το `timed_out_by_scheduler` ελέγχεται μόνο για το generation, το monitor δίνει πάντα `job_failed`. |
 | `feed` | `feed_missing` | `The feed has been generated before (<ISO 8601>) but its file is missing.` | Λείπει το αρχείο. |
 | `feed` | `feed_stale` | `The feed was last generated <age> ago, more than the <n> hours before an alert.` | Παλιό feed. |
 
@@ -765,6 +881,18 @@ Spec: `docs/specs/016-specifications.md`. Οθόνη: **Digital Challenge → Sk
 - Δεν έχει επαληθευτεί: πώς το Skroutz αποφασίζει ότι ένα spec επαναλαμβάνει ένα πεδίο, όριο στον αριθμό ή το μήκος των specs, και αν ο validator (`validator.skroutz.gr`) δέχεται `<specifications>` μετά από το `<variations>` ή CDATA σε `<spec>`. Αναφορά πελάτη για απόρριψη πηγαίνει σε developer.
 - Μετά από μια αλλαγή, το feed αλλάζει μόνο στην επόμενη δημιουργία, που ξεκινά άνθρωπος.
 
+### Ιδιωτικό URL του feed και abilities (spec 017)
+
+Καμία νέα ability. Η κατάσταση διαβάζεται με το `get-status` (check `feed_url`, `details.feed_file_name`, βλ. παραπάνω) και η ενεργοποίηση γίνεται με τις υπάρχουσες:
+
+- **`update-setting`, `setting` `private_file_name`** (label `Private feed URL`, enum `"yes"` = `On: random part in the file name`, `""` = `Off: guessable file name`, επίπεδο `read_changes`, preview ναι). Το preview δείχνει `before` `null` (ή `""`) και `after` `"yes"`. Η τιμή `""` δεν αλλάζει τίποτα όταν είναι ήδη `yes`. Η εφαρμογή: το τρέχον feed παίρνει αμέσως και το νέο URL (hard link, ή μετά την επόμενη δημιουργία σε host χωρίς hard links), το `skroutz.xml` μένει και ανανεώνεται. Τίποτα από όσα διαβάζει το Skroutz δεν αλλάζει, αλλά **ο πελάτης πρέπει μετά να αλλάξει το URL στο Skroutz, στο BestPrice και σε κάθε άλλο marketplace**. Πες του το **πριν** ζητήσεις το ναι.
+- **`update-setting`, `setting` `feed_file_key`**: αρνείται (`dc_not_changeable`, secret, `agent` false). Το `update-setting` `private_file_name` με `""` όταν είναι ήδη `yes` απορρίπτεται (`dc_value_rejected`, μονόδρομο).
+- **`list-settings`**: το `feed_file_key` έχει `secret` true και `value` `null`. Το `private_file_name` έχει `value` `yes` ή κενό.
+- **`list-setting-changes`**: το `private_file_name` φαίνεται (`via` `admin` ή `ability`, `null` → `"yes"`). Το `feed_file_key` φαίνεται με `hidden` `secret` (ότι άλλαξε, ποτέ η τιμή). Το κλειδί γράφεται και με την ενεργοποίηση σε νέα εγκατάσταση και με το **Change the private URL**.
+- **`get-last-errors`**: καμία νέα περιοχή. Ένα παλιό URL που μένει είναι κατάσταση του `get-status`. Μια αποτυχία ανανέωσης του παλιού αρχείου φαίνεται στα σφάλματα της δημιουργίας και στο log (`Could not update the old feed file: ...`). Τα μηνύματα έχουν `[hidden]` αντί του τυχαίου κομματιού.
+
+Τι **δεν** κάνει ο βοηθός: δεν πατά **Remove the old URL** και **Change the private URL** (δεν υπάρχουν ως ability: κάνουν να χαλάσει το URL που διαβάζει το Skroutz), δεν ξέρει και δεν γράφει σε απάντηση το τυχαίο κομμάτι, δεν ενεργοποιεί το ιδιωτικό URL χωρίς το ρητό ναι του πελάτη μετά το preview, δεν υπόσχεται ότι το Skroutz διαβάζει το νέο URL (το αλλάζει ο πελάτης στα marketplaces).
+
 ### Τι δεν μπορεί να κάνει ο βοηθός
 
 - **Δεν μπορεί να ξεκινήσει δημιουργία του feed.** Δεν υπάρχει ability `generate-feed` (απόφαση: η δημιουργία είναι βαριά και δεν ξεκινά από MCP). Το κουμπί **Update XML feed**, το WP-CLI και το πρόγραμμα παραμένουν οι τρόποι.
@@ -778,6 +906,7 @@ Spec: `docs/specs/016-specifications.md`. Οθόνη: **Digital Challenge → Sk
 - Δεν αλλάζει χωρίς άνθρωπο ό,τι επηρεάζει τιμές και περιεχόμενο στο Skroutz: `global_markup`, `shipping_cost`, `free_shipping`, φίλτρα και modes, `availability`, `include_backorders`, καθώς και το `cron_hours` και το `monitor_email`.
 - Δεν αλλάζει χωρίς ρητό ναι τα `season`, `size_fit`, `author`, `country_of_origin`: ένα `meta_key` βγάζει περιεχόμενο προϊόντος στο δημόσιο feed.
 - Δεν αλλάζει χωρίς ρητό ναι τα `outlet` και `expiration_date` (ρυθμίσεις): η πηγή `meta` με `meta_key` βγάζει περιεχόμενο προϊόντος στο δημόσιο feed.
+- Δεν ενεργοποιεί το `private_file_name` χωρίς ρητό ναι: πρώτα λέει στον πελάτη ότι μετά πρέπει να αλλάξει το feed URL σε Skroutz, BestPrice και κάθε marketplace. Δεν πατά (δεν μπορεί) **Remove the old URL** και **Change the private URL**, και δεν γράφει ούτε ζητά το τυχαίο κομμάτι του URL.
 - Δεν αλλάζει χωρίς ρητό ναι το `specifications`: το preview πρέπει να δείχνει τα ονόματα των χαρακτηριστικών (`list-setting-values`), γιατί ένα χαρακτηριστικό, και κρυφό, βγαίνει στο δημόσιο feed.
 - Δεν καλεί το `update-product-fields` με `preview_token` πριν ο άνθρωπος δει το preview (γραμμές, `read_by_feed`, notices) και πει ρητά ναι, και δεν ξαναχρησιμοποιεί token. Αν το `read_by_feed` είναι `false`, το λέει: η τιμή αποθηκεύεται αλλά το feed δεν τη διαβάζει.
 - Δεν χρησιμοποιεί το `update-product-fields` για εκατοντάδες προϊόντα (όριο 50 ανά κλήση): προτείνει ετικέτα και πηγή Product tag.
@@ -794,6 +923,7 @@ Spec: `docs/specs/016-specifications.md`. Οθόνη: **Digital Challenge → Sk
 - Υποβολή του feed στο Skroutz ή BestPrice και κάθε επικοινωνία μαζί τους.
 - Οτιδήποτε μη αναστρέψιμο: απεγκατάσταση πρόσθετου, σβήσιμο αρχείων feed ή meta προϊόντων.
 - Αύξηση του επιπέδου πρόσβασης AI (Off, Read only, Read and change settings, For 24 hours, Permanently): μόνο ο πελάτης στη σελίδα Digital Challenge → AI assistant.
+- Τα κουμπιά **Remove the old URL** και **Change the private URL**, και κάθε αλλαγή του URL στο Skroutz, στο BestPrice και σε άλλα marketplaces (η αλλαγή του URL σε αυτά, και η επιστροφή στο παλιό όνομα με `php wp-cli option delete dicha_skroutz_feed_private_file_name dicha_skroutz_feed_file_key`, που δεν αναιρείται από τη σελίδα).
 - Έναρξη δημιουργίας του feed: κουμπί, WP-CLI ή πρόγραμμα, ποτέ από AI ability.
 - Η συγκατάθεση του πελάτη (ρητό ναι) για κάθε αλλαγή ρύθμισης από `update-setting` και για κάθε εφαρμογή του `update-product-fields`.
 - Η επαλήθευση από το validator του Skroutz (`validator.skroutz.gr`) των νέων nodes `outlet` και `expiration_date`: δεν έχει γίνει.
