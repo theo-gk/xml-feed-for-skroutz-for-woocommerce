@@ -97,7 +97,7 @@ No custom tables. Options (autoload off, see "Settings page"): `dicha_skroutz_fe
 
 Availability is validated on every save path (product, variation, quick edit, bulk edit) with `Dicha_Skroutz_Feed_Availability::is_valid()` against the keys of `Dicha_Skroutz_Feed_Availability::get_options()`. Empty means default (meta deleted), an unknown value is not saved. The global option `dicha_skroutz_feed_availability` is not validated on save.
 
-Uninstall (`uninstall.php`): `delete_option( 'dicha_skroutz_feed_change_log' )` first (so its object cache entry is cleared), then deletes `dicha_skroutz_feed_%` and `dicha_skroutz_incl_excl_mode_%` options with a prepared query, unschedules both hooks. It keeps product/variation meta (the two spec 014 meta too) and the `uploads/dc-export-feeds/` folder (decision, no "Delete all data" setting).
+Uninstall (`uninstall.php`): `delete_option( 'dicha_skroutz_feed_change_log' )` first (so its object cache entry is cleared), then deletes `dicha_skroutz_feed_%` and `dicha_skroutz_incl_excl_mode_%` options with a prepared query, also `delete_option()` for `dicha_skroutz_feed_private_file_name` and `dicha_skroutz_feed_file_key` (clears their object cache entries, F-UP-017-01), unschedules both hooks. It keeps product/variation meta (the two spec 014 meta too) and the `uploads/dc-export-feeds/` folder (decision, no "Delete all data" setting).
 
 ## Settings page (spec 003)
 

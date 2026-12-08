@@ -135,7 +135,7 @@
 |---|---|
 | Use a private feed URL | Δίνει στο όνομα του feed ένα τυχαίο κομμάτι. Δεν γυρνά πίσω από τη σελίδα. Η ενότητα **Feed URL** φεύγει μετά την ενεργοποίηση. Αν ένας developer έχει ορίσει το όνομα του αρχείου με κώδικα, η σελίδα το λέει και δεν προσθέτει τυχαίο κομμάτι. |
 | Remove the old URL | Σβήνει το παλιό URL (`skroutz.xml` και το zip του). Το ιδιωτικό URL δεν επηρεάζεται. Πριν σβήσει ρωτά: "Have you already given the new URL to Skroutz, BestPrice and every other marketplace that reads this feed? The old URL stops working at once. Remove it?". Πάτα OK μόνο αν το έχεις κάνει σε όλους. |
-| Change the private URL | Φτιάχνει νέο τυχαίο κομμάτι. Χρήσιμο όταν το URL διέρρευσε. Το **προηγούμενο URL σταματά αμέσως**. Ρωτά: "The current URL stops working at once, and Skroutz, BestPrice and every other marketplace that reads this feed get an error until you give them the new one. Change it?". Μετά πρέπει να δώσεις το νέο URL ξανά σε όλους. Το κουμπί εμφανίζεται μόνο αφού σβήσεις το παλιό URL. |
+| Change the private URL | Φτιάχνει νέο τυχαίο κομμάτι. Χρήσιμο όταν το URL διέρρευσε. Το **προηγούμενο URL σταματά αμέσως**. Ρωτά: "The current URL stops working at once, and Skroutz, BestPrice and every other marketplace that reads this feed get an error until you give them the new one. Change it?". Μετά πρέπει να δώσεις το νέο URL ξανά σε όλους. Το κουμπί εμφανίζεται μόνο αφού σβήσεις το παλιό URL. Εμφανίζεται και όταν το ιδιωτικό URL είναι ενεργό αλλά λείπει το τυχαίο κομμάτι (η σελίδα λέει "The private URL has no random part yet, so the feed is written to the guessable name. Create a new private URL."): πάτα το για να φτιαχτεί. |
 
 ### Καθημερινή χρήση
 

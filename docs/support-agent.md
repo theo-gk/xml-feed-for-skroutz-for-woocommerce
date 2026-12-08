@@ -238,6 +238,7 @@ Spec: `docs/specs/017-non-guessable-feed-name.md`. Το όνομα του feed �
 
 Η σελίδα δείχνει, με αυτή τη σειρά, μόνο ένα από τα παρακάτω (πρώτο που ισχύει):
 
+0. Ιδιωτικό, χωρίς φίλτρο, χωρίς παλιά αρχεία και χωρίς έγκυρο τυχαίο κομμάτι: `The private URL has no random part yet, so the feed is written to the guessable name. Create a new private URL.` και κουμπί **Change the private URL** (ερώτηση: `Skroutz, BestPrice and every other marketplace that reads this feed need the new URL once it is created. Create it?`). Αυτό ισχύει πριν από το 1.
 1. Ιδιωτικό, χωρίς φίλτρο, και το ιδιωτικό αρχείο δεν υπάρχει: `The file at this URL is created at the next generation (Update XML feed above).` Κανένα κουμπί. Ο πελάτης πατά **Update XML feed**. (Το "Remove the old URL" δεν επιτρέπεται όσο δεν υπάρχει το ιδιωτικό αρχείο: θα έμενε το feed χωρίς αρχείο.)
 2. Μένουν παλιά αρχεία: προειδοποίηση με τα παλιά URL και κουμπί **Remove the old URL**.
 3. Ιδιωτικό, τίποτα παλιό: `Only those you give this URL to can read the feed.` και κουμπί **Change the private URL**.
@@ -261,6 +262,7 @@ Spec: `docs/specs/017-non-guessable-feed-name.md`. Το όνομα του feed �
 
 - Όταν ο πελάτης ενεργοποιεί το ιδιωτικό URL, το `skroutz.xml` (και το zip) παίρνει και το νέο όνομα ως **hard link**: ένα αρχείο με δύο όνοματα, χωρίς αντιγραφή bytes. Το νέο URL δουλεύει αμέσως. Σε κάθε δημιουργία, το πρόσθετο γράφει νέο προσωρινό αρχείο και το μετονομάζει πάνω από κάθε όνομα, οπότε το παλιό και το νέο ονόμα δείχνουν στα ίδια δεδομένα. Δεν χρειάζεται διπλός χώρος.
 - Αν ο host δεν δίνει hard links (η συνάρτηση `link` είναι απενεργοποιημένη στο `disable_functions`, ή το filesystem δεν τα υποστηρίζει): η ενεργοποίηση δεν κάνει τίποτα αμέσως, **το ιδιωτικό URL δουλεύει μετά την επόμενη δημιουργία** (η σελίδα λέει `The file at this URL is created at the next generation (Update XML feed above).`, το check `feed_url` δείχνει `attention`) και το Skroutz συνεχίζει να διαβάζει το παλιό URL. Η δημιουργία **αντιγράφει** το αρχείο στο παλιό όνομα: διπλός χώρος στον δίσκο και λίγα δευτερόλεπτα παραπάνω ανά δημιουργία (περίπου 3 έως 17 s για καταλόγους γύρω στις 290.000 εγγραφές) όσο μένει το παλιό URL. Αν γεμίσει ο δίσκος, η δημιουργία αποτυγχάνει (το ιδιωτικό αρχείο είναι ήδη νέο, το παλιό μια δημιουργία πίσω).
+- Ανάμεσα στην ενεργοποίηση και στην επόμενη δημιουργία, το `get-status`, το `get-last-errors` και ο έλεγχος υγείας διαβάζουν το παλιό `skroutz.xml` όταν λείπει το ιδιωτικό αρχείο, και δεν αναφέρουν ότι λείπει το feed.
 - Έλεγχος: `get-status` → `details.feed_file_name.old_file_linked`: `true` hard link, `false` ξεχωριστό αντίγραφο (host χωρίς hard links), `null` δεν υπάρχει παλιό URL. Λύση: ο πελάτης αλλάζει το URL στα marketplaces και πατά **Remove the old URL**, οπότε σταματά το κόστος.
 
 ### Το φίλτρο του όνοματος (`dicha_skroutz_feed_custom_xml_filename`)
