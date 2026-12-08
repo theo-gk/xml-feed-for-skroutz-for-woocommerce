@@ -20,6 +20,11 @@ delete_option( 'dicha_skroutz_feed_change_log' );
 // The AI assistant access (both options) and the transients of the abilities.
 delete_option( 'dicha_skroutz_feed_agent_access' );
 delete_option( 'dicha_skroutz_feed_agent_access_until' );
+
+// The private feed URL options are stored without autoload: delete_option() also clears their object cache entries,
+// so a reinstall with a persistent cache does not see a deleted 'yes'.
+delete_option( 'dicha_skroutz_feed_private_file_name' );
+delete_option( 'dicha_skroutz_feed_file_key' );
 dicha_skroutz_feed_remove_ability_transients();
 dicha_skroutz_feed_remove_plugin_options();
 

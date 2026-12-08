@@ -5,6 +5,7 @@
 
 use Brain\Monkey\Functions;
 
+require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-file-name.php';
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-generation-stats.php';
 
 class GenerationStatsTest extends Dicha_Skroutz_Feed_Test_Case {
@@ -30,12 +31,20 @@ class GenerationStatsTest extends Dicha_Skroutz_Feed_Test_Case {
 	 */
 	private $last_run = false;
 
+	/**
+	 * Value of dicha_skroutz_feed_file_key.
+	 *
+	 * @var string
+	 */
+	private string $file_key = '';
+
 	protected function set_up(): void {
 		parent::set_up();
 
 		$this->stored   = [];
 		$this->writes   = [];
 		$this->last_run = false;
+		$this->file_key = '';
 
 		Functions\when( 'sanitize_key' )->alias(
 			static function ( $key ) {
@@ -46,6 +55,9 @@ class GenerationStatsTest extends Dicha_Skroutz_Feed_Test_Case {
 			function ( $name, $default = false ) {
 				if ( 'dicha_skroutz_feed_last_run' === $name ) {
 					return $this->last_run;
+				}
+				if ( Dicha_Skroutz_Feed_File_Name::OPTION_KEY === $name ) {
+					return $this->file_key;
 				}
 				return $this->stored;
 			}
@@ -308,5 +320,28 @@ class GenerationStatsTest extends Dicha_Skroutz_Feed_Test_Case {
 		$this->assertSame( 20.0, $stats->report( 'skroutz', 10 )['averages']['duration_seconds'] );
 		$this->assertSame( 1, $stats->report( 'skroutz', 10 )['averages']['runs_counted'] );
 		$this->assertSame( 40.0, $stats->report( '', 10 )['max']['duration_seconds'] );
+	}
+
+	/**
+	 * Kind: logic. an error that quotes the feed file's path never reaches an AI client with the random part, also when it sits at the cut.
+	 */
+	public function test_record_masks_the_random_part_before_the_cut(): void {
+		$this->file_key = '9f3c2a7b1e4d6c8a';
+		$path           = '/uploads/dc-export-feeds/skroutz-' . $this->file_key . '.xml';
+
+		( new Dicha_Skroutz_Feed_Generation_Stats() )->record(
+			$this->sample_run(
+				[
+					'result' => 'failed',
+					'errors' => [ 'Could not write ' . $path, str_repeat( 'x', 185 ) . $path ],
+				]
+			)
+		);
+
+		$errors = $this->writes[0][1][0]['errors'];
+
+		$this->assertSame( 'Could not write /uploads/dc-export-feeds/skroutz-[hidden].xml', $errors[0] );
+		$this->assertStringNotContainsString( '9f3c2a7b', implode( '', $errors ) );
+		$this->assertStringNotContainsString( '9f3c', $errors[1] );
 	}
 }

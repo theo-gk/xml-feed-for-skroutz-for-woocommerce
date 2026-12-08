@@ -355,6 +355,30 @@ class Dicha_Skroutz_Feed_Settings_Registry {
 				'sanitize'    => 'sanitize_specifications',
 				'agent'       => true,
 			],
+			'private_file_name' => [
+				'option'      => 'dicha_skroutz_feed_private_file_name',
+				'key'         => null,
+				'label'       => 'Private feed URL',
+				'description' => 'Whether the feed file name has a random part (skroutz-<random>.xml), so that nobody can guess its URL. One way: after "yes", "" changes nothing. Turning it on gives the current feed the new URL too (on a few hosts only from the next generation) and keeps the old URL (skroutz.xml) updated at every generation, so Skroutz keeps working. After it the person must change the feed URL at Skroutz, at BestPrice and at every other marketplace that reads the feed, copying the new URL from the plugin\'s page (the only place that shows it), and then remove the old URL there (Remove the old URL). Tell the person this before asking for the yes. New installs have it on from the start.',
+				'type'        => 'enum',
+				'choices'     => [
+					'yes' => 'On: random part in the file name',
+					'' => 'Off: guessable file name'
+				],
+				'secret'      => false,
+				'sanitize'    => 'sanitize_private_file_name',
+				'agent'       => true,
+			],
+			'feed_file_key' => [
+				'option'      => 'dicha_skroutz_feed_file_key',
+				'key'         => null,
+				'label'       => 'Random part of the feed file name',
+				'description' => 'The random part of the private feed file name. Never shown to assistants; a person changes it on the plugin\'s page (Change the private URL).',
+				'type'        => 'string',
+				'secret'      => true,
+				'sanitize'    => '',
+				'agent'       => false,
+			],
 			'agent_access' => [
 				'option'      => 'dicha_skroutz_feed_agent_access',
 				'key'         => null,

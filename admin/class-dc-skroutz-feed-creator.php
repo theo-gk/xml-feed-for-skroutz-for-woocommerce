@@ -1640,6 +1640,9 @@ class Dicha_Skroutz_Feed_Creator {
 			}
 		}
 
+		Dicha_Skroutz_Feed_Folder::protect( $xml_location_path );
+		Dicha_Skroutz_Feed_Folder::remove_stale_temp_files( $xml_location_path, $this->feed_type );
+
 		$feed_filename = Dicha_Skroutz_Feed_Paths::get_feed_filename( $this->feed_type ) . '.xml';
 		$filename_with_path = $xml_location_path . $feed_filename;
 
@@ -1666,7 +1669,7 @@ class Dicha_Skroutz_Feed_Creator {
 			$success_open = $zip->open( $tmp_zip_path, ZipArchive::CREATE | ZipArchive::OVERWRITE );
 
 			if ( $success_open === true ) {
-				$zip->addFile( $tmp_xml_path, $feed_filename );
+				$zip->addFile( $tmp_xml_path, Dicha_Skroutz_Feed_Paths::get_base_feed_filename( $this->feed_type ) . '.xml' );
 				$zip->close();
 			}
 		}
@@ -1682,6 +1685,16 @@ class Dicha_Skroutz_Feed_Creator {
 		if ( file_exists( $tmp_zip_path ) && ! rename( $tmp_zip_path, $filename_with_path . '.zip' ) ) {
 			$this->xml_creation_errors[] = 'Could not create the file: ' . $filename_with_path . '.zip';
 			$this->remove_temp_files( [ $tmp_zip_path ] );
+			return;
+		}
+
+		// the copy of the old file can take long on a host without hard links
+		$this->heartbeat();
+
+		$refresh_error = Dicha_Skroutz_Feed_Folder::refresh_old_file( $xml_location_path, $this->feed_type, $filename_with_path );
+
+		if ( '' !== $refresh_error ) {
+			$this->xml_creation_errors[] = $refresh_error;
 			return;
 		}
 

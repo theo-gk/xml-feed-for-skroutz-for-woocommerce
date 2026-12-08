@@ -3,6 +3,43 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Spec 017, non-guessable feed name (Theo, 2026-12-08)
+
+- **Kickoff:** one spec (no parallel specs); browser QA yes, in Theo's own Chrome (Claude in Chrome).
+- **The random part is 16 characters, not 32** ("Νομίζω οι 32 χαρακτήρες είναι πάρα πολλοί, ας τους
+  κάνουμε 16"): 16 lowercase hex, 64 bits (`skroutz-<16 hex>.xml`). Because `get-last-errors`'
+  `redact()` only hides tokens of 32 characters or more, every ability output that can carry a feed
+  file name passes `Dicha_Skroutz_Feed_File_Name::mask()` (spec 017, requirement 21): no ability ever
+  returns the random part.
+- **The URL change must be clear** ("στη ρύθμιση που κάνεις optIn, να γράφει ξεκάθαρα ότι πρέπει να
+  κάνεις αλλαγή του URL στο Skroutz και όποιο άλλο marketplace το χρησιμοποιεί"): the checkbox
+  description, the warning after opting in and the assistant's setting description say that the
+  feed URL must be changed at Skroutz, BestPrice and every other marketplace that reads the feed.
+- **A last confirmation before "Remove the old URL"** ("να υπάρχει μια τελευταία επιβεβαίωση (ίσως JS
+  confirm) όταν πας να κάνεις διαγραφή του παλιού, που αποδέχεσαι ότι το έχεις αλλάξει στον Skroutz"):
+  a `window.confirm()` asking whether the new URL is already at Skroutz, BestPrice and every other
+  marketplace.
+- **The guides** ("οι οδηγοί για devs, agents, support κτλ να ενημερωθούν κατάλληλα για να λένε σωστές
+  πληροφορίες"): user guide, support-agent guide (also for AI support agents) and developer guide,
+  each with the content spec 017, requirement 23 lists.
+- **The draft's open questions, all as recommended:**
+  1. After opting in, the old file is kept and updated at every generation until a person clicks
+     "Remove the old URL" (no 404, no stale file, no redirect).
+  2. An assistant may opt in (`agent` true), after the person's yes; removing the old URL and
+     changing the random part are human-only buttons.
+  3. "Change the private URL" exists, human-only; the previous URL stops at once.
+  4. WP-CLI and the server-cron script print no URL; no new command.
+  5. `index.php` goes into the shared `dc-export-feeds/` folder on every site.
+  6. Uninstall unchanged; a reinstall takes the random part back from the file name. Updated
+     2026-12-08 (F-UP-017-01): `uninstall.php` also calls `delete_option()` for the two private-URL
+     options before its raw SQL, so a persistent object cache keeps no stale value; it still removes
+     every option and keeps the product meta and the feed folder.
+  7. The private URL shows only on the plugin's page, never through an ability.
+- **Review follow-ups** (Theo, 2026-12-08, after review round 1 all PASS): F-UP-017-01 to 04 and 06
+  fixed in PR #20 (delta review code and security PASS); F-UP-017-05 (separate `bestprice` feed type
+  on the page) kept as a follow-up; F-UP-017-07 (test-line ratio) and the delta review's 08 and 09
+  wait in the spec's Follow-ups.
+
 ## After spec 016: 015 on hold, the next specs (Theo, 2026-12-06)
 
 - **015, Wholesale Price: approved and on hold.** The spec is written and approved
@@ -13,7 +50,8 @@ each section.
   `dev` holds by then (line numbers of the creator, the rules file's section count and header date).
 - **Why it waits:** the costs would go into a file anyone can download if they know or guess its
   URL; Theo: exposing the cost publicly is bad (spec 015, open question 4).
-- **017, non-guessable feed file name (next spec, to be written).** Theo's requirements:
+- **017, non-guessable feed file name (written as spec 017; its decisions in the section above).**
+  Theo's requirements:
   - The feed file name gets a random suffix, so that nobody can guess the URL and read the feed.
   - Existing installs: a checkbox on the settings page lets the admin opt in. Nothing changes
     until they do, so Skroutz never gets a 404 after an update; after opting in the admin changes
@@ -645,9 +683,9 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 | DCP-013 | not-applicable | 2026-11-30 | | Updates from wordpress.org, not from dicha.gr. |
 | DCP-014 | applied | 2026-11-30 | #1 | `Dicha_Skroutz_Feed::get_assets_version()` used by both enqueue methods; `defer` and selectWoo kept. |
 | DCP-015 | applied | 2026-11-30 | #1 | Commit 83164ef; no `@return void` added, as the pattern says. |
-| DCP-016 | applied | 2026-12-06 | #18 | Old version: menu, tab and settings inside the admin class, custom `admin_post_save_settings` handler (`includes/class-dc-skroutz-feed.php:123`), untranslated tab labels, no `settings_errors()`. Together with the admin class split (above). Applied in #4; spec 013 (#16) added the section "Optional product fields" (four array settings, their sanitizers in the settings class, as the template); spec 014 (#17) added Outlet and Expiration Date to it (a tag select with WooCommerce's term search); spec 016 (#18) added Specifications to it (an attribute multi-select, at most 10, `sanitize_specifications()` in the settings class). |
+| DCP-016 | applied | 2026-12-08 | #20 | Old version: menu, tab and settings inside the admin class, custom `admin_post_save_settings` handler (`includes/class-dc-skroutz-feed.php:123`), untranslated tab labels, no `settings_errors()`. Together with the admin class split (above). Applied in #4; spec 013 (#16) added the section "Optional product fields" (four array settings, their sanitizers in the settings class, as the template); spec 014 (#17) added Outlet and Expiration Date to it (a tag select with WooCommerce's term search); spec 016 (#18) added Specifications to it (an attribute multi-select, at most 10, `sanitize_specifications()` in the settings class). spec 017 (#20) added the section "Feed URL" (checkbox `private_file_name`, one-way `sanitize_private_file_name()` in the settings class) and a URL box with two admin-post buttons in the new class `admin/class-dc-skroutz-feed-url-settings.php` (the settings class was already over 600 lines). |
 | DCP-017 | applied | 2026-11-30 | #1 | Greek link text now English; no `-el.po` in the repo (translations from wordpress.org), so the Greek is not moved; `.pot` updated by hand. |
 | DCP-018 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `CLAUDE.md` or `.junie/` in the repo before. |
-| DCP-019 | applied | 2026-12-06 | #18 | Change log option `dicha_skroutz_feed_change_log`, 20 watched options from the settings registry (spec 004). Applied in #5; spec 013 (#16) added its four settings to the registry, so the change log watches them with no other change; spec 014 (#17) added two more the same way; spec 016 (#18) one more (`specifications`). Product meta written by `update-product-fields` is not recorded (Theo, 2026-12-05). |
-| DCP-020 | applied | 2026-12-06 | #18 | Refreshed from 0.10.0 (spec 005) to 1.2.0 (spec 008); moved to includes/ai/ for 1.3.0 (spec 012): access class, abilities class (contract() reads includes/ai/), contract JSON byte for byte, includes/ai/index.php. Spec 010 (#12) added the custom ability get-generation-stats after "Rules for every ability". Spec 011 (#13) added list-setting-values; list_settings() stays as the template. Intended differences from the pattern: the five own *-abilities.php classes are in includes/ai/ too, their helpers in includes/ (Theo, 2026-12-04, "Spec 012"). Intended differences from the template: Agent_Status ($agent_status and its resets), no failed_jobs(), no license check. The 1.3.1 update of the pattern (custom abilities classes in includes/ai/ too) is in since #14: repo-update 1.3.1 found every class of abilities there and none outside it (2026-12-04). Spec 013 (#16) added the four object settings to the registry and list-setting-values, and the get-status check optional_fields. Spec 014 (#17) added the custom write ability update-product-fields (level read_changes, preview and token as the template) in includes/ai/class-dc-skroutz-feed-product-field-abilities.php; only custom_definitions() changed. Intended difference (Theo, 2026-12-05): its writes are not recorded, against the rule "every write is kept with the agent's reason"; the template's apply message still says "kept in the change log". Spec 016 (#18) added the registry entry `specifications` (so `update-setting`, `list-settings`, `list-setting-values`) and its lines in the get-status check optional_fields; no new ability. |
+| DCP-019 | applied | 2026-12-08 | #20 | Change log option `dicha_skroutz_feed_change_log`, 20 watched options from the settings registry (spec 004). Applied in #5; spec 013 (#16) added its four settings to the registry, so the change log watches them with no other change; spec 014 (#17) added two more the same way; spec 016 (#18) one more (`specifications`). Product meta written by `update-product-fields` is not recorded (Theo, 2026-12-05). spec 017 (#20) two more (`private_file_name`, and `feed_file_key` as `secret`, hidden in the log). |
+| DCP-020 | applied | 2026-12-08 | #20 | Refreshed from 0.10.0 (spec 005) to 1.2.0 (spec 008); moved to includes/ai/ for 1.3.0 (spec 012): access class, abilities class (contract() reads includes/ai/), contract JSON byte for byte, includes/ai/index.php. Spec 010 (#12) added the custom ability get-generation-stats after "Rules for every ability". Spec 011 (#13) added list-setting-values; list_settings() stays as the template. Intended differences from the pattern: the five own *-abilities.php classes are in includes/ai/ too, their helpers in includes/ (Theo, 2026-12-04, "Spec 012"). Intended differences from the template: Agent_Status ($agent_status and its resets), no failed_jobs(), no license check. The 1.3.1 update of the pattern (custom abilities classes in includes/ai/ too) is in since #14: repo-update 1.3.1 found every class of abilities there and none outside it (2026-12-04). Spec 013 (#16) added the four object settings to the registry and list-setting-values, and the get-status check optional_fields. Spec 014 (#17) added the custom write ability update-product-fields (level read_changes, preview and token as the template) in includes/ai/class-dc-skroutz-feed-product-field-abilities.php; only custom_definitions() changed. Intended difference (Theo, 2026-12-05): its writes are not recorded, against the rule "every write is kept with the agent's reason"; the template's apply message still says "kept in the change log". Spec 016 (#18) added the registry entry `specifications` (so `update-setting`, `list-settings`, `list-setting-values`) and its lines in the get-status check optional_fields; no new ability. Spec 017 (#20) added the registry entries `private_file_name` (agent true) and `feed_file_key` (secret, agent false), the get-status check `feed_url` and details `feed_file_name`, and `mask()` of the feed's random part in get-status, get-last-errors (`failed_job_item()`) and get-generation-stats; no new ability. |
 | DCP-023 | applied | 2026-12-03 | chore/dc-repo-update-1.2.0 | `dev` created from `main` and made the default branch by Theo before this run (no open PRs to move). AGENTS.md has the Work/Release branch lines; the release-branch job is added to the repo's own `.github/workflows/release.yml` (DCP-006 stays skipped). |
