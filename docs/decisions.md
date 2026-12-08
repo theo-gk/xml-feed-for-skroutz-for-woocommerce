@@ -11,8 +11,9 @@ each section.
   lock warnings); `full` keeps `xml-feed-for-skroutz-for-woocommerce-<HHMM>` (one file per run,
   with the products with errors), so a run with many errors never grows the daily file.
 - Browser QA not run: Theo checks it himself ("Όχι, θα το δω εγώ").
-- Left as follow-ups (PR body): `[F-UP-P23-1]` the docblock of `write_logs()` still says "Creates a
-  new WC log file"; `[F-UP-P23-2]` the alignment of the `$source` assignment in `write_logs()`.
+- The two non-blocking review findings were fixed in the same PR at Theo's request ("διόρθωσε και
+  τα 2 F-UP"): the docblock of `write_logs()` (`[F-UP-P23-1]`) and the alignment of the `$source`
+  assignment (`[F-UP-P23-2]`). No follow-ups left.
 
 ## "Copy URL" button next to the feed URL (Theo, 2026-12-08, PR #22)
 
