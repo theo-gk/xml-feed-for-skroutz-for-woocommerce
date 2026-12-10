@@ -127,7 +127,7 @@ class Dicha_Skroutz_Feed_Settings_Fields {
 			</optgroup>
 		</select>
 		<p class="desc">
-		<?php echo wp_kses_post( __( 'Select all color-related attributes.', 'xml-feed-for-skroutz-for-woocommerce' ) ); ?>
+			<?php esc_html_e( 'Select all color-related attributes.', 'xml-feed-for-skroutz-for-woocommerce' ); ?>
 		</p>
 		<?php
 	}

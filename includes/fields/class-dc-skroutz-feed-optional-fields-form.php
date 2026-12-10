@@ -8,7 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Prints the section "Optional product fields" of the settings page: a source select and its inputs per field.
+ * Prints the section "Optional product data" of the settings page: a source select and its inputs per field.
  */
 class Dicha_Skroutz_Feed_Optional_Fields_Form {
 
@@ -173,10 +173,9 @@ class Dicha_Skroutz_Feed_Optional_Fields_Form {
 			<p class="desc">
 				<?php
 				printf(
-					/* translators: 1: the maximum number of attributes, 2: an example of a specification in the feed. */
-					esc_html__( 'Up to %1$s attributes, sent to Skroutz as product specifications (for example Material: Cotton). An attribute already sent in another field, such as Color, is not sent twice.', 'xml-feed-for-skroutz-for-woocommerce' ),
-					esc_html( (string) Dicha_Skroutz_Feed_Specifications::MAX_CHOSEN ),
-					'<code>' . esc_html( '<spec name="Υλικό">Βαμβάκι</spec>' ) . '</code>'
+					/* translators: %s: the maximum number of attributes. */
+					esc_html__( 'Up to %s attributes, sent to Skroutz as product specifications (for example Material: Cotton). An attribute already sent in another field, such as Color, is not sent twice.', 'xml-feed-for-skroutz-for-woocommerce' ),
+					esc_html( (string) Dicha_Skroutz_Feed_Specifications::MAX_CHOSEN )
 				);
 				?>
 			</p>
