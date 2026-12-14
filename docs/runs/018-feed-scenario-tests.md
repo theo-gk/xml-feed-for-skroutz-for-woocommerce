@@ -25,12 +25,19 @@ Kickoff: parallel specs = not asked (one spec), browser QA = not asked (no scree
 - Human interventions beyond the spec approval: 2 (checkpoint decisions R25–R27: fix F-UP-018-01/02 now, measurements at ≤ 500 products; "let the 3000-product seed run")
 - Usage-limit messages: 0
 
+## Task 6 (added by Theo after the PR was ready)
+- Follow-ups fixed in the same PR: F-UP-018-05, -06, -07, -09, -10 (R28–R34); F-UP-018-03 accepted, -11 closed.
+- Implementer runs: 4 (Task 6, R29 basis change, review fix, R34 fix) · reviews: code 3 (BLOCK, BLOCK, PASS), security 2 (PASS, PASS)
+- Human interventions: 2 (which follow-ups to fix; approval of the round-2 BLOCK fix)
+- Blockers found by review that the suite missed: R29 applied to the wrong groups (scenario covered only colour-only); doubled entities in term names (no fixture had `&` in a term name).
+
 ## What slowed us down
 - R1 measurement: seeding 3000 variable products × 5 took ~0.2–0.4 products/s on the local site; two attempts were killed after ~70 min, settled on 800 products (Theo accepted). The spec asked 3000 without a timing check.
 - wp-cron on WordPress 7.2 writes on `shutdown` and through a loopback request, which made the suite's final DB check fail intermittently until the runner waited for and suppressed cron.
 - The R26 fix passed the suite in Task 1b only because the test profile had two size attributes; the code-reviewer caught the one-size case.
 
 ## Suggestion for the dc-dev-team plugin
+- Fixes of output encoding need fixtures created the way WordPress stores data (terms escaped by `pre_term_name`), not raw strings with kses removed.
 - When a spec asks a seeded-catalogue measurement, the architect should state a size the local site can seed in ≤ 10 minutes (measure one batch first), not a production-like size.
 - For fixes of output (links, encodings), the brief should require a scenario per setting variant that changes the code path (e.g. one vs several configured attributes), not just the profile's default.
 
