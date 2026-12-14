@@ -1711,8 +1711,8 @@ class Dicha_Skroutz_Feed_Creator {
 		$this->xmlProcess( [ 'products' => $nodes ], $xml_data );
 
 		$dom                     = new DOMDocument( '1.0' );
-		$dom->preserveWhiteSpace = false;
-		$dom->formatOutput       = apply_filters( 'dicha_skroutz_feed_format_output', true, $this->feed_type );
+		$dom->preserveWhiteSpace = false; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM property.
+		$dom->formatOutput       = apply_filters( 'dicha_skroutz_feed_format_output', true, $this->feed_type ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM property.
 		$xml_string              = $xml_data->asXML();
 		unset( $xml_data );
 		$previous_errors = libxml_use_internal_errors( true );
