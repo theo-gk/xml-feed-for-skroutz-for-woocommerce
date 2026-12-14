@@ -127,8 +127,8 @@ return [
 
 	// Colour x size: one <product> per colour (id <parent>-<colour term id>, name "<parent> <Colour>", its
 	// own colour, image, first variation's link without the size argument and SKU), only its sizes nested.
-	// The colours cost differently: the rule says each product's price is its own sizes' price (blue 40.00);
-	// today every colour product takes the parent's lowest price, so blue shows 30 (pinned, F-UP-018-01).
+	// The colours cost differently: each product's price is its own sizes' lowest price (blue 40, red 30, equal
+	// prices inside a group stay as they are).
 	[
 		'id'       => 'variable-core/colour-x-size',
 		'profile'  => 'base',
@@ -259,7 +259,7 @@ return [
 					[ 'name', 'DCS Tee Blue' ],
 					[ 'link', '{link:tee}?{qarg:pa_dcs-colour=Blue}' ],
 					[ 'category', 'DCS Tees' ],
-					[ 'price_with_vat', '30' ],
+					[ 'price_with_vat', '40' ],
 					[ 'vat', '24' ],
 					[ 'availability', 'Άμεσα διαθέσιμο' ],
 					[ 'manufacturer', 'OEM' ],
@@ -296,13 +296,12 @@ return [
 			],
 			'errors'   => [],
 		],
-		'pinned'   => 'F-UP-018-01: a colour product takes the parent\'s lowest price, so blue (sizes at 40) shows 30',
+		'pinned'   => '',
 	],
 
 	// The same colour x size on attributes with Greek slugs and Greek term names: the plugin must find the
-	// attribute through its sanitized key, group by colour and write the Greek names. The rule for the group
-	// link is the variation's link without the size argument, the colour argument as it is; today
-	// remove_query_arg() rewrites that argument's key to raw Greek (pinned, F-UP-018-02).
+	// attribute through its sanitized key, group by colour and write the Greek names. The group link is the
+	// variation's link without the size argument, the colour argument written as WooCommerce writes it.
 	[
 		'id'       => 'variable-core/greek-slugs',
 		'profile'  => 'base',
@@ -376,7 +375,7 @@ return [
 				[
 					[ 'id', '{id:dress}-{term:Κόκκινο}' ],
 					[ 'name', 'DCS Φόρεμα Κόκκινο' ],
-					[ 'link', '{link:dress}?{rawarg:pa_dcs-χρώμα=Κόκκινο}' ],
+					[ 'link', '{link:dress}?{qarg:pa_dcs-χρώμα=Κόκκινο}' ],
 					[ 'category', 'DCS Φορέματα' ],
 					[ 'price_with_vat', '50' ],
 					[ 'vat', '24' ],
@@ -414,7 +413,7 @@ return [
 				[
 					[ 'id', '{id:dress}-{term:Μπλε}' ],
 					[ 'name', 'DCS Φόρεμα Μπλε' ],
-					[ 'link', '{link:dress}?{rawarg:pa_dcs-χρώμα=Μπλε}' ],
+					[ 'link', '{link:dress}?{qarg:pa_dcs-χρώμα=Μπλε}' ],
 					[ 'category', 'DCS Φορέματα' ],
 					[ 'price_with_vat', '50' ],
 					[ 'vat', '24' ],
@@ -443,6 +442,6 @@ return [
 			],
 			'errors'   => [],
 		],
-		'pinned'   => 'F-UP-018-02: the group link of a Greek-slug colour is rewritten by remove_query_arg(), its colour key becomes raw Greek instead of the encoded key WooCommerce reads',
+		'pinned'   => '',
 	],
 ];

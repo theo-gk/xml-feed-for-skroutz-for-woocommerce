@@ -174,6 +174,19 @@ class Dicha_Skroutz_Feed_Data_Helper {
 				return "attribute_$size_slug";
 			}, $this->options['size'] );
 			$link        = remove_query_arg( $size_params, $link );
+
+			// remove_query_arg() writes the argument keys decoded: a Greek-slug key comes out as raw Greek, so the
+			// product page does not preselect the term. Write such a key as WooCommerce does (sanitized, then
+			// URL-encoded). Keys of ASCII slugs have no such bytes and stay byte-identical.
+			if ( false !== strpos( $link, '?' ) && preg_match( '/[\x80-\xFF]/', $link ) ) {
+				[ $link_base, $link_query ] = explode( '?', $link, 2 );
+
+				$link_query = preg_replace_callback( '/(?:^|&)([^=&]*[\x80-\xFF][^=&]*)/', function ( $key ) {
+					return str_replace( $key[1], urlencode( sanitize_title( $key[1] ) ), $key[0] );
+				}, $link_query );
+
+				$link = $link_base . '?' . $link_query;
+			}
 		}
 
 		return apply_filters( 'dicha_skroutz_feed_custom_link', $link, $product, $this->feed_type );

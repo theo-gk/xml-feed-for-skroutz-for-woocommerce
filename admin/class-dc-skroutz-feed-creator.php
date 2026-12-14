@@ -1252,8 +1252,9 @@ class Dicha_Skroutz_Feed_Creator {
 			if ( ! empty( $variation_nodes ) ) {
 				$variable_group_data['variations'] = $variation_nodes;
 
-				// also recalculate group price if variations have "skroutz price"
-				if ( $variations_have_skroutz_price ) {
+				// also recalculate group price if variations have "skroutz price", or if the parent has
+				// several groups (each group shows the lowest price of its own variations)
+				if ( $variations_have_skroutz_price || $groups_count > 1 ) {
 					$variable_group_data['price_with_vat'] = min( array_column( $variation_nodes, 'price_with_vat' ) );
 				}
 			}
