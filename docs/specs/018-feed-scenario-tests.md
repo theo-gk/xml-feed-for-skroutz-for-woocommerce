@@ -249,6 +249,11 @@ fixing pinned behaviour no longer covers these two):
 33. Review of Task 6: every value written outside CDATA (the `dicha_skroutz_feed_fields_in_cdata` filter can take
     any field out) is escaped as XML text in `xmlProcess`, so a decoded `&` in a description (R28) or any field
     cannot break the feed; default output (description in CDATA) unchanged.
+34. Review of Task 6, round 2 (Theo, 2026-12-14): values written outside CDATA are decoded once and then escaped,
+    so term names WordPress stores escaped (`Dolce &amp; Gabbana`) reach Skroutz as `Dolce & Gabbana` exactly as
+    before Task 6, while a bare `&` (R28 descriptions, SKU/MPN meta) is still escaped; a regression scenario with a
+    manufacturer and a colour term `Q&A` in default settings. The per-node free-shipping price of R29 is the lowest
+    `get_price()` of the variations that stay in the feed (not hidden, no error).
 
 ## Interfaces
 
