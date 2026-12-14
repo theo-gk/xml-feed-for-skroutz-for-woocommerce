@@ -490,9 +490,6 @@ Decided by Theo with the approval (2026-12-14): all four as recommended below.
 ## Follow-ups
 
 - [F-UP-018-04] A parent that manages stock gives the group quantity = parent stock × number of variations (3 × 10 = 30, not 10). Pinned in `variable/parent-managed-stock`.
-- [F-UP-018-12] A colour attribute on a variable parent that no variation uses, with several terms, is written as one colour joined with "/" in the order of the term names (`Blue/Red`). Pinned in `variable/colour-attribute-not-for-variations`.
 
-- [F-UP-018-15] Security low + code minor, Task 7: R37 treats any difference in an `actionscheduler_*` table as site activity without looking at the rows (`tests/feed/class-feed-suite-activity.php:81-86`); exit stays 3, only the message may mislead. Fix: compare action ids/hooks before and after, or say "probably site activity".
-- [F-UP-018-17] Code minor, Task 7: `variable/greeklish-slugs` hard-codes the transliteration of `autoconvert-greeklish-permalinks` (`dcs-chroma`, `dcs-megethos`); with another Greeklish plugin it FAILs instead of SKIP. Fine while the suite runs only on the demo site.
 
 Next: [F-UP-018-18]
