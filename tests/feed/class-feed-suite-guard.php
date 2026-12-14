@@ -18,7 +18,7 @@ class Dicha_Skroutz_Feed_Suite_Guard {
 	/**
 	 * Statements that commit (R5), matched at the start of a statement.
 	 */
-	private const COMMITTING = '~^(?:CREATE|ALTER|DROP|TRUNCATE|RENAME|LOCK|UNLOCK|COMMIT|BEGIN|START\s+TRANSACTION|SET\s+(?:SESSION\s+|@@(?:session\.)?)?autocommit|GRANT|REVOKE)\b~i';
+	private const COMMITTING = '~^(?:CREATE|ALTER|DROP|TRUNCATE|RENAME|LOCK|UNLOCK|COMMIT|ROLLBACK|SAVEPOINT|RELEASE|XA|BEGIN|START\s+TRANSACTION|SET\s+(?:SESSION\s+|@@(?:session\.)?)?autocommit|GRANT|REVOKE|ANALYZE|OPTIMIZE|REPAIR|FLUSH|RESET|LOAD\s+(?:DATA|XML|INDEX)|CACHE\s+INDEX|INSTALL|UNINSTALL)\b~i';
 
 	/**
 	 * Checksum of every base table before the run.
@@ -338,16 +338,19 @@ class Dicha_Skroutz_Feed_Suite_Guard {
 	 * Takes the "before" of the checks, starts the transaction, blocks the committing statements and
 	 * registers the shutdown function that rolls back when the run dies (R4, R5, R6).
 	 *
-	 * @return void
+	 * @return bool False when START TRANSACTION failed (R30): nothing was written and the run is refused.
 	 */
-	public function begin(): void {
+	public function begin(): bool {
 		$this->before_sums  = $this->checksums();
 		$this->before_files = $this->files();
 		$this->before_options = $this->options_snapshot();
 
 		$this->connection_id = $this->connection_id();
 
-		$this->own( 'START TRANSACTION' );
+		if ( ! $this->own( 'START TRANSACTION' ) ) {
+			return false;
+		}
+
 		$this->open = true;
 
 		add_filter( 'query', [ $this, 'filter_query' ], PHP_INT_MAX );
@@ -355,6 +358,8 @@ class Dicha_Skroutz_Feed_Suite_Guard {
 		// WordPress spawns wp-cron at `shutdown` when events are due: it would write the lock transient after the run.
 		add_filter( 'pre_get_ready_cron_jobs', '__return_empty_array', PHP_INT_MAX );
 		register_shutdown_function( [ $this, 'on_shutdown' ] );
+
+		return true;
 	}
 
 	/**
@@ -565,17 +570,19 @@ class Dicha_Skroutz_Feed_Suite_Guard {
 	 *
 	 * @param string $sql START TRANSACTION or ROLLBACK.
 	 *
-	 * @return void
+	 * @return bool False when the statement failed.
 	 */
-	private function own( string $sql ): void {
+	private function own( string $sql ): bool {
 		global $wpdb;
 
 		$this->own = true;
 
 		try {
-			$wpdb->query( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- a constant statement of the runner.
+			$result = $wpdb->query( $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- a constant statement of the runner.
 		} finally {
 			$this->own = false;
 		}
+
+		return false !== $result;
 	}
 }

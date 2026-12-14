@@ -114,7 +114,12 @@ class Dicha_Skroutz_Feed_Suite_Runner {
 
 		$this->report->header( $groups, $isolation );
 
-		$this->guard->begin();
+		if ( ! $this->guard->begin() ) {
+			$this->report->line( 'Refused: START TRANSACTION failed (the database does not support transactions here). Nothing was written.' );
+
+			return 2;
+		}
+
 		$profiles = [];
 		$run_time = 0.0;
 
