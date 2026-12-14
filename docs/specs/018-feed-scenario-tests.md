@@ -70,7 +70,14 @@ https://github.com/skroutz/developer.skroutz.gr/blob/master/source/localizable/p
    `build_xml()` (Interfaces) with `$this->products_for_export` and the `created_at` it computes today, and
    records `'The feed is not valid XML, the previous file is kept'` and returns when it gets `null`, as today.
    The bytes written to the feed file are unchanged for the same nodes and `created_at`. `build_xml()`
-   writes no file, option or log and prints nothing.
+   writes no file, option or log and prints nothing. Memory rules (a lost `unset` or a second parse adds
+   ~50-150 MB at 25k product nodes and stops a generation at 256 MB): the SimpleXML object is unset before
+   `loadXML()` and the XML string right after it; the `DOMDocument` is a local variable (never a property or
+   static); the document is parsed once; `$nodes` is only read, never copied or changed. `null` comes only
+   from `loadXML()` failing or `$dom->saveXML()` returning `false`.
+   **The one intended difference:** today a `$dom->saveXML()` that returns `false` writes an empty feed file;
+   after this change it gives `null`, so the error "The feed is not valid XML, the previous file is kept" is
+   recorded and the previous file stays.
 
 **Runner and safety**
 2. Entry: `php wp-cli eval-file wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/tests/feed/run.php [<group>[,<group>…]]`
@@ -221,7 +228,7 @@ Production:
   `dicha_skroutz_feed_fields_in_cdata`), or `null` when it is not well-formed. Example (abridged):
   `<?xml version="1.0" encoding="UTF-8"?>\n<mywebstore>\n  <products>\n    <product>\n      <id>812</id>…`.
   `require_once 'mod_simplexml.php'`, `decide_nodes_for_cdata()` and the DOM steps move into it. No other
-  public method, hook or option changes.
+  public method, hook or option changes. Memory rules and the `false` → `null` difference: R1.
 
 Suite (test code under `tests/feed/`, not shipped; classes prefixed `Dicha_Skroutz_Feed_Suite_`):
 - `run.php`: argument parsing, `Dicha_Skroutz_Feed_Suite_Runner::run( array $groups ): int`, `WP_CLI::halt()`.
@@ -305,6 +312,10 @@ expectations follow the rules of this spec, and every gap with the code is repor
 - [ ] Changing one expected value makes exactly that scenario FAIL with expected and actual shown.
 - [ ] R1: the feed generated with `php wp-cli dicha-skroutz-xml generate` on the branch equals the one from
       `git merge-base HEAD origin/dev` byte for byte except the `created_at` line (testing.md → Comparing generated output).
+- [ ] R1 cost: the same two generations (branch and merge-base) on a seeded catalogue
+      (`tests/manual/many-products.php create 3000 variable 5`, deleted after) record memory growth
+      (`memory_peak` − `memory_start` of the generation stats) and duration. Branch growth ≤ merge-base
+      growth + 2 MB; branch duration ≤ merge-base duration + 10 %.
 - [ ] `composer test`, `composer analyse`, `composer lint:security -- admin/class-dc-skroutz-feed-creator.php` green; `DataHelperTest` PASS.
 - [ ] Every pinned expectation carries an F-UP id that is in this spec's Follow-ups.
 - [ ] `AGENTS.md`, `docs/developer.md` and `docs/decisions.md` hold R23 and R24.
@@ -336,6 +347,9 @@ expectations follow the rules of this spec, and every gap with the code is repor
 - Estimate (to be measured in Task 1 and reported): 350 CRUD saves × ~40 ms = 14 s; ~110 previews × ~0.3 s
   = 33 s; 3 profile passes × ~3 s = 9 s; 3 checksum passes over 160 tables × ~2 s = 6 s; total ≈ 62 s.
   Budget: full run ≤ 120 s, one group ≤ 60 s, memory growth over WP-CLI boot ≤ 256 MB.
+- `CHECKSUM TABLE` reads every row of every table, so its cost grows with the database, not the fixtures.
+  The report shows the checksum time apart from the scenario time, and the row count of the largest
+  table. Task 1 measures it on the local database as it is and reports it with the rest of the budget.
 - The transaction holds row locks for the run: nobody uses the local site meanwhile (wp-admin tabs closed).
 
 ## Security notes
