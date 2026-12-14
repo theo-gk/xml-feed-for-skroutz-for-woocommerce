@@ -412,4 +412,10 @@ Decided by Theo with the approval (2026-12-14): all four as recommended below.
 - [F-UP-018-05] Descriptions go through `wp_filter_nohtml_kses()`, which adds slashes: every apostrophe reaches the feed as `\'`. Pinned in `simple`.
 - [F-UP-018-06] The same function turns `&` and `>` in a description into entities (`&amp;`, `&gt;`), which the XML writer escapes again, so Skroutz shows `&amp;` for every `&`. Pinned in `simple`.
 
-Next: [F-UP-018-07]
+- [F-UP-018-07] Review (code, minor): after R25 a colour group's `shipping_costs` is still computed from `$parent->get_price()` (creator.php:962, data-helper.php:573), so with a free-shipping threshold a group at 60 € can show 3.50 € shipping because the parent's minimum is 30 €. Same as already for Skroutz-price groups. Compute the group's shipping from its final `price_with_vat`.
+- [F-UP-018-08] Review (code, minor): `dicha_skroutz_feed_custom_price` on a variable parent no longer reaches multi-group products (R25 replaces the parent price with the min of the group's variation nodes, as Skroutz-price groups already did); say so in docs/developer.md and the changelog.
+- [F-UP-018-09] Review (code, minor): the suite does not check that `START TRANSACTION` succeeded (tests/feed/class-feed-suite-guard.php:350, 570-579); refuse with exit 2 when it returns false, before any write.
+- [F-UP-018-10] Review (security, low): the suite's blocked-statement list (guard.php:21) lacks `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `XA` and the other implicit-commit statements (`ANALYZE`, `OPTIMIZE`, `REPAIR`, `FLUSH`, `RESET`, `LOAD DATA|XML|INDEX`, `CACHE INDEX`, `INSTALL`, `UNINSTALL`); the end checksum still catches a write (exit 3).
+- [F-UP-018-11] Review round 2 (code, note): the group link now keeps WooCommerce's lowercase hex in encoded term values (`%ce%ba` instead of `%CE%BA` from `remove_query_arg()`); same URL, only visible in a byte diff of the feed.
+
+Next: [F-UP-018-12]
