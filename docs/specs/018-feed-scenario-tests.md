@@ -235,14 +235,20 @@ fixing pinned behaviour no longer covers these two):
     stays `'`), HTML tags removed, entities decoded once so `&`, `>`, `<`, `"` reach Skroutz as those characters
     (the XML writer escapes them once). The same holds for every other text node that goes through the same
     clean-up; the implementer lists which nodes that is and their before/after on the demo feed.
-29. F-UP-018-07: a non-size group's `shipping_costs` is computed from that group's own price on the same basis
-    a simple product uses (the lowest `get_price()` of the group's variations, before markup), so the free-shipping
-    threshold applies per group exactly as for a simple product at that price; simple, size-only and colour-only products unchanged.
+29. F-UP-018-07: every `<product>` node whose price is not the parent's (each colour group of a colour × size
+    product, R25, i.e. `$has_size_variations && $groups_count > 1`; and each colour-only node, which already carries its
+    variation's price) gets `shipping_costs` from its own price on the same basis a simple product uses (the lowest
+    `get_price()` of the node's variations, before markup), so the free-shipping threshold applies per node exactly as
+    for a simple product at that price. Simple and size-only products unchanged. (Colour-only included by the
+    supervisor under Theo's rule "correct if simple", review of Task 6, 2026-12-14; Theo may revert it.)
 30. F-UP-018-09: the runner refuses (exit 2, nothing written) when `START TRANSACTION` does not succeed.
 31. F-UP-018-10: R5's blocked list also covers `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `XA` and the other statements
     that commit implicitly (`ANALYZE`, `OPTIMIZE`, `REPAIR`, `FLUSH`, `RESET`, `LOAD DATA|XML|INDEX`,
     `CACHE INDEX`, `INSTALL`, `UNINSTALL`); the runner's own `ROLLBACK` stays allowed.
 32. Each fix has a scenario (or unit test) that FAILs before it; pinned expectations of F-UP-018-05/06 move to the rule.
+33. Review of Task 6: every value written outside CDATA (the `dicha_skroutz_feed_fields_in_cdata` filter can take
+    any field out) is escaped as XML text in `xmlProcess`, so a decoded `&` in a description (R28) or any field
+    cannot break the feed; default output (description in CDATA) unchanged.
 
 ## Interfaces
 
