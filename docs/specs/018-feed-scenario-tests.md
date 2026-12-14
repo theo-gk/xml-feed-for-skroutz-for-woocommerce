@@ -230,6 +230,19 @@ fixing pinned behaviour no longer covers these two):
     pinned and report why.
 27. Measurements on a seeded catalogue use at most 500 products from now on (Theo: 800 accepted for R1).
 
+**Decided by Theo after review (2026-12-14): fix F-UP-018-05, -06, -07, -09, -10 in this PR (Task 6).**
+28. F-UP-018-05/06: `<description>` is plain text exactly as the shop wrote it: no added slashes (an apostrophe
+    stays `'`), HTML tags removed, entities decoded once so `&`, `>`, `<`, `"` reach Skroutz as those characters
+    (the XML writer escapes them once). The same holds for every other text node that goes through the same
+    clean-up; the implementer lists which nodes that is and their before/after on the demo feed.
+29. F-UP-018-07: a non-size group's `shipping_costs` is computed from that group's final `price_with_vat` (R25),
+    so the free-shipping threshold applies per group; simple, size-only and colour-only products unchanged.
+30. F-UP-018-09: the runner refuses (exit 2, nothing written) when `START TRANSACTION` does not succeed.
+31. F-UP-018-10: R5's blocked list also covers `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `XA` and the other statements
+    that commit implicitly (`ANALYZE`, `OPTIMIZE`, `REPAIR`, `FLUSH`, `RESET`, `LOAD DATA|XML|INDEX`,
+    `CACHE INDEX`, `INSTALL`, `UNINSTALL`); the runner's own `ROLLBACK` stays allowed.
+32. Each fix has a scenario (or unit test) that FAILs before it; pinned expectations of F-UP-018-05/06 move to the rule.
+
 ## Interfaces
 
 Production:
@@ -351,6 +364,10 @@ expectations follow the rules of this spec, and every gap with the code is repor
 4. **Data helper unit tests.** R22. Files: `tests/unit/DataHelperTest.php` (shared stubs in `tests/support/`
    only if two tests need them). Tests: `DataHelperTest`.
 5. **Release step and records.** R23, R24. Files: `AGENTS.md`, `docs/developer.md`, `docs/decisions.md`. No tests.
+6. **Fixes decided after review.** R28–R32. Files: `admin/class-dc-skroutz-feed-data-helper.php` and/or the
+   creator (description clean-up, group shipping), `tests/feed/class-feed-suite-guard.php`, the scenarios that
+   pinned F-UP-018-05/06 (`tests/feed/scenarios/simple-data.php`), a group-shipping scenario under profile `full`,
+   `README.txt` changelog lines, `docs/developer.md` pinned list. Tests: full suite; `DataHelperTest` if a getter changes.
 
 ## WooCommerce compatibility
 - HPOS: not touched (no orders).
@@ -406,7 +423,7 @@ Decided by Theo with the approval (2026-12-14): all four as recommended below.
 ## Follow-ups
 
 
-- [F-UP-018-03] A group built on a custom (non-taxonomy) attribute carries the value text in its id (`<parent id>-Single`), not a number. Pinned in `variable/custom-attribute`.
+- [F-UP-018-03] Known behaviour, no change proposed. A colour (or other non-size) attribute that is typed inside the product (custom, not a global `pa_` attribute) has no term id, so the group id uses the value text: `<parent id>-<value>`, e.g. `812-Κόκκινο` or `812-Light Blue`. This is deliberate in the code (creator.php:521-523). Effect: if the shop renames that value, the group id changes and Skroutz sees a new product (history lost). Changing the scheme now would change the ids of every live shop that uses custom attributes, which is worse. Pinned in `variable/custom-attribute`. Theo decides: close as accepted, or document it for support.
 - [F-UP-018-04] A parent that manages stock gives the group quantity = parent stock × number of variations (3 × 10 = 30, not 10). Pinned in `variable/parent-managed-stock`.
 
 - [F-UP-018-05] Descriptions go through `wp_filter_nohtml_kses()`, which adds slashes: every apostrophe reaches the feed as `\'`. Pinned in `simple`.
@@ -416,6 +433,6 @@ Decided by Theo with the approval (2026-12-14): all four as recommended below.
 - [F-UP-018-08] Review (code, minor): `dicha_skroutz_feed_custom_price` on a variable parent no longer reaches multi-group products (R25 replaces the parent price with the min of the group's variation nodes, as Skroutz-price groups already did); say so in docs/developer.md and the changelog.
 - [F-UP-018-09] Review (code, minor): the suite does not check that `START TRANSACTION` succeeded (tests/feed/class-feed-suite-guard.php:350, 570-579); refuse with exit 2 when it returns false, before any write.
 - [F-UP-018-10] Review (security, low): the suite's blocked-statement list (guard.php:21) lacks `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `XA` and the other implicit-commit statements (`ANALYZE`, `OPTIMIZE`, `REPAIR`, `FLUSH`, `RESET`, `LOAD DATA|XML|INDEX`, `CACHE INDEX`, `INSTALL`, `UNINSTALL`); the end checksum still catches a write (exit 3).
-- [F-UP-018-11] Review round 2 (code, note): the group link now keeps WooCommerce's lowercase hex in encoded term values (`%ce%ba` instead of `%CE%BA` from `remove_query_arg()`); same URL, only visible in a byte diff of the feed.
+- [F-UP-018-11] Not a problem, information only. When a term slug is Greek, its value in the group link is percent-encoded. Before R26 the plugin re-encoded it in capitals (`%CE%BA`); now it keeps WooCommerce's own lower-case form (`%ce%ba`), the same as the variations' links. Both are the same URL for browsers and servers (hex case does not matter), so shops and Skroutz see no difference; it only shows up in a byte-by-byte diff of an old and a new feed. Proposed: close.
 
 Next: [F-UP-018-12]
