@@ -22,6 +22,13 @@ class Dicha_Skroutz_Feed_Suite_Report {
 	private int $passed = 0;
 
 	/**
+	 * Scenarios that were skipped (not a pass, not a failure).
+	 *
+	 * @var int
+	 */
+	private int $skipped = 0;
+
+	/**
 	 * Scenarios, invariant checks and the like that failed.
 	 *
 	 * @var int
@@ -77,6 +84,20 @@ class Dicha_Skroutz_Feed_Suite_Report {
 		foreach ( $failures as $failure ) {
 			$this->line( '         ' . $failure );
 		}
+	}
+
+	/**
+	 * A scenario that could not run on this site: reported as SKIP with the reason, never as a pass.
+	 *
+	 * @param string $id      The scenario id.
+	 * @param string $profile The profile.
+	 * @param string $reason  Why.
+	 *
+	 * @return void
+	 */
+	public function skip( string $id, string $profile, string $reason ): void {
+		++$this->skipped;
+		$this->line( '[SKIP] ' . $id . ' (' . $profile . ') - ' . $reason );
 	}
 
 	/**
@@ -141,6 +162,6 @@ class Dicha_Skroutz_Feed_Suite_Report {
 	 */
 	public function totals( float $seconds ): void {
 		$this->line( '' );
-		$this->line( $this->passed . ' passed, ' . $this->failed . ' failed, ' . round( $seconds, 1 ) . ' s' );
+		$this->line( $this->passed . ' passed, ' . $this->failed . ' failed, ' . $this->skipped . ' skipped, ' . round( $seconds, 1 ) . ' s' );
 	}
 }

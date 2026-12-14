@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * The placeholders `{id:<name>}`, `{term:<name>}`, `{link:<name>}`, `{qarg:<taxonomy>=<term>}`, `{rawarg:...}` and `{uploads}`, and the differences
+ * The placeholders `{id:<name>}`, `{term:<name>}`, `{link:<name>}`, `{plink:<name>}` (the link without its #fragment), `{qarg:<taxonomy>=<term>}`, `{rawarg:...}` and `{uploads}`, and the differences
  * between an expectation and what the generation produced, as lines for the report.
  */
 class Dicha_Skroutz_Feed_Suite_Compare {
@@ -54,7 +54,7 @@ class Dicha_Skroutz_Feed_Suite_Compare {
 		}
 
 		return (string) preg_replace_callback(
-			'/\{(id|term|link|qarg|rawarg):([^}]+)\}|\{uploads\}/',
+			'/\{(id|term|link|plink|qarg|rawarg):([^}]+)\}|\{uploads\}/',
 			function ( array $match ): string {
 				if ( ! isset( $match[1] ) ) {
 					return (string) wp_upload_dir()['baseurl'];
@@ -69,6 +69,10 @@ class Dicha_Skroutz_Feed_Suite_Compare {
 				}
 
 				$id = $this->fixtures->id( $match[2] );
+
+				if ( 'plink' === $match[1] ) {
+					return (string) strtok( (string) get_permalink( $id ), '#' );
+				}
 
 				return 'link' === $match[1] ? (string) get_permalink( $id ) : (string) $id;
 			},
@@ -90,6 +94,11 @@ class Dicha_Skroutz_Feed_Suite_Compare {
 		[ $taxonomy, $term_name ] = explode( '=', $definition, 2 );
 
 		$term = get_term( $this->fixtures->term_id( $term_name ), $taxonomy );
+
+		// A site's sanitize_title callbacks (R38) may have changed the taxonomy name the fixture got.
+		if ( ! $term instanceof WP_Term ) {
+			$term = get_term( $this->fixtures->term_id( $term_name ), wc_sanitize_taxonomy_name( $taxonomy ) );
+		}
 		$key  = $raw_key ? 'attribute_' . $taxonomy : urlencode( 'attribute_' . sanitize_title( $taxonomy ) );
 
 		return $key . '=' . urlencode( $term instanceof WP_Term ? $term->slug : '' );

@@ -36,6 +36,13 @@ class Dicha_Skroutz_Feed_Suite_Hooks {
 	];
 
 	/**
+	 * The removed callbacks as they were registered (hook => list of function, priority, accepted arguments).
+	 *
+	 * @var array<string,array<int,array{0:mixed,1:int,2:int}>>
+	 */
+	private array $registered = [];
+
+	/**
 	 * Removes the third-party callbacks of the covered hooks.
 	 *
 	 * @return array<int,array{0:string,1:int,2:string}> The removed ones: hook, priority, "file:line".
@@ -61,12 +68,42 @@ class Dicha_Skroutz_Feed_Suite_Hooks {
 					if ( null !== $where && self::third_party( $where[0] ) ) {
 						$object->remove_filter( $hook, $item['function'], (int) $priority );
 						$removed[] = [ $hook, (int) $priority, $where[0] . ':' . $where[1] ];
+
+						$this->registered[ $hook ][] = [ $item['function'], (int) $priority, (int) $item['accepted_args'] ];
 					}
 				}
 			}
 		}
 
 		return $removed;
+	}
+
+	/**
+	 * Puts the callbacks the run removed from a hook back (R38: a scenario that needs the site's own callbacks).
+	 *
+	 * @param string $hook The hook.
+	 *
+	 * @return int How many were put back.
+	 */
+	public function restore( string $hook ): int {
+		foreach ( $this->registered[ $hook ] ?? [] as $callback ) {
+			add_filter( $hook, $callback[0], $callback[1], $callback[2] );
+		}
+
+		return count( $this->registered[ $hook ] ?? [] );
+	}
+
+	/**
+	 * Removes again what restore() put back.
+	 *
+	 * @param string $hook The hook.
+	 *
+	 * @return void
+	 */
+	public function release( string $hook ): void {
+		foreach ( $this->registered[ $hook ] ?? [] as $callback ) {
+			remove_filter( $hook, $callback[0], $callback[1] );
+		}
 	}
 
 	/**

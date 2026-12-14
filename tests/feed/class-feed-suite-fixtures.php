@@ -148,7 +148,7 @@ class Dicha_Skroutz_Feed_Suite_Fixtures {
 	public function attribute( string $slug, string $name, array $terms ): string {
 		global $wc_product_attributes;
 
-		$taxonomy = 'pa_' . $slug;
+		$taxonomy = 'pa_' . wc_sanitize_taxonomy_name( $slug );
 
 		if ( ! isset( $this->taxonomies[ $taxonomy ] ) ) {
 			$id = wc_create_attribute(
@@ -286,12 +286,13 @@ class Dicha_Skroutz_Feed_Suite_Fixtures {
 	/**
 	 * A tax class with one rate for Greece (found when it exists).
 	 *
-	 * @param string $slug The class slug, e.g. dcs-24.
-	 * @param string $rate The rate in percent.
+	 * @param string   $slug      The class slug, e.g. dcs-24.
+	 * @param string   $rate      The rate in percent.
+	 * @param string[] $postcodes Rate in percent => postcode, for more rates of the class that apply to one postcode only.
 	 *
 	 * @return string The slug.
 	 */
-	public function tax_class( string $slug, string $rate ): string {
+	public function tax_class( string $slug, string $rate, array $postcodes = [] ): string {
 		if ( in_array( $slug, WC_Tax::get_tax_class_slugs(), true ) ) {
 			return $slug;
 		}
@@ -315,6 +316,24 @@ class Dicha_Skroutz_Feed_Suite_Fixtures {
 				'tax_rate_class'    => $slug,
 			]
 		);
+
+		foreach ( $postcodes as $postcode_rate => $postcode ) {
+			$id = WC_Tax::_insert_tax_rate(
+				[
+					'tax_rate_country'  => 'GR',
+					'tax_rate_state'    => '',
+					'tax_rate'          => (string) $postcode_rate,
+					'tax_rate_name'     => 'VAT ' . $postcode,
+					'tax_rate_priority' => 1,
+					'tax_rate_compound' => 0,
+					'tax_rate_shipping' => 1,
+					'tax_rate_order'    => 1,
+					'tax_rate_class'    => $slug,
+				]
+			);
+
+			WC_Tax::_update_tax_rate_postcodes( $id, $postcode );
+		}
 
 		return $slug;
 	}

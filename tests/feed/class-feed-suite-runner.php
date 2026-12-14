@@ -60,6 +60,13 @@ class Dicha_Skroutz_Feed_Suite_Runner {
 	private array $deprecations = [];
 
 	/**
+	 * The hook isolation of the run.
+	 *
+	 * @var Dicha_Skroutz_Feed_Suite_Hooks
+	 */
+	private Dicha_Skroutz_Feed_Suite_Hooks $hooks;
+
+	/**
 	 * The number of blocked statements already reported.
 	 *
 	 * @var int
@@ -75,6 +82,7 @@ class Dicha_Skroutz_Feed_Suite_Runner {
 		$this->fixtures = new Dicha_Skroutz_Feed_Suite_Fixtures();
 		$this->compare  = new Dicha_Skroutz_Feed_Suite_Compare( $this->fixtures );
 		$this->report   = new Dicha_Skroutz_Feed_Suite_Report();
+		$this->hooks    = new Dicha_Skroutz_Feed_Suite_Hooks();
 	}
 
 	/**
@@ -97,7 +105,7 @@ class Dicha_Skroutz_Feed_Suite_Runner {
 		$refusals = $this->guard->refusals();
 
 		if ( [] === $refusals ) {
-			$refusals = array_filter( [ $this->guard->wait_for_cron() ] );
+			$refusals = array_filter( [ $this->guard->wait_for_cron(), Dicha_Skroutz_Feed_Suite_Activity::refusal() ] );
 		}
 
 		if ( [] !== $refusals ) {
@@ -110,7 +118,7 @@ class Dicha_Skroutz_Feed_Suite_Runner {
 
 		$started   = microtime( true );
 		$memory    = memory_get_peak_usage( true );
-		$isolation = ( new Dicha_Skroutz_Feed_Suite_Hooks() )->isolate();
+		$isolation = $this->hooks->isolate();
 
 		$this->report->header( $groups, $isolation );
 
@@ -172,6 +180,11 @@ class Dicha_Skroutz_Feed_Suite_Runner {
 				$profiles[] = $profile;
 				$failures   = $this->run_scenario( $scenario );
 
+				if ( null === $failures ) {
+					$this->report->skip( (string) $scenario['id'], $profile, 'the site has no third-party callback on ' . implode( ', ', (array) $scenario['keep_hooks'] ) . ' (the scenario needs the site\'s own)' );
+					continue;
+				}
+
 				$this->report->scenario( (string) $scenario['id'], $profile, (string) ( $scenario['pinned'] ?? '' ), $failures );
 			}
 		}
@@ -184,13 +197,23 @@ class Dicha_Skroutz_Feed_Suite_Runner {
 	 *
 	 * @param array<string,mixed> $scenario The scenario.
 	 *
-	 * @return string[]
+	 * @return string[]|null The failures; null when the scenario needs a third-party callback the site does not have (SKIP).
 	 */
-	private function run_scenario( array $scenario ): array {
+	private function run_scenario( array $scenario ): ?array {
 		$failures = [];
 		$added    = [];
+		$kept     = [];
 
 		try {
+			// R38: the scenario keeps the site's own callbacks of these hooks (e.g. a Greeklish sanitize_title) for its run.
+			foreach ( (array) ( $scenario['keep_hooks'] ?? [] ) as $hook ) {
+				if ( 0 === $this->hooks->restore( (string) $hook ) ) {
+					return null;
+				}
+
+				$kept[] = (string) $hook;
+			}
+
 			$profile = $this->settings->profile( (string) ( $scenario['profile'] ?? 'base' ) );
 
 			$this->fixtures->begin_scenario();
@@ -222,6 +245,10 @@ class Dicha_Skroutz_Feed_Suite_Runner {
 		} finally {
 			foreach ( $added as $hook => $definition ) {
 				remove_filter( (string) $hook, $definition[0], (int) ( $definition[1] ?? 10 ) );
+			}
+
+			foreach ( $kept as $hook ) {
+				$this->hooks->release( $hook );
 			}
 		}
 
