@@ -436,6 +436,4 @@ Decided by Theo with the approval (2026-12-14): all four as recommended below.
 
 - [F-UP-018-04] A parent that manages stock gives the group quantity = parent stock × number of variations (3 × 10 = 30, not 10). Pinned in `variable/parent-managed-stock`.
 
-- [F-UP-018-08] Review (code, minor): `dicha_skroutz_feed_custom_price` on a variable parent no longer reaches multi-group products (R25 replaces the parent price with the min of the group's variation nodes, as Skroutz-price groups already did); say so in docs/developer.md and the changelog.
-
 Next: [F-UP-018-12]
