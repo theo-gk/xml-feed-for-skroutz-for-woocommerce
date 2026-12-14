@@ -728,8 +728,9 @@ return [
 		'pinned'   => '',
 	],
 
-	// Shipping 3.50, free from 50 (profile full): each colour group (no size) decides by its own final price, not by the
-	// lowest price of the parent. Red 20 -> 27.28 stays at 3.50; Blue 40 -> 54.56 is above the threshold, so it is free (0).
+	// Shipping 3.50, free from 50 (profile full): each colour group (no size) decides by the price of its own variation before markup and VAT (as a
+	// simple product does), not by the lowest price of the parent. Red 20 and Green 40 are below 50 and pay 3.50
+	// (Green is 54.56 with markup and VAT, which does not count); Blue 60 (81.84 in the feed) is above it, so it is free (0).
 	[
 		'id'       => 'variable/group-shipping-threshold',
 		'profile'  => 'full',
@@ -744,7 +745,7 @@ return [
 				$f,
 				'DCS Gship',
 				'DCS-GSHIP',
-				[ $t['colour'] => $att( [ 'Red', 'Blue' ] ) ],
+				[ $t['colour'] => $att( [ 'Red', 'Green', 'Blue' ] ) ],
 				[
 					'gship-red'  => [
 						'attributes'     => [ $t['colour'] => 'Red' ],
@@ -753,10 +754,17 @@ return [
 						'manage_stock'   => true,
 						'stock_quantity' => 5,
 					],
+					'gship-green' => [
+						'attributes'     => [ $t['colour'] => 'Green' ],
+						'sku'            => 'DCS-GSHIP-GREEN',
+						'regular_price'  => '40',
+						'manage_stock'   => true,
+						'stock_quantity' => 4,
+					],
 					'gship-blue' => [
 						'attributes'     => [ $t['colour'] => 'Blue' ],
 						'sku'            => 'DCS-GSHIP-BLUE',
-						'regular_price'  => '40',
+						'regular_price'  => '60',
 						'manage_stock'   => true,
 						'stock_quantity' => 6,
 					],
@@ -768,7 +776,8 @@ return [
 			'in_query' => [ 'p' ],
 			'products' => [
 				$product( '{id:gship-red}', 'DCS Gship Red', '{link:p}?{qarg:pa_dcs-colour=Red}', '27.28', 'DCS-GSHIP-RED', '5', [ [ 'color', 'Red' ] ], [ [ 'shipping_costs', '3.5' ] ], [ 'availability' => 'Διαθέσιμο από 1 έως 3 ημέρες' ] ),
-				$product( '{id:gship-blue}', 'DCS Gship Blue', '{link:p}?{qarg:pa_dcs-colour=Blue}', '54.56', 'DCS-GSHIP-BLUE', '6', [ [ 'color', 'Blue' ] ], [ [ 'shipping_costs', '0' ] ], [ 'availability' => 'Διαθέσιμο από 1 έως 3 ημέρες' ] ),
+				$product( '{id:gship-green}', 'DCS Gship Green', '{link:p}?{qarg:pa_dcs-colour=Green}', '54.56', 'DCS-GSHIP-GREEN', '4', [ [ 'color', 'Green' ] ], [ [ 'shipping_costs', '3.5' ] ], [ 'availability' => 'Διαθέσιμο από 1 έως 3 ημέρες' ] ),
+				$product( '{id:gship-blue}', 'DCS Gship Blue', '{link:p}?{qarg:pa_dcs-colour=Blue}', '81.84', 'DCS-GSHIP-BLUE', '6', [ [ 'color', 'Blue' ] ], [ [ 'shipping_costs', '0' ] ], [ 'availability' => 'Διαθέσιμο από 1 έως 3 ημέρες' ] ),
 			],
 			'errors'   => [],
 		],

@@ -572,7 +572,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 	 * Getter for product shipping costs.
 	 *
 	 * @param WC_Product      $product The product.
-	 * @param float|int|null  $price   The price to compare with the free shipping threshold (a variation group's final price); null uses the product price.
+	 * @param float|int|null  $price   The price to compare with the free shipping threshold (a variation group's lowest price); null uses the product price.
 	 *
 	 * @return float|int|string
 	 */

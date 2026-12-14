@@ -302,15 +302,15 @@ class DataHelperTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * regression: a group's own final price decides the free shipping, not the price of the product given (F-UP-018-07).
+	 * regression: a group's own lowest price decides the free shipping, not the price of the product given (F-UP-018-07).
 	 */
 	public function test_shipping_uses_the_given_group_price(): void {
 
 		$helper = $this->helper( [ 'flat_rate' => '3.50', 'flat_rate_free' => '50' ] );
 		$parent = new WC_Product_Simple( [ 'price' => '20' ] );
 
-		$this->assertSame( 0, $helper->skroutz_get_shipping( $parent, '54.56' ) );
-		$this->assertSame( '3.5', $helper->skroutz_get_shipping( $parent, '27.28' ) );
+		$this->assertSame( 0, $helper->skroutz_get_shipping( $parent, '60' ) );
+		$this->assertSame( '3.5', $helper->skroutz_get_shipping( $parent, '40' ) );
 	}
 
 	/**
