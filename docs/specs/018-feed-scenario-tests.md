@@ -409,4 +409,7 @@ Decided by Theo with the approval (2026-12-14): all four as recommended below.
 - [F-UP-018-03] A group built on a custom (non-taxonomy) attribute carries the value text in its id (`<parent id>-Single`), not a number. Pinned in `variable/custom-attribute`.
 - [F-UP-018-04] A parent that manages stock gives the group quantity = parent stock × number of variations (3 × 10 = 30, not 10). Pinned in `variable/parent-managed-stock`.
 
-Next: [F-UP-018-05]
+- [F-UP-018-05] Descriptions go through `wp_filter_nohtml_kses()`, which adds slashes: every apostrophe reaches the feed as `\'`. Pinned in `simple`.
+- [F-UP-018-06] The same function turns `&` and `>` in a description into entities (`&amp;`, `&gt;`), which the XML writer escapes again, so Skroutz shows `&amp;` for every `&`. Pinned in `simple`.
+
+Next: [F-UP-018-07]
