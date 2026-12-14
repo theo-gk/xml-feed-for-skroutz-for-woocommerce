@@ -39,10 +39,12 @@ Totals include Task 6 and Task 7. Supervisor minutes are session length, not wor
 - Implementer runs: 2 (Task 7; second scenarios once the mutation descriptions were sent) · reviews: code 1 (PASS, delta), security 1 (PASS, delta), performance did not run (production change is one decode call and one regex per description) · docs-writer 1.
 - Suite: 90 → 113 scenarios, exit 0, 38 s. M13's second scenario skipped (Theo: shipping threshold out of scope). Follow-ups from review: F-UP-018-13..17; new pinned F-UP-018-12.
 - Human interventions: 2 (which review findings to act on; shortcodes removed, simple sizes kept).
+- After the reviews: F-UP-018-13 and -14 fixed (1 implementer run, FAIL-before shown for both); the runner kept refusing an idle site on the Action Scheduler async-request lock (its value was also misread as the time taken, F-UP-018-16), so Theo had that check dropped. Suite 114 scenarios, exit 0, 41.5 s; composer test 580.
 
 ## What slowed us down
 - R1 measurement: seeding 3000 variable products × 5 took ~0.2–0.4 products/s on the local site; two attempts were killed after ~70 min, settled on 800 products (Theo accepted). The spec asked 3000 without a timing check.
 - wp-cron on WordPress 7.2 writes on `shutdown` and through a loopback request, which made the suite's final DB check fail intermittently until the runner waited for and suppressed cron.
+- Task 7 fixes: the runner's Action Scheduler lock check refused the idle site again and again (about an hour of waiting) until Theo had it dropped; the claim check is the real signal.
 - The R26 fix passed the suite in Task 1b only because the test profile had two size attributes; the code-reviewer caught the one-size case.
 
 ## Suggestion for the dc-dev-team plugin

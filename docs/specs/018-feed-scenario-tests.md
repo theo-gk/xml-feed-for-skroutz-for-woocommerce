@@ -277,7 +277,8 @@ their expectation, marked as accepted, not as a copy of the code).
     (`[1]`, `[new]` with no such tag) stays. Removal happens before the HTML is stripped (R28 order otherwise
     unchanged). Scenarios: a WPBakery-style description, a registered shortcode, plain text with brackets.
 37. The runner refuses to start (exit 2, nothing written) while the site is active: a WP-Cron run in progress
-    (`doing_cron`) or an Action Scheduler lock or claim taken in the last 3 minutes; the message names what it saw
+    (`doing_cron`) or an Action Scheduler claim taken in the last 3 minutes (not the async-request lock, which
+    any wp-admin request sets without running actions: Theo, 2026-12-14); the message names what it saw
     and says to close wp-admin and wait. After the run, when the database check differs, the runner compares the
     `options` rows (name + hash, captured before the run) and the Action Scheduler tables: if every difference is
     a WP-Cron / Action Scheduler / transient lock row, it reports "site activity during the run, not suite
@@ -491,10 +492,7 @@ Decided by Theo with the approval (2026-12-14): all four as recommended below.
 - [F-UP-018-04] A parent that manages stock gives the group quantity = parent stock × number of variations (3 × 10 = 30, not 10). Pinned in `variable/parent-managed-stock`.
 - [F-UP-018-12] A colour attribute on a variable parent that no variation uses, with several terms, is written as one colour joined with "/" in the order of the term names (`Blue/Red`). Pinned in `variable/colour-attribute-not-for-variations`.
 
-- [F-UP-018-13] Security low, Task 7: the shortcode regex (`includes/class-dc-skroutz-feed-shortcode-text.php:41`) hits the PCRE JIT stack limit on a tag with ~7,000+ unquoted characters before `]`; `preg_replace` returns null and that description keeps its shortcodes (no data lost). Fix: possessive quantifiers `(?:"[^"]*+"|\'[^\']*+\'|[^\]"\']++)*+`.
-- [F-UP-018-14] Security low, Task 7: a site that takes `description` out of CDATA (`dicha_skroutz_feed_fields_in_cdata`) gets it decoded twice (`&amp;lt;` → `<` instead of `&lt;`), creator.php:1836. Fix: skip `description` in the non-CDATA decode too, as `decode_for_cdata()` does.
 - [F-UP-018-15] Security low + code minor, Task 7: R37 treats any difference in an `actionscheduler_*` table as site activity without looking at the rows (`tests/feed/class-feed-suite-activity.php:81-86`); exit stays 3, only the message may mislead. Fix: compare action ids/hooks before and after, or say "probably site activity".
-- [F-UP-018-16] Code minor, Task 7: the refusal message says an Action Scheduler lock was "taken N s ago", but the lock option stores its expiry (`uniqid|expiry`), so N can be negative (`class-feed-suite-activity.php:47-51`). Fix: "expires/expired N s".
 - [F-UP-018-17] Code minor, Task 7: `variable/greeklish-slugs` hard-codes the transliteration of `autoconvert-greeklish-permalinks` (`dcs-chroma`, `dcs-megethos`); with another Greeklish plugin it FAILs instead of SKIP. Fine while the suite runs only on the demo site.
 
 Next: [F-UP-018-18]
