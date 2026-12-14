@@ -245,7 +245,7 @@ class Dicha_Skroutz_Feed_Optional_Fields_Form {
 			return __( 'Marks which products are sold as outlet. A custom field should contain Yes or No (Ναι / Όχι, and Y/N also work).', 'xml-feed-for-skroutz-for-woocommerce' );
 		}
 
-		return __( 'Example: 2026-12-31. Common date formats such as 31/12/2026 are also recognised.', 'xml-feed-for-skroutz-for-woocommerce' );
+		return __( 'Example: 2026-12-31. Common date formats such as 31/12/2026 are also recognized.', 'xml-feed-for-skroutz-for-woocommerce' );
 	}
 
 	/**
