@@ -217,6 +217,19 @@ https://github.com/skroutz/developer.skroutz.gr/blob/master/source/localizable/p
 24. `docs/decisions.md` records: the InnoDB conversion (2026-12-14, backup path), the transaction +
     rollback cleanup and its checks, the `AUTO_INCREMENT` gaps, the hook isolation list, and the release step.
 
+**Decided by Theo at the Task 1 checkpoint (2026-12-14)** (fixes of what Task 1 pinned; the "Out of scope" line on
+fixing pinned behaviour no longer covers these two):
+25. F-UP-018-01: in a non-size group that has size variations, the `<product>` `price_with_vat` is the lowest
+    price of that group's own variations (as shown in its `<variation>` nodes), not the parent's lowest price.
+    Fix it now only if it stays inside `get_variations_group_data()` / the group's price step, adds no query and
+    changes nothing for size-only, colour-only and Skroutz-price groups; otherwise leave it pinned and report
+    why (a separate task later).
+26. F-UP-018-02: the group link of a Greek-slug (non-ASCII) attribute uses the attribute key as WooCommerce
+    writes and reads it (the encoded `attribute_pa_…` key), so the product page preselects the term. Fix it now
+    only if it is local to the link building and ASCII slugs keep byte-identical links; otherwise leave it
+    pinned and report why.
+27. Measurements on a seeded catalogue use at most 500 products from now on (Theo: 800 accepted for R1).
+
 ## Interfaces
 
 Production:
@@ -326,6 +339,11 @@ expectations follow the rules of this spec, and every gap with the code is repor
    `tests/feed/scenarios/variable-core.php`. Tests: group `variable-core`.
    **CHECKPOINT: the flow stops after Task 1.** Theo reviews the runner (safety checks, transaction,
    isolation, scenario format, report) before any other task starts.
+1b. **Fixes decided at the checkpoint.** R25, R26. Files: `admin/class-dc-skroutz-feed-creator.php`
+   (and the data helper only if the link is built there), `tests/feed/scenarios/variable-core.php` (expectations
+   move from pinned to the rule; a colour × size case with equal prices and an ASCII-slug link keep their
+   values). Tests: group `variable-core`. The R1 byte comparison holds for the refactor commit; after 1b the
+   feed differs from `dev` only in the prices and links of R25/R26 (diff checked and reported).
 2. **Remaining variable scenarios and the query scenarios.** R17, R18. Files: `tests/feed/scenarios/variable.php`,
    `tests/feed/scenarios/query.php`, fixture builder additions. Tests: groups `variable`, `query`.
 3. **Simple scenarios, profiles, hook contract.** R19–R21. Files: `tests/feed/scenarios/simple.php`,
@@ -387,7 +405,7 @@ Decided by Theo with the approval (2026-12-14): all four as recommended below.
 
 ## Follow-ups
 
-- [F-UP-018-01] Colour × size: every colour `<product>` gets `price_with_vat` from the parent's active (lowest) price; a blue group whose sizes cost 40 shows 30 while its `<variation>` nodes show 40. Pinned in `variable-core/colour-x-size`. Theo decides whether the group price should be the minimum of its own variations.
-- [F-UP-018-02] Greek-slug colour: the group link is built through `remove_query_arg()`, so the colour argument key comes out as raw Greek (`attribute_pa_dcs-χρώμα=…`) while WooCommerce writes and reads the encoded key (`attribute_pa_dcs-%cf%87…`); the product page likely does not preselect the colour. Pinned in `variable-core/greek-slugs`.
+- [F-UP-018-01] Colour × size: every colour `<product>` gets `price_with_vat` from the parent's active (lowest) price; a blue group whose sizes cost 40 shows 30 while its `<variation>` nodes show 40. Pinned in `variable-core/colour-x-size`. Theo (2026-12-14): fix now if simple (R25, Task 1b).
+- [F-UP-018-02] Greek-slug colour: the group link is built through `remove_query_arg()`, so the colour argument key comes out as raw Greek (`attribute_pa_dcs-χρώμα=…`) while WooCommerce writes and reads the encoded key (`attribute_pa_dcs-%cf%87…`); the product page likely does not preselect the colour. Pinned in `variable-core/greek-slugs`. Theo (2026-12-14): fix now if easy (R26, Task 1b).
 
 Next: [F-UP-018-03]
