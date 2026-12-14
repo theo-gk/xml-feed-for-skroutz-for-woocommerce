@@ -128,6 +128,8 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 == Changelog ==
 
 = Unreleased =
+* Fix: A product group by colour now shows the lowest price of its own sizes in the feed, not the lowest price of the whole product.
+* Fix: The link of a product group for attributes with Greek slugs keeps the attribute as WooCommerce writes it, and no longer carries a size argument.
 * Feature: Basic logging writes all feed runs of a day into one WooCommerce log file; full logging keeps one file per run.
 * Feature: A "Copy URL" button next to the feed URL to submit to Skroutz and BestPrice.
 * Security: The feed file name gets a random part so nobody can guess its URL: on new installs always, on existing shops after "Use a private feed URL" (the old URL works until they remove it). The feed folder gets an index.php so servers do not list it.
