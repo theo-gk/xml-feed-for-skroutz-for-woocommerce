@@ -1,6 +1,6 @@
 # Spec 018: Feed scenario tests on the local WooCommerce
 
-Status: draft · Size: M · Depends on: none (`dev` at `bdd7451`) · Branch: feature/018-feed-scenario-tests
+Status: approved (Theo, 2026-12-14) · Size: M · Depends on: none (`dev` at `bdd7451`) · Branch: feature/018-feed-scenario-tests
 
 Plan agreed with Theo in chat (2026-12-14): one spec, not two. No DC pattern applies (index checked
 2026-12-14: none covers feed or scenario tests).
@@ -370,6 +370,8 @@ registry entry is added.
 Not needed: no screen changes. The checks are the suite's own report and the R1 file comparison.
 
 ## Open questions
+
+Decided by Theo with the approval (2026-12-14): all four as recommended below.
 1. **Which hooks lose third-party callbacks during the run (R8)?** Recommended: the three families in R8.
    The local site runs `code-snippets`, `dc-custom-availability`, `dc-skroutz-sc`, `dc-feed-google-meta`,
    `woodmart-core` and `autoconvert-greeklish-permalinks`; any of them could change a price, a stock value or
