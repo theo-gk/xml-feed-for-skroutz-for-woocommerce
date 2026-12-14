@@ -53,6 +53,7 @@ Slug / text domain: `xml-feed-for-skroutz-for-woocommerce`. Version 1.2.4. Minim
 | `uninstall.php` | Removes the change log, both AI access options, the transients of the abilities, the other options and the scheduled actions |
 | `tests/unit/` | `AvailabilityValidationTest`, `CreateFeedManualModeTest`, `FeedGenerationLockTest`, `FeedScheduleTest` (option hooks schedule and unschedule), `SettingsSanitizeTest` (sanitizers incl. the money ones and the four optional fields, idempotence, truncated POST; it `require_once`s the registry because `option_names()` reads it), `AgentSettingChangesTest` (spec 005), and the six classes of spec 006 (see "Product explain and preview"; fake WooCommerce products in `tests/support/class-fake-wc-products.php`) |
 | `tests/manual/` | WP-CLI `eval-file` scripts for the local QA site only, not unit tests |
+| `tests/feed/` | The feed scenario suite (spec 018), local QA site only: `run.php` (entry), `class-feed-suite-{guard,settings,hooks,fixtures,xml,compare,report,runner}.php` and `scenarios/<group>.php`. Test code, no file ends in `Test.php`, so `composer test` ignores it; not shipped. See "Tests and checks" |
 
 ## Constants
 
@@ -402,6 +403,22 @@ Via `wc_get_logger()`, sources `xml-feed-for-skroutz-for-woocommerce` (lock refu
 ## Tests and checks
 
 - Dev tools in `tools/` (`composer --working-dir=tools install`). From the repo root: `composer lint`, `composer lint:security`, `composer analyse` (PHPStan, baseline in `phpstan-baseline.neon`), `composer test` (PHPUnit with Brain Monkey, config `phpunit.xml.dist`, `tests/bootstrap.php`), `composer check` (security sniffs, analyse, test).
+### The feed scenario suite (`tests/feed/`, spec 018)
+
+It builds fixture products in the local WooCommerce, runs the generation's own code (`Dicha_Skroutz_Feed_Creator::preview_products()`, then `build_xml()` on the same instance) and compares every `<product>`, `<variation>` and error code with a hand-written expectation. Local QA site only; a required step before every release (see `AGENTS.md`).
+
+- **Run** (from the WordPress root, WP-CLI phar of this site): `php wp-cli eval-file wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/tests/feed/run.php [<group>[,<group>...]]`. No group: all. Groups: `variable-core`, `variable`, `query`, `simple`, `profiles`, `hooks` (`Dicha_Skroutz_Feed_Suite_Runner::GROUPS`). An unknown group is a refusal. Keep the site idle and wp-admin closed.
+- **Exit codes:** 0 all passed; 1 a scenario or invariant failed (or a committing SQL statement was blocked); 2 refused, nothing written (not WP-CLI, not a local host or DB host, a table not InnoDB, external object cache, preview unavailable, WooCommerce inactive, empty permalinks, a wp-cron request still running, unknown group); 3 the database or files differ after the rollback. A fixture carries the meta `_dicha_skroutz_feed_suite`: after exit 3 restore from the backup or delete them.
+- **Safety:** one transaction, rolled back; before and after, `CHECKSUM TABLE` of every table, the feed folder and `WC_LOG_DIR` listings and the connection id are compared. Settings are answered by `pre_option_<name>` callbacks, never saved (no change-log entry). An unpinned `dicha_skroutz*` option read during a build is a failure. Why and how: `docs/decisions.md` -> "Feed scenario suite".
+- **Profiles:** `base`, `full`, `no-tax` (`Dicha_Skroutz_Feed_Suite_Settings`). A scenario names one and overrides single settings in `settings`.
+- **Scenario format** (`scenarios/<group>.php` returns a list of arrays; a group file may merge several files, see `simple.php`):
+  `id` (`<group>/<scenario>`), `profile`, `settings` (overrides), `hooks` (`hook => [ callable, priority, args ]`, added for this scenario only), `build` (`static fn( Dicha_Skroutz_Feed_Suite_Fixtures $f ): array`, builds the products with `$f->simple()`, `variable()`, `attribute()`, `category()`, `image()`... and returns `name => id`), `preview` (names of the products to preview), `expect` and `pinned`.
+  `expect` has `in_query` (names that must be in the query), `products` (each product a list of `[ node, value ]` pairs in file order, `variations` holds a list of such lists) and `errors` (key -> node -> code). Missing and extra products, nodes and errors fail.
+- **Placeholders** in expected strings and keys (`Dicha_Skroutz_Feed_Suite_Compare`): `{id:<name>}` the id of a built product, `{term:<name>}` a term id, `{link:<name>}` its permalink, `{qarg:<taxonomy>=<term>}` the `attribute_<taxonomy>=<slug>` query argument, `{rawarg:...}` the same without sanitizing the key, `{uploads}` the uploads base URL.
+- **Add a scenario:** write the expectation by hand from the rule (spec, Skroutz specification), never from a run (`docs/standards/testing.md` -> Comparing generated output), add it to the group file, run that group, then the whole suite. Fixture names start with `dcs-` / `DCS`; a new attribute goes through `$f->attribute()`.
+- **Pinning rule (R12):** where today's output differs from what the rule says, the expectation holds today's output and `'pinned' => 'F-UP-018-<n>: <one line>'` (the report prints it). A pinned case is a follow-up for a human; the production code does not change without Theo's approval. When the behaviour is fixed, move the expectation to the rule and empty `pinned`. Pinned today: F-UP-018-03 (custom attribute in a group id), -04 (parent-managed stock times variations), -06 (`&` and `>` entities in descriptions); F-UP-018-01 and -02 were fixed in task 1b.
+- The unit tests of the data helper getters are `tests/unit/DataHelperTest.php` (`composer test`).
+
 - Tests cover the lock, the manual-mode security (capability and nonce), the availability validation, the scheduling option hooks and the settings sanitizers. Policy: `docs/standards/testing.md`.
 
 ## Not there yet

@@ -166,3 +166,13 @@ no aliases.
   (`dicha_skroutz_feed_%` and the two `dicha_skroutz_incl_excl_mode_*`) and the scheduled actions,
   and keeps the product meta and the `uploads/dc-export-feeds/` folder. No "Delete all data"
   setting.
+- **Feed scenario suite before every release (spec 018, decided by Theo, 2026-12-14).** It builds
+  fixture products on the local QA site inside one database transaction that is rolled back, runs the
+  feed generation's own code on them and compares every node with a hand-written expectation. Run it
+  before the `chore(release)` commit, from the WordPress root, the whole suite (no group):
+  `cd /c/laragon/www/demo-wordpress && php wp-cli eval-file wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/tests/feed/run.php`.
+  Exit 0 is required; write the result (totals, pinned ids, exit code) in the release PR. The site must
+  be idle and wp-admin closed (another request writing to the database makes the database check exit 3).
+  Exit 2 is a refusal (not a local site, a table not InnoDB, ...), exit 3 means the database or files differ
+  after the rollback: stop and restore from the backup in `docs/decisions.md`. Details:
+  `docs/developer.md` → Tests and checks.
