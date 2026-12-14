@@ -152,6 +152,7 @@ Plugin slug και text domain: `xml-feed-for-skroutz-for-woocommerce`. Έκδο
 ### Το feed έχει παλιά τιμή ή λάθος δεδομένα
 
 - Έλεγχος: **Last XML feed generated at:**. Έλεγχος αν το προϊόν έχει "Skroutz Price" (meta `dicha_skroutz_feed_price`, δεν επηρεάζεται από το Global Price Increase), ή custom φίλτρα από developer (π.χ. `dicha_skroutz_feed_custom_price`).
+- "Το snippet τιμής σταμάτησε να δουλεύει": σε προϊόν με παραλλαγές με πάνω από μία ομάδα (χρώμα και μέγεθος), η τιμή κάθε ομάδας είναι πλέον η χαμηλότερη τιμή των δικών της παραλλαγών, οπότε ένα `dicha_skroutz_feed_custom_price` που αλλάζει μόνο την τιμή του γονικού προϊόντος δεν την επηρεάζει. Κλιμάκωση σε developer: το snippet πρέπει να αλλάζει και τις παραλλαγές (το φίλτρο τρέχει για καθεμία).
 - Λύση: πάτημα "Update XML feed". Αν το Skroutz κρατά παλιά δεδομένα, είναι ζήτημα της πλευράς του.
 
 ### Χρήστης δεν βλέπει ή δεν μπορεί να πατήσει το κουμπί
