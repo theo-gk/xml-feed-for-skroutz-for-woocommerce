@@ -235,8 +235,9 @@ fixing pinned behaviour no longer covers these two):
     stays `'`), HTML tags removed, entities decoded once so `&`, `>`, `<`, `"` reach Skroutz as those characters
     (the XML writer escapes them once). The same holds for every other text node that goes through the same
     clean-up; the implementer lists which nodes that is and their before/after on the demo feed.
-29. F-UP-018-07: a non-size group's `shipping_costs` is computed from that group's final `price_with_vat` (R25),
-    so the free-shipping threshold applies per group; simple, size-only and colour-only products unchanged.
+29. F-UP-018-07: a non-size group's `shipping_costs` is computed from that group's own price on the same basis
+    a simple product uses (the lowest `get_price()` of the group's variations, before markup), so the free-shipping
+    threshold applies per group exactly as for a simple product at that price; simple, size-only and colour-only products unchanged.
 30. F-UP-018-09: the runner refuses (exit 2, nothing written) when `START TRANSACTION` does not succeed.
 31. F-UP-018-10: R5's blocked list also covers `ROLLBACK`, `SAVEPOINT`, `RELEASE`, `XA` and the other statements
     that commit implicitly (`ANALYZE`, `OPTIMIZE`, `REPAIR`, `FLUSH`, `RESET`, `LOAD DATA|XML|INDEX`,
