@@ -335,6 +335,9 @@ class Dicha_Skroutz_Feed_Data_Helper {
 		$description = $this->options['description'] === 'short' ? $product->get_short_description() : $product->get_description();
 		$description = apply_filters( 'dicha_skroutz_feed_custom_description', $description, $product, $this->options['description'], $this->feed_type );
 
+		// Shortcode tags go, the text they wrap stays, nothing is rendered; then the HTML.
+		$description = Dicha_Skroutz_Feed_Shortcode_Text::strip_tags_keep_text( (string) $description );
+
 		// Plain text as the shop wrote it: tags stripped, entities decoded once, no added slashes (the XML writer escapes once).
 		$description = wp_strip_all_tags( (string) $description );
 

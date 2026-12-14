@@ -1805,7 +1805,7 @@ class Dicha_Skroutz_Feed_Creator {
 					// Exception: if additional images, then don't create sub-nodes, but add same-level nodes
 					if ( in_array( $node_name, $this->fields_in_cdata ) ) {
 						foreach ( $value as $additional_img_url ) {
-							$xml_data->addChildCData( $node_name, $this->sanitize_xml_text( $additional_img_url ) );
+							$xml_data->addChildCData( $node_name, $this->decode_for_cdata( $node_name, $this->sanitize_xml_text( $additional_img_url ) ) );
 						}
 					}
 					else {
@@ -1828,7 +1828,7 @@ class Dicha_Skroutz_Feed_Creator {
 				if ( $value === '' ) continue;
 
 				if ( in_array( $node_name, $this->fields_in_cdata ) ) {
-					$xml_data->addChildCData( $node_name, (string) $value );
+					$xml_data->addChildCData( $node_name, $this->decode_for_cdata( $node_name, (string) $value ) );
 				}
 				else {
 					// write as escaped text: addChild( $name, $value ) leaves a bare & unescaped; entities WordPress stores (&amp;) are decoded first, so they are not escaped twice
@@ -1837,6 +1837,26 @@ class Dicha_Skroutz_Feed_Creator {
 				}
 			}
 		}
+	}
+
+
+	/**
+	 * Decodes the entities of a value that goes into CDATA, once, as the non-CDATA branch does (term names are stored escaped).
+	 *
+	 * The description is not decoded again: the data helper already decoded it.
+	 *
+	 * @param string $node_name The node the value goes into.
+	 * @param string $value     The value.
+	 *
+	 * @return string
+	 */
+	private function decode_for_cdata( string $node_name, string $value ): string {
+
+		if ( 'description' === $node_name ) {
+			return $value;
+		}
+
+		return html_entity_decode( $value, ENT_QUOTES | ENT_XML1, 'UTF-8' );
 	}
 
 

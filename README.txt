@@ -132,6 +132,8 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 * Fix: Product descriptions in the feed are plain text as written in the shop: no backslash before an apostrophe, and "&" is no longer shown as "&amp;".
 * Fix: The free shipping limit is checked against the price of each product group in the feed (each colour group, and colour-only products as simple ones), using only the variations that stay in the feed, not the lowest price of the whole product.
 * Fix: Brand, colour and other names with "&" are written to the feed once, not as "&amp;amp;", and a bare "&" in a field no longer breaks the XML.
+* Fix: Category names, product titles and other fields written in CDATA with "&" (for example "Printers & Scanners") reach Skroutz as "&", not as "&amp;".
+* Fix: Shortcodes (for example WPBakery `[vc_row]`) are removed from the description in the feed and the text they wrap stays.
 * Fix: A product group by colour now shows the lowest price of its own sizes in the feed, not the lowest price of the whole product.
 * Fix: The link of a product group for attributes with Greek slugs keeps the attribute as WooCommerce writes it, and no longer carries a size argument.
 * Feature: Basic logging writes all feed runs of a day into one WooCommerce log file; full logging keeps one file per run.

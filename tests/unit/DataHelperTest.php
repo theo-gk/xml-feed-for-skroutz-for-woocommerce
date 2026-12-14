@@ -326,6 +326,24 @@ class DataHelperTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * regression: shortcode tags leave the description, the text they wrap stays, nothing is rendered (R36).
+	 */
+	public function test_description_drops_shortcode_tags_and_keeps_wrapped_text(): void {
+
+		Functions\when( 'wp_strip_all_tags' )->alias( static fn( $text ) => trim( strip_tags( $text ) ) );
+
+		$GLOBALS['shortcode_tags'] = [ 'gallery' => 'x' ];
+
+		$product = new WC_Product_Simple( [ 'description' => '[vc_row][vc_column_text]Hello[/vc_column_text][/vc_row] [gallery ids="1,2"]a [1] [[gallery]]' ] );
+
+		try {
+			$this->assertSame( 'Hello a [1] [[gallery]]', $this->helper( [ 'description' => 'long' ] )->skroutz_get_description( $product ) );
+		} finally {
+			unset( $GLOBALS['shortcode_tags'] );
+		}
+	}
+
+	/**
 	 * logic: without a free threshold every product pays the flat rate.
 	 */
 	public function test_shipping_without_free_threshold(): void {

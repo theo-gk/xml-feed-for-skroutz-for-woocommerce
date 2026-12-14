@@ -13,5 +13,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 return array_merge(
 	require __DIR__ . '/simple-money.php',
 	require __DIR__ . '/simple-data.php',
-	require __DIR__ . '/simple-fields.php'
+	require __DIR__ . '/simple-fields.php',
+	require __DIR__ . '/simple-review.php'
 );
