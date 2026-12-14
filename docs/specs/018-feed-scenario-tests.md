@@ -387,4 +387,7 @@ Decided by Theo with the approval (2026-12-14): all four as recommended below.
 
 ## Follow-ups
 
-Next: [F-UP-018-01]
+- [F-UP-018-01] Colour × size: every colour `<product>` gets `price_with_vat` from the parent's active (lowest) price; a blue group whose sizes cost 40 shows 30 while its `<variation>` nodes show 40. Pinned in `variable-core/colour-x-size`. Theo decides whether the group price should be the minimum of its own variations.
+- [F-UP-018-02] Greek-slug colour: the group link is built through `remove_query_arg()`, so the colour argument key comes out as raw Greek (`attribute_pa_dcs-χρώμα=…`) while WooCommerce writes and reads the encoded key (`attribute_pa_dcs-%cf%87…`); the product page likely does not preselect the colour. Pinned in `variable-core/greek-slugs`.
+
+Next: [F-UP-018-03]
