@@ -369,6 +369,25 @@ class Dicha_Skroutz_Feed_Suite_Fixtures {
 	}
 
 	/**
+	 * A grouped or external product, which the feed query never takes.
+	 *
+	 * @param string              $type  grouped or external.
+	 * @param array<string,mixed> $props The properties, as simple() (children for a grouped, product_url for an external).
+	 *
+	 * @return int
+	 */
+	public function other( string $type, array $props ): int {
+		$product = 'grouped' === $type ? new WC_Product_Grouped() : new WC_Product_External();
+
+		$this->fill( $product, $props );
+
+		$id               = $product->save();
+		$this->products[] = $id;
+
+		return $id;
+	}
+
+	/**
 	 * A variable product with its variations, synced as the product screen does.
 	 *
 	 * @param array<string,mixed>              $props      The parent, as simple().
