@@ -182,7 +182,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 				[ $link_base, $link_query ] = explode( '?', $link, 2 );
 
 				$link_query = preg_replace_callback( '/(?:^|&)([^=&]*[\x80-\xFF][^=&]*)/', function ( $key ) {
-					return str_replace( $key[1], urlencode( sanitize_title( $key[1] ) ), $key[0] );
+					return str_replace( $key[1], rawurlencode( sanitize_title( $key[1] ) ), $key[0] );
 				}, $link_query );
 
 				$link = $link_base . '?' . $link_query;
