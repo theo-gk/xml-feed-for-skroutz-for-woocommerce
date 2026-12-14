@@ -255,6 +255,53 @@ fixing pinned behaviour no longer covers these two):
     manufacturer and a colour term `Q&A` in default settings. The per-node free-shipping price of R29 is the lowest
     `get_price()` of the variations that stay in the feed (not hidden, no error).
 
+**Decided by Theo after the independent review (2026-12-14): Task 7.** The review session ran 30 mutations
+(27 caught) and a probe; the items below are what Theo kept. Not done, by his decision: the free-shipping
+threshold findings (they matter only in the Skroutz redirection mode, practically retired), the tie between
+categories of equal depth (M20), and the size of a simple product with several sizes (it stays the first value:
+a rare case that should not exist; `variable/size-attribute-not-for-variations` and the simple size scenarios keep
+their expectation, marked as accepted, not as a copy of the code).
+35. Values written as CDATA reach Skroutz with entities decoded exactly once, as R34 does for escaped values: a
+    category `Printers &amp; Scanners` (WordPress stores term names escaped), a colour-group `<name>` with a term
+    `Q&A`, a title attribute with `&` give `&` inside the CDATA. The same holds for the other CDATA writes of
+    `xmlProcess` (specifications, additional images). A value already decoded on its way (the description, R28)
+    is not decoded a second time. Text holding `]]>` still gives valid XML (`simple/hostile-text` keeps passing).
+    Scenarios: a simple product in a category `X & Y`; a colour × size product with a colour term `Q&A` (group
+    `<name>`, `<color>`, `<category>`); a title attribute term with `&`.
+36. Shortcodes are removed from `<description>` (long and short): the shortcode tags go (`[vc_row …]`,
+    `[/vc_column]`, `[gallery ids="1,2"]`), the text a shortcode wraps stays
+    (`[vc_column_text]Hello[/vc_column_text]` → `Hello`), nothing is rendered (no `do_shortcode()`). It covers
+    the shortcodes registered when the feed is generated and the page-builder tags that may not be registered in a
+    WP-CLI / Action Scheduler run (at least WPBakery `vc_*`, which Woodmart shops use); the implementer checks on
+    the demo site which tags are registered in WP-CLI and reports it. Bracketed text that is not a shortcode
+    (`[1]`, `[new]` with no such tag) stays. Removal happens before the HTML is stripped (R28 order otherwise
+    unchanged). Scenarios: a WPBakery-style description, a registered shortcode, plain text with brackets.
+37. The runner refuses to start (exit 2, nothing written) while the site is active: a WP-Cron run in progress
+    (`doing_cron`) or an Action Scheduler lock or claim taken in the last 3 minutes; the message names what it saw
+    and says to close wp-admin and wait. After the run, when the database check differs, the runner compares the
+    `options` rows (name + hash, captured before the run) and the Action Scheduler tables: if every difference is
+    a WP-Cron / Action Scheduler / transient lock row, it reports "site activity during the run, not suite
+    leftovers: close wp-admin and run again" (exit 3, no backup advice). Any other difference keeps exit 3 with the
+    tables and rows named and the advice to inspect them first; the backup in `docs/decisions.md` is named with
+    its date and the warning that restoring it loses every later change. `AGENTS.md` and `docs/developer.md` say
+    the same.
+38. One scenario with Greek slugs runs with the site's `sanitize_title` callbacks kept (Greeklish plugins such as
+    `autoconvert-greeklish-permalinks`), all other R8 isolation unchanged: sizes still nest, colour groups still
+    split, the group link preselects the term with the slug the plugin produced. When no such callback is
+    present, the scenario reports SKIP with the reason (never PASS) and the run still exits 0.
+39. More scenarios (expectations from the rules of this spec and Skroutz; where no rule exists, the current
+    behaviour is pinned with a new F-UP id and reported): a variation with stock −2 and backorders off (quantity
+    never negative); outlet on a variable product (parent and variation); a colour attribute on a variable parent
+    not used for variations; "Any" on a Greek-slug attribute; a variation with two size attributes; a group link
+    that keeps a `#fragment`; a tax class with two rates for Greece (the rate WooCommerce applies to a Greek
+    address without postcode); a second scenario for each rule the review saw guarded by one scenario only
+    (M05, M06, M07, M11, M13, M18, M24, M27, M30), where R35–R38 do not already add one.
+40. `variable/custom-attribute` loses its `pinned` mark: F-UP-018-03 was accepted (Theo, 2026-12-14), so its
+    output is the expectation. Every remaining pinned id is in Follow-ups.
+41. `docs/developer.md` (Tests and checks) lists what the suite knowingly does not cover: the ~30 public filters
+    without a contract scenario, WPML, YITH and Perfect Brands, fixtures saved through WP-CLI (kses applies as for
+    an admin with `unfiltered_html` off), the threshold and category-tie decisions above.
+
 ## Interfaces
 
 Production:
@@ -327,6 +374,8 @@ Unit test: `tests/unit/DataHelperTest.php` (class `DataHelperTest`). No new opti
 | 3 | logic | feed suite groups `simple`, `profiles`, `hooks` |
 | 4 | logic | `DataHelperTest` |
 | 5 | none (documentation and decisions) | |
+| 6 | logic, regression | full feed suite; `DataHelperTest` |
+| 7 | logic, regression | full feed suite; `DataHelperTest` |
 
 The supervisor runs a group with `cd /c/laragon/www/demo-wordpress && php wp-cli eval-file
 wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/tests/feed/run.php <group>` and `DataHelperTest`
@@ -380,6 +429,11 @@ expectations follow the rules of this spec, and every gap with the code is repor
    creator (description clean-up, group shipping), `tests/feed/class-feed-suite-guard.php`, the scenarios that
    pinned F-UP-018-05/06 (`tests/feed/scenarios/simple-data.php`), a group-shipping scenario under profile `full`,
    `README.txt` changelog lines, `docs/developer.md` pinned list. Tests: full suite; `DataHelperTest` if a getter changes.
+7. **Fixes and scenarios after the independent review.** R35–R41. Files: `admin/class-dc-skroutz-feed-creator.php`
+   (CDATA decode), `admin/class-dc-skroutz-feed-data-helper.php` (shortcodes), `tests/feed/class-feed-suite-guard.php`
+   and the runner/report (R37), `tests/feed/class-feed-suite-hooks.php` (R38), the scenario files, `AGENTS.md`,
+   `docs/developer.md`, `README.txt` changelog lines. Tests: full suite (each fix with a scenario that FAILs before
+   it, R32); `DataHelperTest` for the description getter.
 
 ## WooCommerce compatibility
 - HPOS: not touched (no orders).
