@@ -56,6 +56,24 @@ return [
 		'pinned'   => '',
 	],
 
+	// A class with a rate for the whole of Greece and another for one postcode: a Greek address without postcode gets the first.
+	[
+		'id'       => 'simple/vat-class-two-rates',
+		'profile'  => 'base',
+		'settings' => [ 'woocommerce_store_postcode' => '' ],
+		'hooks'    => [],
+		'build'    => static function ( Dicha_Skroutz_Feed_Suite_Fixtures $f ) use ( $make ): array {
+			return [ 'two' => $make( $f, 'DCS Vat Two Rates', [ 'tax_class' => $f->tax_class( 'dcs-two-rates', '13', [ '6' => '10551' ] ) ] ) ];
+		},
+		'preview'  => [ 'two' ],
+		'expect'   => [
+			'in_query' => [ 'two' ],
+			'products' => [ $nodes( 'two', 'DCS Vat Two Rates', [ 'vat' => '13' ] ) ],
+			'errors'   => [],
+		],
+		'pinned'   => '',
+	],
+
 	// R35: the same for the name of a title attribute term (full: material), "Wool & Silk".
 	[
 		'id'       => 'simple/title-attribute-ampersand',

@@ -489,5 +489,6 @@ Decided by Theo with the approval (2026-12-14): all four as recommended below.
 ## Follow-ups
 
 - [F-UP-018-04] A parent that manages stock gives the group quantity = parent stock × number of variations (3 × 10 = 30, not 10). Pinned in `variable/parent-managed-stock`.
+- [F-UP-018-12] A colour attribute on a variable parent that no variation uses, with several terms, is written as one colour joined with "/" in the order of the term names (`Blue/Red`). Pinned in `variable/colour-attribute-not-for-variations`.
 
-Next: [F-UP-018-12]
+Next: [F-UP-018-13]

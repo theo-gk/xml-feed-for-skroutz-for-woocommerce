@@ -216,6 +216,7 @@ return [
 	],
 
 	// The parent has a size attribute that is not used for the variations: its first value is on every product
+	// (accepted by Theo 2026-12-14, a rare case that should not exist; not a copy of the code)
 	// (the first in WooCommerce's order of the terms, by name when none has an order of its own: L, M, S).
 	[
 		'id'       => 'variable/size-attribute-not-for-variations',
@@ -601,7 +602,8 @@ return [
 	],
 
 	// A custom (non-taxonomy) attribute: the group has no term id, so its key carries the value text. The id of
-	// a group with a nested size is that key, so the product id is "<parent id>-Single".
+	// a group with a nested size is that key, so the product id is "<parent id>-Single" (F-UP-018-03, accepted by
+	// Theo 2026-12-14: this output is the expectation).
 	[
 		'id'       => 'variable/custom-attribute',
 		'profile'  => 'base',
@@ -678,7 +680,7 @@ return [
 			],
 			'errors'   => [],
 		],
-		'pinned'   => 'F-UP-018-03: the id of a group built on a custom (non-taxonomy) attribute carries the value text ("<parent id>-Single"), not a number',
+		'pinned'   => '',
 	],
 
 	// Two variations that fill the same group, and no size to nest them: the group is skipped with 80-3.

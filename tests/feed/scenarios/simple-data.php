@@ -227,7 +227,7 @@ return [
 		'pinned'   => '',
 	],
 
-	// Size: the first value of the size attribute; colours joined with "/".
+	// Size: the first value of the size attribute (accepted by Theo 2026-12-14: several sizes on a simple product should not exist); colours joined with "/".
 	[
 		'id'       => 'simple/size-and-colour',
 		'profile'  => 'base',

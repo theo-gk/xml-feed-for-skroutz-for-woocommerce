@@ -13,5 +13,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 return array_merge(
 	require __DIR__ . '/variable-grouping.php',
 	require __DIR__ . '/variable-stock.php',
-	require __DIR__ . '/variable-details.php'
+	require __DIR__ . '/variable-details.php',
+	require __DIR__ . '/variable-review.php'
 );

@@ -53,18 +53,19 @@ return [
 	},
 
 	// A <product> node list. $mid sits between mpn and quantity, $tail after the image.
-	// $options: availability (text), image (name). An empty $mpn leaves the node out.
+	// $options: availability (text), image (name), category (text). An empty $mpn leaves the node out.
 	'product'    => static function ( string $id, string $name, string $link, string $price, string $mpn, string $quantity, array $tail = [], array $mid = [], array $options = [] ) use ( $dicha_skroutz_feed_available ): array {
 		$options += [
 			'availability' => $dicha_skroutz_feed_available,
 			'image'        => 'var',
+			'category'     => 'DCS Var',
 		];
 
 		$nodes = [
 			[ 'id', $id ],
 			[ 'name', $name ],
 			[ 'link', $link ],
-			[ 'category', 'DCS Var' ],
+			[ 'category', $options['category'] ],
 			[ 'price_with_vat', $price ],
 			[ 'vat', '24' ],
 			[ 'availability', $options['availability'] ],
