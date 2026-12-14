@@ -563,4 +563,36 @@ return [
 		],
 		'pinned'   => '',
 	],
+
+	// A description typed with "&amp;lt;" is decoded once by the data helper: out of the CDATA list the writer must not decode it again (it stays the text "&lt;").
+	[
+		'id'       => 'hooks/fields-out-of-cdata-entities',
+		'profile'  => 'base',
+		'settings' => [],
+		'hooks'    => [
+			'dicha_skroutz_feed_fields_in_cdata' => [
+				static fn( $fields ) => array_values( array_diff( (array) $fields, [ 'description' ] ) ),
+				10,
+				1,
+			],
+		],
+		'build'    => static function ( Dicha_Skroutz_Feed_Suite_Fixtures $f ) use ( $smake ): array {
+			kses_remove_filters();
+
+			try {
+				$id = $smake( $f, 'DCS Esc Entity', [ 'short_description' => 'Use &amp;lt; for less than' ] );
+			} finally {
+				kses_init();
+			}
+
+			return [ 'text' => $id ];
+		},
+		'preview'  => [ 'text' ],
+		'expect'   => [
+			'in_query' => [ 'text' ],
+			'products' => [ $snodes( 'text', 'DCS Esc Entity', [ 'description' => 'Use &lt; for less than' ] ) ],
+			'errors'   => [],
+		],
+		'pinned'   => '',
+	],
 ];

@@ -1833,7 +1833,7 @@ class Dicha_Skroutz_Feed_Creator {
 				else {
 					// write as escaped text: addChild( $name, $value ) leaves a bare & unescaped; entities WordPress stores (&amp;) are decoded first, so they are not escaped twice
 					$child    = $xml_data->addChild( $node_name );
-					$child[0] = html_entity_decode( (string) $value, ENT_QUOTES | ENT_XML1, 'UTF-8' );
+					$child[0] = $this->decode_for_cdata( $node_name, (string) $value );
 				}
 			}
 		}
@@ -1841,7 +1841,7 @@ class Dicha_Skroutz_Feed_Creator {
 
 
 	/**
-	 * Decodes the entities of a value that goes into CDATA, once, as the non-CDATA branch does (term names are stored escaped).
+	 * Decodes the entities of a value once, for the CDATA and the escaped-text branch alike (term names are stored escaped).
 	 *
 	 * The description is not decoded again: the data helper already decoded it.
 	 *

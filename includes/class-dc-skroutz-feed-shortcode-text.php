@@ -37,7 +37,7 @@ class Dicha_Skroutz_Feed_Shortcode_Text {
 			$names[] = preg_quote( (string) $tag, '/' );
 		}
 
-		$pattern = '/(?<!\[)\[\/?(?:' . implode( '|', $names ) . ')(?=[\s\]\/])(?:"[^"]*"|\'[^\']*\'|[^\]"\'])*\](?!\])/';
+		$pattern = '/(?<!\[)\[\/?(?:' . implode( '|', $names ) . ')(?=[\s\]\/])(?:"[^"]*+"|\'[^\']*+\'|[^\]"\']++)*+\](?!\])/';
 		$result  = preg_replace( $pattern, '', $text );
 
 		return null === $result ? $text : $result;

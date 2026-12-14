@@ -344,6 +344,24 @@ class DataHelperTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * regression: a shortcode tag with a very long unquoted attribute is removed, the regex does not hit the PCRE JIT stack limit (F-UP-018-13).
+	 */
+	public function test_description_drops_shortcode_tag_with_very_long_attribute(): void {
+
+		Functions\when( 'wp_strip_all_tags' )->alias( static fn( $text ) => trim( strip_tags( $text ) ) );
+
+		$GLOBALS['shortcode_tags'] = [ 'gallery' => 'x' ];
+
+		$product = new WC_Product_Simple( [ 'description' => 'before [gallery ids=' . str_repeat( 'a', 20000 ) . '] after' ] );
+
+		try {
+			$this->assertSame( 'before  after', $this->helper( [ 'description' => 'long' ] )->skroutz_get_description( $product ) );
+		} finally {
+			unset( $GLOBALS['shortcode_tags'] );
+		}
+	}
+
+	/**
 	 * logic: without a free threshold every product pays the flat rate.
 	 */
 	public function test_shipping_without_free_threshold(): void {
