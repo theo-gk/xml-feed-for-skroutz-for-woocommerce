@@ -62,6 +62,13 @@ class Dicha_Skroutz_Feed_Suite_Fixtures {
 	private array $products = [];
 
 	/**
+	 * How many products and parents were given a creation date, so each is one second older than the one before.
+	 *
+	 * @var int
+	 */
+	private int $dated = 0;
+
+	/**
 	 * Starts a scenario: its names are its own.
 	 *
 	 * @return void
@@ -457,6 +464,8 @@ class Dicha_Skroutz_Feed_Suite_Fixtures {
 				'catalog_visibility' => 'visible',
 				'tax_class'          => $this->tax_class( self::DEFAULT_TAX_CLASS, '24' ),
 				'slug'               => $this->slug( (string) ( $props['name'] ?? 'product' ) ),
+				// The feed lists the newest first: the products of a scenario come in the order they were made.
+				'date_created'       => time() - 3600 - $this->dated++,
 			];
 		}
 
