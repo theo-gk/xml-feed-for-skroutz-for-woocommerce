@@ -587,6 +587,11 @@ class Dicha_Skroutz_Feed_Creator {
 							$this->get_variations_group_data( $product, $variations_group['group_variations'], $has_size_variations, $groups_skus_list, $groups_count ),
 						);
 
+						// a group without sizes has its own final price: the free shipping threshold applies to it
+						if ( ! $has_size_variations && isset( $node_data['price_with_vat'] ) && is_numeric( $node_data['price_with_vat'] ) ) {
+							$node_data['shipping_costs'] = $this->data_helper->skroutz_get_shipping( $product, $node_data['price_with_vat'] );
+						}
+
 						$node_data += $optional_nodes;
 						$node_data += $this->entry_fields->for_group( $entry_parent_values, $this->entry_group_outlet );
 						$node_data += $this->specifications->for_group( $specs_parent_values, $variations_group['group_variations'], $node_data );

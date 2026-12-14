@@ -537,7 +537,7 @@ return [
 		'pinned'   => '',
 	],
 
-	// The rule: a description is written as the shop owner typed it, without its HTML. An apostrophe is a backslash and an apostrophe today.
+	// The rule: a description is written as the shop owner typed it, without its HTML. An apostrophe stays an apostrophe.
 	[
 		'id'       => 'simple/description-apostrophe',
 		'profile'  => 'base',
@@ -557,13 +557,12 @@ return [
 		'preview'  => [ 'text' ],
 		'expect'   => [
 			'in_query' => [ 'text' ],
-			'products' => [ $nodes( 'text', 'DCS Desc Apostrophe', [ 'description' => "It\\'s a pan" ] ) ],
+			'products' => [ $nodes( 'text', 'DCS Desc Apostrophe', [ 'description' => "It's a pan" ] ) ],
 			'errors'   => [],
 		],
-		'pinned'   => "F-UP-018-05: wp_filter_nohtml_kses() adds slashes, so the description of the feed has \\' for every apostrophe",
 	],
 
-	// The rule as above. "&" and ">" are written as the HTML entities &amp; and &gt;, which XML then escapes once more, today.
+	// The rule as above. "&" and ">" reach the feed as typed (XML escapes them once).
 	[
 		'id'       => 'simple/description-ampersand',
 		'profile'  => 'base',
@@ -583,9 +582,8 @@ return [
 		'preview'  => [ 'text' ],
 		'expect'   => [
 			'in_query' => [ 'text' ],
-			'products' => [ $nodes( 'text', 'DCS Desc Ampersand', [ 'description' => 'Fish &amp; chips ]]&gt; end' ] ) ],
+			'products' => [ $nodes( 'text', 'DCS Desc Ampersand', [ 'description' => 'Fish & chips ]]> end' ] ) ],
 			'errors'   => [],
 		],
-		'pinned'   => 'F-UP-018-06: wp_filter_nohtml_kses() turns "&" and ">" of a description into entities, so Skroutz shows &amp; for every &',
 	],
 ];

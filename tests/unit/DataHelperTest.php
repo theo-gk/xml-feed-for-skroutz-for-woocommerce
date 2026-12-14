@@ -302,6 +302,30 @@ class DataHelperTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * regression: a group's own final price decides the free shipping, not the price of the product given (F-UP-018-07).
+	 */
+	public function test_shipping_uses_the_given_group_price(): void {
+
+		$helper = $this->helper( [ 'flat_rate' => '3.50', 'flat_rate_free' => '50' ] );
+		$parent = new WC_Product_Simple( [ 'price' => '20' ] );
+
+		$this->assertSame( 0, $helper->skroutz_get_shipping( $parent, '54.56' ) );
+		$this->assertSame( '3.5', $helper->skroutz_get_shipping( $parent, '27.28' ) );
+	}
+
+	/**
+	 * regression: a description is plain text as written: no tags, no added slashes, entities decoded once (F-UP-018-05, -06).
+	 */
+	public function test_description_is_plain_text_as_written(): void {
+
+		Functions\when( 'wp_strip_all_tags' )->alias( static fn( $text ) => trim( strip_tags( $text ) ) );
+
+		$product = new WC_Product_Simple( [ 'description' => '<p>It\'s &amp; "ok" &gt; 1</p>' ] );
+
+		$this->assertSame( 'It\'s & "ok" > 1', $this->helper( [ 'description' => 'long' ] )->skroutz_get_description( $product ) );
+	}
+
+	/**
 	 * logic: without a free threshold every product pays the flat rate.
 	 */
 	public function test_shipping_without_free_threshold(): void {

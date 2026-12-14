@@ -727,4 +727,51 @@ return [
 		],
 		'pinned'   => '',
 	],
+
+	// Shipping 3.50, free from 50 (profile full): each colour group (no size) decides by its own final price, not by the
+	// lowest price of the parent. Red 20 -> 27.28 stays at 3.50; Blue 40 -> 54.56 is above the threshold, so it is free (0).
+	[
+		'id'       => 'variable/group-shipping-threshold',
+		'profile'  => 'full',
+		'settings' => [
+			'dicha_skroutz_feed_size_default_one_size' => '',
+		],
+		'hooks'    => [],
+		'build'    => static function ( Dicha_Skroutz_Feed_Suite_Fixtures $f ) use ( $tax, $att, $make ): array {
+			$t = $tax( $f );
+
+			return $make(
+				$f,
+				'DCS Gship',
+				'DCS-GSHIP',
+				[ $t['colour'] => $att( [ 'Red', 'Blue' ] ) ],
+				[
+					'gship-red'  => [
+						'attributes'     => [ $t['colour'] => 'Red' ],
+						'sku'            => 'DCS-GSHIP-RED',
+						'regular_price'  => '20',
+						'manage_stock'   => true,
+						'stock_quantity' => 5,
+					],
+					'gship-blue' => [
+						'attributes'     => [ $t['colour'] => 'Blue' ],
+						'sku'            => 'DCS-GSHIP-BLUE',
+						'regular_price'  => '40',
+						'manage_stock'   => true,
+						'stock_quantity' => 6,
+					],
+				]
+			);
+		},
+		'preview'  => [ 'p' ],
+		'expect'   => [
+			'in_query' => [ 'p' ],
+			'products' => [
+				$product( '{id:gship-red}', 'DCS Gship Red', '{link:p}?{qarg:pa_dcs-colour=Red}', '27.28', 'DCS-GSHIP-RED', '5', [ [ 'color', 'Red' ] ], [ [ 'shipping_costs', '3.5' ] ], [ 'availability' => 'Διαθέσιμο από 1 έως 3 ημέρες' ] ),
+				$product( '{id:gship-blue}', 'DCS Gship Blue', '{link:p}?{qarg:pa_dcs-colour=Blue}', '54.56', 'DCS-GSHIP-BLUE', '6', [ [ 'color', 'Blue' ] ], [ [ 'shipping_costs', '0' ] ], [ 'availability' => 'Διαθέσιμο από 1 έως 3 ημέρες' ] ),
+			],
+			'errors'   => [],
+		],
+		'pinned'   => '',
+	],
 ];

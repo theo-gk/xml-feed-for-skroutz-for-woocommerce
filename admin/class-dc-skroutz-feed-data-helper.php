@@ -335,7 +335,10 @@ class Dicha_Skroutz_Feed_Data_Helper {
 		$description = $this->options['description'] === 'short' ? $product->get_short_description() : $product->get_description();
 		$description = apply_filters( 'dicha_skroutz_feed_custom_description', $description, $product, $this->options['description'], $this->feed_type );
 
-		return wp_filter_nohtml_kses( $description );
+		// Plain text as the shop wrote it: tags stripped, entities decoded once, no added slashes (the XML writer escapes once).
+		$description = wp_strip_all_tags( (string) $description );
+
+		return html_entity_decode( $description, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	}
 
 
@@ -566,19 +569,22 @@ class Dicha_Skroutz_Feed_Data_Helper {
 
 
 	/**
-	 * Getter for product weight.
+	 * Getter for product shipping costs.
 	 *
-	 * @param WC_Product $product The product.
+	 * @param WC_Product      $product The product.
+	 * @param float|int|null  $price   The price to compare with the free shipping threshold (a variation group's final price); null uses the product price.
 	 *
 	 * @return float|int|string
 	 */
-	public function skroutz_get_shipping( WC_Product $product ) {
+	public function skroutz_get_shipping( WC_Product $product, $price = null ) {
 
 		$shipping = '';
 
 		if ( isset( $this->options['flat_rate'] ) && $this->options['flat_rate'] != '' ) {
 
-			if ( ! empty( $this->options['flat_rate_free'] ) && floatval( $product->get_price() ) >= floatval( $this->options['flat_rate_free'] ) ) {
+			$compare_price = null === $price ? $product->get_price() : $price;
+
+			if ( ! empty( $this->options['flat_rate_free'] ) && floatval( $compare_price ) >= floatval( $this->options['flat_rate_free'] ) ) {
 				$shipping = 0;
 			}
 			else {
