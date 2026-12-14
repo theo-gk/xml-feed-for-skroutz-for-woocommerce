@@ -894,4 +894,104 @@ return [
 		],
 		'pinned'   => '',
 	],
+
+	// Colour x size, free from 50: the 40 size is out of stock (hide off, error 10-1, dropped), so the Red group is priced and shipped by the
+	// 60 that stays in the feed, not by the 40 that is gone: free shipping (0). Blue has no dropped size.
+	[
+		'id'       => 'variable/group-shipping-threshold-dropped-size',
+		'profile'  => 'full',
+		'settings' => [ 'woocommerce_hide_out_of_stock_items' => 'no' ],
+		'hooks'    => [],
+		'build'    => static function ( Dicha_Skroutz_Feed_Suite_Fixtures $f ) use ( $tax, $att, $make ): array {
+			$t = $tax( $f );
+
+			return $make(
+				$f,
+				'DCS Gshipd',
+				'DCS-GSHIPD',
+				[
+					$t['colour'] => $att( [ 'Red', 'Blue' ] ),
+					$t['size']   => $att( [ 'S', 'M' ] ),
+				],
+				[
+					'gd-red-s'  => [
+						'attributes'     => [
+							$t['colour'] => 'Red',
+							$t['size']   => 'S',
+						],
+						'sku'            => 'DCS-GSHIPD-RS',
+						'regular_price'  => '60',
+						'manage_stock'   => true,
+						'stock_quantity' => 3,
+					],
+					'gd-red-m'  => [
+						'attributes'     => [
+							$t['colour'] => 'Red',
+							$t['size']   => 'M',
+						],
+						'regular_price'  => '40',
+						'manage_stock'   => true,
+						'stock_quantity' => 0,
+					],
+					'gd-blue-s' => [
+						'attributes'     => [
+							$t['colour'] => 'Blue',
+							$t['size']   => 'S',
+						],
+						'regular_price'  => '70',
+						'manage_stock'   => true,
+						'stock_quantity' => 5,
+					],
+				]
+			);
+		},
+		'preview'  => [ 'p' ],
+		'expect'   => [
+			'in_query' => [ 'p' ],
+			'products' => [
+				$product(
+					'{id:p}-{term:red}',
+					'DCS Gshipd Red',
+					'{link:p}?{qarg:pa_dcs-colour=Red}',
+					'81.84',
+					'DCS-GSHIPD-RS',
+					'3',
+					[
+						[ 'color', 'Red' ],
+						[ 'size', 'S' ],
+						[
+							'variations',
+							[
+								$var( 'gd-red-s', 'S', '3', '81.84', '{qarg:pa_dcs-colour=Red}&{qarg:pa_dcs-size=S}', 'DCS-GSHIPD-RS', 'Διαθέσιμο από 1 έως 3 ημέρες' ),
+							],
+						],
+					],
+					[ [ 'shipping_costs', '0' ] ],
+					[ 'availability' => 'Διαθέσιμο από 1 έως 3 ημέρες' ]
+				),
+				$product(
+					'{id:p}-{term:blue}',
+					'DCS Gshipd Blue',
+					'{link:p}?{qarg:pa_dcs-colour=Blue}',
+					'95.48',
+					'DCS-GSHIPD',
+					'5',
+					[
+						[ 'color', 'Blue' ],
+						[ 'size', 'S' ],
+						[
+							'variations',
+							[
+								$var( 'gd-blue-s', 'S', '5', '95.48', '{qarg:pa_dcs-colour=Blue}&{qarg:pa_dcs-size=S}', '', 'Διαθέσιμο από 1 έως 3 ημέρες' ),
+							],
+						],
+					],
+					[ [ 'shipping_costs', '0' ] ],
+					[ 'availability' => 'Διαθέσιμο από 1 έως 3 ημέρες' ]
+				),
+			],
+			'errors'   => [ '{id:gd-red-m}' => [ 'quantity' => '10-1' ] ],
+		],
+		'pinned'   => '',
+	],
 ];

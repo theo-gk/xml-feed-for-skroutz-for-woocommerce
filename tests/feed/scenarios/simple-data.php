@@ -109,6 +109,38 @@ return [
 		'pinned'   => '',
 	],
 
+	// Terms with "&" are stored by WordPress as "&amp;" (term name sanitising): the feed writes the plain "&" once, not "&amp;amp;".
+	[
+		'id'       => 'simple/term-names-with-ampersand',
+		'profile'  => 'base',
+		'settings' => [],
+		'hooks'    => [],
+		'build'    => static function ( Dicha_Skroutz_Feed_Suite_Fixtures $f ) use ( $make, $att ): array {
+			$brand  = $f->attribute( 'dcs-brand', 'Brand', [ 'Dolce & Gabbana' ] );
+			$colour = $f->attribute( 'dcs-colour', 'Colour', [ 'Q&A' ] );
+
+			return [
+				'amp' => $make(
+					$f,
+					'DCS Amp Terms',
+					[
+						'attributes' => [
+							$brand  => $att( [ 'Dolce & Gabbana' ] ),
+							$colour => $att( [ 'Q&A' ] ),
+						],
+					]
+				),
+			];
+		},
+		'preview'  => [ 'amp' ],
+		'expect'   => [
+			'in_query' => [ 'amp' ],
+			'products' => [ $nodes( 'amp', 'DCS Amp Terms', [ 'manufacturer' => 'Dolce & Gabbana', 'color' => 'Q&A' ] ) ],
+			'errors'   => [],
+		],
+		'pinned'   => '',
+	],
+
 	// MPN is the SKU. With the EAN field off the EAN is the product's GTIN (the field's meta is ignored).
 	[
 		'id'       => 'simple/mpn-ean-field-off',

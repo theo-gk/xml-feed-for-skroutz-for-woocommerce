@@ -575,6 +575,8 @@ class Dicha_Skroutz_Feed_Creator {
 
 					foreach ( $variations_groups as $variations_group ) {
 
+						$group_lowest_price = 0.0;
+
 						$this->entry_group_outlet = $this->entry_fields->group_outlet( $entry_parent_values['outlet'], $variations_group['group_variations'] );
 
 						// gather variable (parent) product data
@@ -584,13 +586,12 @@ class Dicha_Skroutz_Feed_Creator {
 								'name' => $variations_group['group_name']
 							],
 							$parent_level_data,
-							$this->get_variations_group_data( $product, $variations_group['group_variations'], $has_size_variations, $groups_skus_list, $groups_count ),
+							$this->get_variations_group_data( $product, $variations_group['group_variations'], $has_size_variations, $groups_skus_list, $groups_count, $group_lowest_price ),
 						);
 
 						// a colour group (with or without sizes) has its own price: the free shipping threshold applies to the lowest price of its variations, as for a simple product
 						if ( ! $has_size_variations || $groups_count > 1 ) {
-							$group_prices                = array_map( static fn( $variation ) => (float) $variation->get_price(), $variations_group['group_variations'] );
-							$node_data['shipping_costs'] = $this->data_helper->skroutz_get_shipping( $product, min( $group_prices ) );
+							$node_data['shipping_costs'] = $this->data_helper->skroutz_get_shipping( $product, $group_lowest_price );
 						}
 
 						$node_data += $optional_nodes;
@@ -979,10 +980,11 @@ class Dicha_Skroutz_Feed_Creator {
 	 * @param bool                   $has_size_variations True if parent product has "size" variation attributes
 	 * @param array                  $groups_skus_list    A list with unique group SKUs
 	 * @param int                    $groups_count        The total number of variation groups
+	 * @param float                  $lowest_price        Output: the lowest get_price() of the variations that stay in the feed
 	 *
 	 * @return array
 	 */
-	private function get_variations_group_data( WC_Product_Variable $parent_product, array $group_variations, bool $has_size_variations, array &$groups_skus_list, int $groups_count ): array {
+	private function get_variations_group_data( WC_Product_Variable $parent_product, array $group_variations, bool $has_size_variations, array &$groups_skus_list, int $groups_count, float &$lowest_price = 0.0 ): array {
 
 		// Protect against product data error - All groups with no size vars, should have exactly 1 group variation
 		// Usually with variations not showing in product page because their variations attributes were removed
@@ -1028,6 +1030,7 @@ class Dicha_Skroutz_Feed_Creator {
 
 		// if variations have "skroutz price" (triggers parent price recalculation in the end)
 		$variations_have_skroutz_price = false;
+		$kept_prices                   = [];
 
 		foreach ( $group_variations as $variation ) {
 
@@ -1092,6 +1095,8 @@ class Dicha_Skroutz_Feed_Creator {
 
 			// Add variation quantity to group quantity
 			$group_quantity += $variation_quantity;
+
+			$kept_prices[] = (float) $variation->get_price();
 
 
 			if ( empty( $group_sku ) ) {
@@ -1186,6 +1191,8 @@ class Dicha_Skroutz_Feed_Creator {
 			}
 		}
 
+
+		$lowest_price = empty( $kept_prices ) ? 0.0 : min( $kept_prices );
 
 		// if group sku empty, then all variations have no sku in their own tab, so get from parent
 		if ( empty( $group_sku ) ) {
@@ -1804,7 +1811,7 @@ class Dicha_Skroutz_Feed_Creator {
 					else {
 						foreach ( $value as $additional_img_url ) {
 							$child    = $xml_data->addChild( $node_name );
-							$child[0] = $this->sanitize_xml_text( $additional_img_url );
+							$child[0] = html_entity_decode( (string) $this->sanitize_xml_text( $additional_img_url ), ENT_QUOTES | ENT_XML1, 'UTF-8' );
 						}
 					}
 				}
@@ -1824,9 +1831,9 @@ class Dicha_Skroutz_Feed_Creator {
 					$xml_data->addChildCData( $node_name, (string) $value );
 				}
 				else {
-					// write as escaped text: addChild( $name, $value ) leaves a bare & unescaped
+					// write as escaped text: addChild( $name, $value ) leaves a bare & unescaped; entities WordPress stores (&amp;) are decoded first, so they are not escaped twice
 					$child    = $xml_data->addChild( $node_name );
-					$child[0] = (string) $value;
+					$child[0] = html_entity_decode( (string) $value, ENT_QUOTES | ENT_XML1, 'UTF-8' );
 				}
 			}
 		}
