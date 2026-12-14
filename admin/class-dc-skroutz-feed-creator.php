@@ -1583,42 +1583,21 @@ class Dicha_Skroutz_Feed_Creator {
 	 */
 	private function saveXML(): void {
 
-		require_once 'mod_simplexml.php';
-
 		echo "#========================================================================#\n";
 		echo "-> Saving Products XML...\n";
 
-		$data_for_export = [];
+		$created_at = '';
 
 		try {
-			$dt = new DateTime( 'now', new DateTimeZone( 'Europe/Athens' ) );
-			$data_for_export['created_at'] = $dt->format( 'Y-m-d H:i:s' );
+			$dt         = new DateTime( 'now', new DateTimeZone( 'Europe/Athens' ) );
+			$created_at = $dt->format( 'Y-m-d H:i:s' );
 		}
 		catch ( Exception $e ) {}
 
-		$data_for_export['products'] = $this->products_for_export;
-
-		$this->decide_nodes_for_cdata();
-
-		// creating object of SimpleXMLElement
-		$xml_data = new Dicha_SimpleXMLElement_Extension( '<?xml version="1.0" encoding="UTF-8"?><mywebstore></mywebstore>' );
-
-		// function call to convert array to xml
-		$this->xmlProcess( $data_for_export, $xml_data );
-
-		$dom                     = new DOMDocument( '1.0' );
-		$dom->preserveWhiteSpace = false;
-		$dom->formatOutput       = apply_filters( 'dicha_skroutz_feed_format_output', true, $this->feed_type );
-		$xml_string = $xml_data->asXML();
-		unset( $xml_data );
-		$previous_errors = libxml_use_internal_errors( true );
-		$loaded          = $dom->loadXML( $xml_string, LIBXML_PARSEHUGE );
-		libxml_clear_errors();
-		libxml_use_internal_errors( $previous_errors );
-		unset( $xml_string );
+		$xml_datas = $this->build_xml( $this->products_for_export, $created_at );
 
 		// keep the previous feed when the new one is not valid XML
-		if ( ! $loaded ) {
+		if ( null === $xml_datas ) {
 			$this->xml_creation_errors[] = 'The feed is not valid XML, the previous file is kept';
 			return;
 		}
@@ -1649,9 +1628,6 @@ class Dicha_Skroutz_Feed_Creator {
 
 		$feed_filename = Dicha_Skroutz_Feed_Paths::get_feed_filename( $this->feed_type ) . '.xml';
 		$filename_with_path = $xml_location_path . $feed_filename;
-
-		// save XML
-		$xml_datas = $dom->saveXML();
 
 		// write to temporary files and rename them over the final ones when complete, so nobody downloads a half-written feed
 		$tmp_suffix   = '.' . wp_generate_password( 8, false ) . '.tmp';
@@ -1707,6 +1683,51 @@ class Dicha_Skroutz_Feed_Creator {
 
 		// save last successful run time in UTC timestamp
 		update_option( 'dicha_skroutz_feed_last_run', current_time( 'timestamp', true ), false );
+	}
+
+
+	/**
+	 * Builds the whole feed document from the product nodes. Writes no file, option or log.
+	 *
+	 * @param array  $nodes      The product nodes (the `nodes` of preview_products()).
+	 * @param string $created_at The created_at time (Y-m-d H:i:s, Europe/Athens), empty for no created_at node.
+	 *
+	 * @return string|null The XML document, or null when it is not well-formed.
+	 */
+	public function build_xml( array $nodes, string $created_at = '' ): ?string {
+
+		require_once 'mod_simplexml.php';
+
+		$this->decide_nodes_for_cdata();
+
+		// creating object of SimpleXMLElement
+		$xml_data = new Dicha_SimpleXMLElement_Extension( '<?xml version="1.0" encoding="UTF-8"?><mywebstore></mywebstore>' );
+
+		// function call to convert array to xml
+		if ( '' !== $created_at ) {
+			$this->xmlProcess( [ 'created_at' => $created_at ], $xml_data );
+		}
+
+		$this->xmlProcess( [ 'products' => $nodes ], $xml_data );
+
+		$dom                     = new DOMDocument( '1.0' );
+		$dom->preserveWhiteSpace = false;
+		$dom->formatOutput       = apply_filters( 'dicha_skroutz_feed_format_output', true, $this->feed_type );
+		$xml_string              = $xml_data->asXML();
+		unset( $xml_data );
+		$previous_errors = libxml_use_internal_errors( true );
+		$loaded          = $dom->loadXML( $xml_string, LIBXML_PARSEHUGE );
+		libxml_clear_errors();
+		libxml_use_internal_errors( $previous_errors );
+		unset( $xml_string );
+
+		if ( ! $loaded ) {
+			return null;
+		}
+
+		$xml = $dom->saveXML();
+
+		return false === $xml ? null : $xml;
 	}
 
 
