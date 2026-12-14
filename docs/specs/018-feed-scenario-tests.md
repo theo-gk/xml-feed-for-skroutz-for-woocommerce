@@ -406,4 +406,7 @@ Decided by Theo with the approval (2026-12-14): all four as recommended below.
 ## Follow-ups
 
 
-Next: [F-UP-018-03]
+- [F-UP-018-03] A group built on a custom (non-taxonomy) attribute carries the value text in its id (`<parent id>-Single`), not a number. Pinned in `variable/custom-attribute`.
+- [F-UP-018-04] A parent that manages stock gives the group quantity = parent stock × number of variations (3 × 10 = 30, not 10). Pinned in `variable/parent-managed-stock`.
+
+Next: [F-UP-018-05]
