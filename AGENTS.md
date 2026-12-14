@@ -173,6 +173,10 @@ no aliases.
   `cd /c/laragon/www/demo-wordpress && php wp-cli eval-file wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/tests/feed/run.php`.
   Exit 0 is required; write the result (totals, pinned ids, exit code) in the release PR. The site must
   be idle and wp-admin closed (another request writing to the database makes the database check exit 3).
-  Exit 2 is a refusal (not a local site, a table not InnoDB, ...), exit 3 means the database or files differ
-  after the rollback: stop and restore from the backup in `docs/decisions.md`. Details:
+  Exit 2 is a refusal (not a local site, a table not InnoDB, a WP-Cron run or an Action Scheduler lock or claim
+  of the last 3 minutes, ...): close wp-admin, wait and run again. Exit 3 means the database or files differ after
+  the rollback. If the report says "site activity during the run, not suite leftovers" (only WP-Cron, Action
+  Scheduler and lock rows), close wp-admin and run again. For any other difference inspect the named tables and
+  rows first; the backup in `docs/decisions.md` (2026-12-14) holds the database of that day, restoring it loses
+  every later change, so restore only when the rows are suite leftovers. Details:
   `docs/developer.md` → Tests and checks.

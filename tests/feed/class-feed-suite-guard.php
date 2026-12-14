@@ -455,7 +455,7 @@ class Dicha_Skroutz_Feed_Suite_Guard {
 			}
 		}
 
-		return array_slice( $lines, 0, 15 );
+		return count( $lines ) > 15 ? array_merge( array_slice( $lines, 0, 15 ), [ '  ... and ' . ( count( $lines ) - 15 ) . ' more options' ] ) : $lines;
 	}
 
 	/**
@@ -495,8 +495,12 @@ class Dicha_Skroutz_Feed_Suite_Guard {
 		if ( [] === $database ) {
 			$text .= 'Database check: PASS (' . count( $this->before_sums ) . " tables, same connection)\n";
 		} else {
-			$text .= "Database check: FAIL\n  " . implode( "\n  ", $database ) . "\n"
-				. "  fixtures carry the meta `_dicha_skroutz_feed_suite`; restore from the backup or delete them\n";
+			global $wpdb;
+
+			$text .= "Database check: FAIL\n  " . implode( "\n  ", $database ) . "\n";
+			$text .= Dicha_Skroutz_Feed_Suite_Activity::only_activity( $database, $wpdb->prefix )
+				? "  Site activity during the run, not suite leftovers: close wp-admin and run again.\n"
+				: "  Inspect these tables and rows first (fixtures carry the meta `_dicha_skroutz_feed_suite`). The backup in docs/decisions.md (InnoDB conversion, 2026-12-14) is the database of that day: restoring it loses every later change, so restore only when the rows are suite leftovers.\n";
 		}
 
 		if ( [] === $files ) {

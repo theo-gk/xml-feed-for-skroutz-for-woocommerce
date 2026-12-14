@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-foreach ( [ 'guard', 'settings', 'hooks', 'fixtures', 'xml', 'compare', 'report', 'runner' ] as $dicha_skroutz_feed_suite_part ) {
+foreach ( [ 'activity', 'guard', 'settings', 'hooks', 'fixtures', 'xml', 'compare', 'report', 'runner' ] as $dicha_skroutz_feed_suite_part ) {
 	require_once __DIR__ . '/class-feed-suite-' . $dicha_skroutz_feed_suite_part . '.php';
 }
 
