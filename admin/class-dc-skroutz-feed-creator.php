@@ -587,8 +587,8 @@ class Dicha_Skroutz_Feed_Creator {
 							$this->get_variations_group_data( $product, $variations_group['group_variations'], $has_size_variations, $groups_skus_list, $groups_count ),
 						);
 
-						// a group without sizes has its own price: the free shipping threshold applies to the lowest price of its variations, as for a simple product
-						if ( ! $has_size_variations ) {
+						// a colour group (with or without sizes) has its own price: the free shipping threshold applies to the lowest price of its variations, as for a simple product
+						if ( ! $has_size_variations || $groups_count > 1 ) {
 							$group_prices                = array_map( static fn( $variation ) => (float) $variation->get_price(), $variations_group['group_variations'] );
 							$node_data['shipping_costs'] = $this->data_helper->skroutz_get_shipping( $product, min( $group_prices ) );
 						}
@@ -1803,7 +1803,8 @@ class Dicha_Skroutz_Feed_Creator {
 					}
 					else {
 						foreach ( $value as $additional_img_url ) {
-							$xml_data->addChild( $node_name, $this->sanitize_xml_text( $additional_img_url ) );
+							$child    = $xml_data->addChild( $node_name );
+							$child[0] = $this->sanitize_xml_text( $additional_img_url );
 						}
 					}
 				}
@@ -1823,7 +1824,9 @@ class Dicha_Skroutz_Feed_Creator {
 					$xml_data->addChildCData( $node_name, (string) $value );
 				}
 				else {
-					$xml_data->addChild( $node_name, (string) $value );
+					// write as escaped text: addChild( $name, $value ) leaves a bare & unescaped
+					$child    = $xml_data->addChild( $node_name );
+					$child[0] = (string) $value;
 				}
 			}
 		}

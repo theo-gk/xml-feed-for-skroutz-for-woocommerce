@@ -783,4 +783,115 @@ return [
 		],
 		'pinned'   => '',
 	],
+
+	// Colour x size (profile full), shipping 3.50, free from 50: each colour group decides by the lowest price of its own variations before markup
+	// and VAT, not by the lowest price of the parent. Red (20, 30) is below 50 and pays 3.50; Blue (60, 70) is above it, so it is free (0).
+	[
+		'id'       => 'variable/group-shipping-threshold-sizes',
+		'profile'  => 'full',
+		'settings' => [],
+		'hooks'    => [],
+		'build'    => static function ( Dicha_Skroutz_Feed_Suite_Fixtures $f ) use ( $tax, $att, $make ): array {
+			$t = $tax( $f );
+
+			return $make(
+				$f,
+				'DCS Gships',
+				'DCS-GSHIPS',
+				[
+					$t['colour'] => $att( [ 'Red', 'Blue' ] ),
+					$t['size']   => $att( [ 'S', 'M' ] ),
+				],
+				[
+					'gs-red-s'  => [
+						'attributes'     => [
+							$t['colour'] => 'Red',
+							$t['size']   => 'S',
+						],
+						'sku'            => 'DCS-GSHIPS-RS',
+						'regular_price'  => '20',
+						'manage_stock'   => true,
+						'stock_quantity' => 3,
+					],
+					'gs-red-m'  => [
+						'attributes'     => [
+							$t['colour'] => 'Red',
+							$t['size']   => 'M',
+						],
+						'regular_price'  => '30',
+						'manage_stock'   => true,
+						'stock_quantity' => 4,
+					],
+					'gs-blue-s' => [
+						'attributes'     => [
+							$t['colour'] => 'Blue',
+							$t['size']   => 'S',
+						],
+						'regular_price'  => '60',
+						'manage_stock'   => true,
+						'stock_quantity' => 5,
+					],
+					'gs-blue-m' => [
+						'attributes'     => [
+							$t['colour'] => 'Blue',
+							$t['size']   => 'M',
+						],
+						'regular_price'  => '70',
+						'manage_stock'   => true,
+						'stock_quantity' => 6,
+					],
+				]
+			);
+		},
+		'preview'  => [ 'p' ],
+		'expect'   => [
+			'in_query' => [ 'p' ],
+			'products' => [
+				$product(
+					'{id:p}-{term:red}',
+					'DCS Gships Red',
+					'{link:p}?{qarg:pa_dcs-colour=Red}',
+					'27.28',
+					'DCS-GSHIPS-RS',
+					'7',
+					[
+						[ 'color', 'Red' ],
+						[ 'size', 'S,M' ],
+						[
+							'variations',
+							[
+								$var( 'gs-red-s', 'S', '3', '27.28', '{qarg:pa_dcs-colour=Red}&{qarg:pa_dcs-size=S}', 'DCS-GSHIPS-RS', 'Διαθέσιμο από 1 έως 3 ημέρες' ),
+								$var( 'gs-red-m', 'M', '4', '40.92', '{qarg:pa_dcs-colour=Red}&{qarg:pa_dcs-size=M}', '', 'Διαθέσιμο από 1 έως 3 ημέρες' ),
+							],
+						],
+					],
+					[ [ 'shipping_costs', '3.5' ] ],
+					[ 'availability' => 'Διαθέσιμο από 1 έως 3 ημέρες' ]
+				),
+				$product(
+					'{id:p}-{term:blue}',
+					'DCS Gships Blue',
+					'{link:p}?{qarg:pa_dcs-colour=Blue}',
+					'81.84',
+					'DCS-GSHIPS',
+					'11',
+					[
+						[ 'color', 'Blue' ],
+						[ 'size', 'S,M' ],
+						[
+							'variations',
+							[
+								$var( 'gs-blue-s', 'S', '5', '81.84', '{qarg:pa_dcs-colour=Blue}&{qarg:pa_dcs-size=S}', '', 'Διαθέσιμο από 1 έως 3 ημέρες' ),
+								$var( 'gs-blue-m', 'M', '6', '95.48', '{qarg:pa_dcs-colour=Blue}&{qarg:pa_dcs-size=M}', '', 'Διαθέσιμο από 1 έως 3 ημέρες' ),
+							],
+						],
+					],
+					[ [ 'shipping_costs', '0' ] ],
+					[ 'availability' => 'Διαθέσιμο από 1 έως 3 ημέρες' ]
+				),
+			],
+			'errors'   => [],
+		],
+		'pinned'   => '',
+	],
 ];

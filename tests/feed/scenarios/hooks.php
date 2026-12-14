@@ -23,6 +23,10 @@ $make    = $h['make'];
 $product = $h['product'];
 $var     = $h['variation'];
 
+$sh     = require __DIR__ . '/simple-helpers.php';
+$smake  = $sh['make'];
+$snodes = $sh['nodes'];
+
 // Stops the scenario with a message when an argument of a callback is not what the contract says.
 $expect = static function ( bool $ok, string $hook, string $what ): void {
 	if ( ! $ok ) {
@@ -516,6 +520,45 @@ return [
 					]
 				),
 			],
+			'errors'   => [],
+		],
+		'pinned'   => '',
+	],
+
+	// Description and name taken out of the CDATA list are written as escaped text: "&", "<" and "]]>" in them keep the feed well formed.
+	[
+		'id'       => 'hooks/fields-out-of-cdata',
+		'profile'  => 'base',
+		'settings' => [],
+		'hooks'    => [
+			'dicha_skroutz_feed_fields_in_cdata' => [
+				static function ( $fields, $feed_type ) use ( $expect ) {
+					$hook = 'dicha_skroutz_feed_fields_in_cdata';
+
+					$expect( is_array( $fields ) && in_array( 'description', $fields, true ), $hook, 'the first argument is not the list of fields' );
+					$expect( 'skroutz' === $feed_type, $hook, 'the feed type is not skroutz' );
+
+					return array_values( array_diff( $fields, [ 'name', 'description' ] ) );
+				},
+				10,
+				2,
+			],
+		],
+		'build'    => static function ( Dicha_Skroutz_Feed_Suite_Fixtures $f ) use ( $smake ): array {
+			kses_remove_filters();
+
+			try {
+				$id = $smake( $f, 'DCS Esc Fish & Chips', [ 'short_description' => 'A < B & C ]]> end' ] );
+			} finally {
+				kses_init();
+			}
+
+			return [ 'text' => $id ];
+		},
+		'preview'  => [ 'text' ],
+		'expect'   => [
+			'in_query' => [ 'text' ],
+			'products' => [ $snodes( 'text', 'DCS Esc Fish & Chips', [ 'description' => 'A < B & C ]]> end' ] ) ],
 			'errors'   => [],
 		],
 		'pinned'   => '',
