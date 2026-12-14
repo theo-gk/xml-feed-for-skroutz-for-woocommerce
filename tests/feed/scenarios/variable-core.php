@@ -444,4 +444,149 @@ return [
 		],
 		'pinned'   => '',
 	],
+
+	// The same shop with ONE Greek size attribute, the format the settings page stores: the group link must lose
+	// the size argument and keep the colour argument as WooCommerce wrote it (regression of R26).
+	[
+		'id'       => 'variable-core/greek-slugs-one-size',
+		'profile'  => 'base',
+		'settings' => [ 'dicha_skroutz_feed_size' => [ 'dcs-μέγεθος' ] ],
+		'hooks'    => [],
+		'build'    => static function ( Dicha_Skroutz_Feed_Suite_Fixtures $f ): array {
+			$colour = $f->attribute( 'dcs-χρώμα', 'Χρώμα', [ 'Κόκκινο', 'Μπλε' ] );
+			$size   = $f->attribute( 'dcs-μέγεθος', 'Μέγεθος', [ 'Μικρό', 'Μεσαίο' ] );
+			$ids    = $f->variable(
+				[
+					'name'       => 'DCS Φόρεμα 1',
+					'sku'        => 'DCS-DRESS1',
+					'image'      => 'dress',
+					'categories' => [ $f->category( 'DCS Φορέματα 1' ) ],
+					'attributes' => [
+						$colour => [
+							'terms'     => [ 'Κόκκινο', 'Μπλε' ],
+							'variation' => true,
+						],
+						$size   => [
+							'terms'     => [ 'Μικρό', 'Μεσαίο' ],
+							'variation' => true,
+						],
+					],
+				],
+				[
+					'dress-red-s'  => [
+						'attributes'     => [
+							$colour => 'Κόκκινο',
+							$size   => 'Μικρό',
+						],
+						'sku'            => 'DCS-DRESS1-RED-S',
+						'regular_price'  => '50',
+						'manage_stock'   => true,
+						'stock_quantity' => 2,
+					],
+					'dress-red-m'  => [
+						'attributes'     => [
+							$colour => 'Κόκκινο',
+							$size   => 'Μεσαίο',
+						],
+						'sku'            => 'DCS-DRESS1-RED-M',
+						'regular_price'  => '50',
+						'manage_stock'   => true,
+						'stock_quantity' => 3,
+					],
+					'dress-blue-s' => [
+						'attributes'     => [
+							$colour => 'Μπλε',
+							$size   => 'Μικρό',
+						],
+						'sku'            => 'DCS-DRESS1-BLUE-S',
+						'regular_price'  => '50',
+						'manage_stock'   => true,
+						'stock_quantity' => 4,
+					],
+				]
+			);
+
+			return [
+				'dress'        => $ids['parent'],
+				'dress-red-s'  => $ids['dress-red-s'],
+				'dress-red-m'  => $ids['dress-red-m'],
+				'dress-blue-s' => $ids['dress-blue-s'],
+			];
+		},
+		'preview'  => [ 'dress' ],
+		'expect'   => [
+			'in_query' => [ 'dress' ],
+			'products' => [
+				[
+					[ 'id', '{id:dress}-{term:Κόκκινο}' ],
+					[ 'name', 'DCS Φόρεμα 1 Κόκκινο' ],
+					[ 'link', '{link:dress}?{qarg:pa_dcs-χρώμα=Κόκκινο}' ],
+					[ 'category', 'DCS Φορέματα 1' ],
+					[ 'price_with_vat', '50' ],
+					[ 'vat', '24' ],
+					[ 'availability', 'Άμεσα διαθέσιμο' ],
+					[ 'manufacturer', 'OEM' ],
+					[ 'mpn', 'DCS-DRESS1-RED-S' ],
+					[ 'quantity', '5' ],
+					[ 'image', '{uploads}/dcs/dress.jpg' ],
+					[ 'color', 'Κόκκινο' ],
+					[ 'size', 'Μικρό,Μεσαίο' ],
+					[
+						'variations',
+						[
+							[
+								[ 'variationid', '{id:dress-red-s}' ],
+								[ 'availability', 'Άμεσα διαθέσιμο' ],
+								[ 'size', 'Μικρό' ],
+								[ 'quantity', '2' ],
+								[ 'price_with_vat', '50' ],
+								[ 'link', '{link:dress}?{qarg:pa_dcs-χρώμα=Κόκκινο}&{qarg:pa_dcs-μέγεθος=Μικρό}' ],
+								[ 'mpn', 'DCS-DRESS1-RED-S' ],
+							],
+							[
+								[ 'variationid', '{id:dress-red-m}' ],
+								[ 'availability', 'Άμεσα διαθέσιμο' ],
+								[ 'size', 'Μεσαίο' ],
+								[ 'quantity', '3' ],
+								[ 'price_with_vat', '50' ],
+								[ 'link', '{link:dress}?{qarg:pa_dcs-χρώμα=Κόκκινο}&{qarg:pa_dcs-μέγεθος=Μεσαίο}' ],
+								[ 'mpn', 'DCS-DRESS1-RED-M' ],
+							],
+						],
+					],
+				],
+				[
+					[ 'id', '{id:dress}-{term:Μπλε}' ],
+					[ 'name', 'DCS Φόρεμα 1 Μπλε' ],
+					[ 'link', '{link:dress}?{qarg:pa_dcs-χρώμα=Μπλε}' ],
+					[ 'category', 'DCS Φορέματα 1' ],
+					[ 'price_with_vat', '50' ],
+					[ 'vat', '24' ],
+					[ 'availability', 'Άμεσα διαθέσιμο' ],
+					[ 'manufacturer', 'OEM' ],
+					[ 'mpn', 'DCS-DRESS1-BLUE-S' ],
+					[ 'quantity', '4' ],
+					[ 'image', '{uploads}/dcs/dress.jpg' ],
+					[ 'color', 'Μπλε' ],
+					[ 'size', 'Μικρό' ],
+					[
+						'variations',
+						[
+							[
+								[ 'variationid', '{id:dress-blue-s}' ],
+								[ 'availability', 'Άμεσα διαθέσιμο' ],
+								[ 'size', 'Μικρό' ],
+								[ 'quantity', '4' ],
+								[ 'price_with_vat', '50' ],
+								[ 'link', '{link:dress}?{qarg:pa_dcs-χρώμα=Μπλε}&{qarg:pa_dcs-μέγεθος=Μικρό}' ],
+								[ 'mpn', 'DCS-DRESS1-BLUE-S' ],
+							],
+						],
+					],
+				],
+			],
+			'errors'   => [],
+		],
+		'pinned'   => '',
+	],
 ];

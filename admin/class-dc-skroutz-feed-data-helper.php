@@ -170,23 +170,31 @@ class Dicha_Skroutz_Feed_Data_Helper {
 		$link = $product->get_permalink();
 
 		if ( $remove_size_params && ! empty( $this->options['size'] ) ) {
-			$size_params = array_map( function ( $size_slug ) {
-				return "attribute_$size_slug";
+			$size_keys = array_map( function ( $size_slug ) {
+				return 'attribute_' . urldecode( $size_slug );
 			}, $this->options['size'] );
-			$link        = remove_query_arg( $size_params, $link );
 
-			// remove_query_arg() writes the argument keys decoded: a Greek-slug key comes out as raw Greek, so the
-			// product page does not preselect the term. Write such a key as WooCommerce does (sanitized, then
-			// URL-encoded). Keys of ASCII slugs have no such bytes and stay byte-identical.
-			if ( false !== strpos( $link, '?' ) && preg_match( '/[\x80-\xFF]/', $link ) ) {
-				[ $link_base, $link_query ] = explode( '?', $link, 2 );
-
-				$link_query = preg_replace_callback( '/(?:^|&)([^=&]*[\x80-\xFF][^=&]*)/', function ( $key ) {
-					return str_replace( $key[1], rawurlencode( sanitize_title( $key[1] ) ), $key[0] );
-				}, $link_query );
-
-				$link = $link_base . '?' . $link_query;
+			// Not remove_query_arg(): it decodes the keys of the arguments it keeps once per removed key, so a Greek-slug
+			// key came out broken and the result depended on the number of size attributes. The other arguments stay
+			// byte-for-byte as WooCommerce wrote them.
+			$fragment = '';
+			if ( false !== strpos( $link, '#' ) ) {
+				[ $link, $fragment ] = explode( '#', $link, 2 );
+				$fragment            = '#' . $fragment;
 			}
+
+			$link_parts = explode( '?', $link, 2 );
+
+			if ( isset( $link_parts[1] ) ) {
+				$pairs = array_filter( explode( '&', $link_parts[1] ), function ( $pair ) use ( $size_keys ) {
+					$key = urldecode( urldecode( explode( '=', $pair, 2 )[0] ) );
+
+					return ! in_array( $key, $size_keys, true );
+				} );
+				$link  = rtrim( $link_parts[0] . '?' . implode( '&', $pairs ), '?' );
+			}
+
+			$link .= $fragment;
 		}
 
 		return apply_filters( 'dicha_skroutz_feed_custom_link', $link, $product, $this->feed_type );
