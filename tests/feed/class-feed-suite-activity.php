@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Dicha_Skroutz_Feed_Suite_Activity {
 
 	/**
-	 * Seconds an Action Scheduler lock or claim counts as recent.
+	 * Seconds an Action Scheduler claim counts as recent.
 	 */
 	private const RECENT = 180;
 
@@ -39,16 +39,6 @@ class Dicha_Skroutz_Feed_Suite_Activity {
 
 		if ( $lock > 0 && microtime( true ) - $lock <= 65 ) {
 			$seen[] = 'a WP-Cron run in progress (doing_cron, ' . round( microtime( true ) - $lock ) . ' s ago)';
-		}
-
-		$locks = (array) $wpdb->get_results( $wpdb->prepare( "SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s", $wpdb->esc_like( 'action_scheduler_lock_' ) . '%' ), ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the table name is wpdb's own.
-
-		foreach ( $locks as $row ) {
-			$taken = (int) substr( (string) strrchr( (string) $row['option_value'], '|' ), 1 );
-
-			if ( $taken >= $now - self::RECENT ) {
-				$seen[] = 'the Action Scheduler lock ' . $row['option_name'] . ' taken ' . ( $now - $taken ) . ' s ago';
-			}
 		}
 
 		$claims = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}actionscheduler_claims WHERE date_created_gmt >= %s", gmdate( 'Y-m-d H:i:s', $now - self::RECENT ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- reads only, the prefix is wpdb's own.
