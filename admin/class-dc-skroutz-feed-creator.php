@@ -588,7 +588,7 @@ class Dicha_Skroutz_Feed_Creator {
 						);
 
 						// a group without sizes has its own price: the free shipping threshold applies to the lowest price of its variations, as for a simple product
-						if ( ! $has_size_variations && [] !== $variations_group['group_variations'] ) {
+						if ( ! $has_size_variations ) {
 							$group_prices                = array_map( static fn( $variation ) => (float) $variation->get_price(), $variations_group['group_variations'] );
 							$node_data['shipping_costs'] = $this->data_helper->skroutz_get_shipping( $product, min( $group_prices ) );
 						}
