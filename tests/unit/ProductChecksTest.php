@@ -321,6 +321,20 @@ class ProductChecksTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * regression: meta text that is not a number is a Skroutz price that computes to 0, as in the feed (error 30).
+	 */
+	public function test_price_non_numeric_skroutz_meta_follows_the_feed(): void {
+		$price = $this->checks()->price( $this->simple( [ 'price' => '10', 'meta' => [ 'dicha_skroutz_feed_price' => 'abc' ] ] ) );
+
+		$this->assertSame( 'skroutz_price', $price['source'] );
+		$this->assertSame( '0', $price['skroutz_price'] );
+		$this->assertSame( '0', $price['computed'] );
+
+		$negative = $this->checks()->price( $this->simple( [ 'price' => '10', 'meta' => [ 'dicha_skroutz_feed_price' => '-3' ] ] ) );
+		$this->assertSame( 'shop_price', $negative['source'] );
+	}
+
+	/**
 	 * logic: availability from the product, its parent and the default; 5 is hidden; unknown is invalid.
 	 */
 	public function test_availability_sources(): void {
