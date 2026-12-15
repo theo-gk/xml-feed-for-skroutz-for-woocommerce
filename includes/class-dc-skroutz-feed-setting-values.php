@@ -384,11 +384,7 @@ class Dicha_Skroutz_Feed_Setting_Values {
 	 * @return array<string, string>
 	 */
 	private function choices( string $setting ): array {
-		$choices = [];
-		$rows    = wc_get_attribute_taxonomies();
-		foreach ( is_array( $rows ) ? $rows : [] as $row ) {
-			$choices[ (string) $row->attribute_name ] = wp_specialchars_decode( (string) $row->attribute_label, ENT_QUOTES );
-		}
+		$choices = Dicha_Skroutz_Feed_Attributes::labels();
 
 		if ( in_array( $setting, [ 'manufacturer', 'title_attributes' ], true ) ) {
 			foreach ( Dicha_Skroutz_Feed_Brands::choices() as $value => $name ) {
