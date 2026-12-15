@@ -74,7 +74,8 @@ None: no external service is called.
    `Data_Helper::availability_meta_key( $feed_type )`, passes its feed type to
    `dicha_skroutz_feed_exclude_variation_from_xml` (no literal `'skroutz'`), and builds `variation_any_value` from
    `get_variation_attributes( false )`, `size_attributes_for_product( $parent_product, ... )`, the colour option,
-   `original_slugs()` and `any_size_or_color()`. The constant `AVAILABILITY_META_KEY` is deleted (used only inside the
+   `original_slugs()` and `any_size_or_color()`; the `original_slugs()` map is computed once per instance (constructor
+   or a lazily filled private property), never per call of `variation_checks()`. The constant `AVAILABILITY_META_KEY` is deleted (used only inside the
    class). Check ids, their order, the keys of `detail` and the shapes of `price()` and `availability()` do not change.
 10. `Product_Explainer`, without injected checks, uses `Product_Checks::for_feed( 'skroutz' )` (the feed type of its entry,
     `Product_Entry` builds `new Dicha_Skroutz_Feed_Creator( 'skroutz' )`), built in its constructor as today.
@@ -240,7 +241,10 @@ no-variations categories) and, if Q2 = yes, the optional-fields check of `get-st
 ## Performance budget
 Scale: catalog — the code runs inside the feed generation loop (per variable product and per variation) and in the
 preview that `find-products-missing-data` and `explain-product` use.
-- Target: 50.000 products, 250.000 variations, 5.000 terms; shared hosting without object cache.
+- Target: 50.000 products, 250.000 variations, 5.000 terms, 300 attribute taxonomies; shared hosting without object cache.
+- 300 attribute taxonomies → a map of 300 entries, 300 `sanitize_title()` calls per generation, per preview and per
+  `Product_Checks` instance; `original_slugs()` is never called inside the product or variation loop (the creator passes
+  its `$wc_product_attributes_sanitized` property to `any_size_or_color()`).
 - Generation: no new query, hook fire or loop. Per variable product one `size_attributes_for_product()` (one
   `array_intersect` of its category ids, one filter call: as today). Per variation one `any_size_or_color()` over its own
   attributes (a handful) with `isset` lookups in the map and `in_array` over the size and colour settings (a few slugs):
