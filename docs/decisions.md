@@ -10,6 +10,9 @@ each section.
 - **Date format (Theo, 2026-12-15, open question for 021 as recommended):** `Z` stays in what the common DC abilities
   return (DCP-019, DCP-020 code, never edited here); every custom ability and reader of this plugin writes `+00:00`
   (`gmdate( 'c' )`).
+- **Quick Edit "Default availability" (Theo, 2026-12-15, spec 019 open question 1):** deletes the meta, like the product
+  screen and Bulk Edit; existing empty values stay (the feed, the column and the filter read them as missing); Quick and
+  Bulk Edit need `edit_post` on top of `manage_woocommerce` (open question 3). PR #27.
 - **EAN setting default (Theo, 2026-12-15, spec 019 open question 2):** left as it is, no fix and no follow-up: few sites
   run WooCommerce older than 9.2.
 
