@@ -1,6 +1,6 @@
 # Spec 023: The last copies: read ability block, token schema, log level, cache priming, meta keys, the creator's file path
 
-Status: draft · Size: M (part 5 of 5 of an L) · Depends on: 019 (#27), 020 (#30), 021 (#31), 022 (#32), all merged; `dev` at `c5c3802` · Branch: chore/023-dedupe-remaining
+Status: approved (Theo, 2026-12-15) · Size: M (part 5 of 5 of an L) · Depends on: 019 (#27), 020 (#30), 021 (#31), 022 (#32), all merged; `dev` at `c5c3802` · Branch: chore/023-dedupe-remaining
 
 Plan: `docs/decisions.md` → "Specs 019 to 023, removing duplicated code" (row 023, bullet "023.", the constraints paragraph).
 
@@ -72,15 +72,14 @@ None: no external service is called.
      `'disabled' !== Log::level()` (today it reads without a default: the same result for every stored value, since only
      `disabled` stops it).
 4. **One cache-priming helper.** `Product_Entry::for_product()` primes through
-   `( new Dicha_Skroutz_Feed_Scan_Window() )->prime( [ <root id> ], $children )` and passes its result to
-   `Node_Warnings::image_sizes()`, as today. Its private `prime_caches()` and the constant `PRIME_CHUNK` are deleted (no
-   caller outside the class: grep of the local site's `plugins`, `themes`, `mu-plugins`, 2026-12-15). Its own priming of
-   the images goes too: `image_sizes()` primes the same ids with the same arguments right after. **Drift D1 (Q1):** the
-   image ids of the simple or parent product come from its meta `_thumbnail_id` and `_product_image_gallery`, the scan's
-   rule, instead of `get_image_id()` / `get_gallery_image_ids()`. WooCommerce reads those getters from the same meta, so
-   the ids differ only on a site where a plugin filters the getters; there `explain-product` and `preview-product-entry`
-   check the size and type of the stored image instead of the filtered one. Warnings only: the verdict, the entries and
-   the feed do not change.
+   `( new Dicha_Skroutz_Feed_Scan_Window() )->prime( [ <root id> ], $children )`. Its private `prime_caches()` and the
+   constant `PRIME_CHUNK` are deleted (no caller outside the class: grep of the local site's `plugins`, `themes`,
+   `mu-plugins`, 2026-12-15). Its own priming of the images goes too: `image_sizes()` primes the same ids with the same
+   arguments right after. The ids passed to `Node_Warnings::image_sizes()` are `prime()`'s result followed by the root's
+   `get_image_id()` and `get_gallery_image_ids()` (the getters the feed reads, `data-helper:218, 239`), unique, above 0, in
+   that order (Q1 = no: the explainer explains the feed). They hold every id today's `prime_caches()` returns, so the
+   image warnings stay exactly as today; an extra id (the stored image, only where a plugin filters the getters) is read
+   for its size and matches no node.
 5. **Meta keys from `Product_Fields`.** `creator:1140`, `data-helper:403` and `product-checks:172` read
    `Dicha_Skroutz_Feed_Product_Fields::PRICE_META`, `data-helper:366` reads `EAN_META`, and
    `Data_Helper::availability_meta_key()` passes `AVAILABILITY_META` as the default value of its filter (same filter name,
@@ -136,7 +135,7 @@ setting, screen text or notice. The filter `dicha_skroutz_feed_upload_folder` ru
 |---|---|---|
 | 1 | none (the four keys move, same values; the existing `security` tests of each definition prove it) | `ProductAbilitiesTest`, `RulesAbilitiesTest`, `MissingDataAbilitiesTest`, `GenerationStatsAbilitiesTest`, `SettingValuesAbilitiesTest`, `ProductFieldAbilitiesTest` unchanged, must stay green |
 | 2 | none (a getter and the standard's logging method; no drift) | `CreatorPreviewTest`, `FeedGenerationLockTest`, `GenerationFinishedTest`, `CreateFeedManualModeTest`, `AgentStatusFeedTest`, `AgentStatusFailedJobsTest`, `FeedScheduleTest` unchanged, must stay green |
-| 3 | logic (moved), regression (D1) | `ProductEntryTest` (one test changed, one added); `ScanWindowTest`, `MissingDataTest`, `ProductExplainerTest` unchanged, must stay green |
+| 3 | logic (moved), regression (the getters' image ids are kept) | `ProductEntryTest` (one test changed, one added); `ScanWindowTest`, `MissingDataTest`, `ProductExplainerTest` unchanged, must stay green |
 | 4 | data | `LastRunTest` (one test added); `DataHelperTest`, `ProductChecksTest`, `CreatorPreviewTest`, `FileNameTest` unchanged, must stay green |
 
 - `ProductEntryTest` (task 3): requires `includes/class-dc-skroutz-feed-scan-window.php`. The `get_post_meta` stub answers
@@ -144,14 +143,14 @@ setting, screen text or notice. The filter `dicha_skroutz_feed_upload_folder` ru
   unless the test's own map `$meta[ <id> ][ <key> ]` holds a value. `test_children_and_images_are_primed_in_chunks`
   asserts the priming calls, an internal detail that this spec changes: it expects `[ 20 ]`, 200 children, 50 children,
   then `image_sizes()`' `[ 5, 7, 6 ]`, term flags `[ true, true, true, false ]`, 4 calls (its docblock says so). New,
-  `regression` D1 (Q1 = yes): simple product 7 whose getter gives image 9 while `$meta[7]['_thumbnail_id']` is `'5'` and
-  the gallery meta is `''`: the last primed list is `[ 5 ]`. Only if Q1 = no: the same fixture gives `[ 5, 9 ]`.
+  `regression` (the merged helper must keep the feed's image ids): simple product 7 whose getter gives image 9 while
+  `$meta[7]['_thumbnail_id']` is `'5'` and the gallery meta is `''`: the last primed list (`image_sizes()`) is `[ 5, 9 ]`.
 - `LastRunTest` (task 4), `data` (the stored format every reader of live sites depends on): `record( 1797342229 )`
   leaves exactly one write `[ 'update_option', 'dicha_skroutz_feed_last_run', 1797342229, false ]` in the option store,
   and `time()` then gives `1797342229`.
 
-test-engineer: no. Nothing new is computed: code moves into shared helpers, the one drift is pinned by a regression test
-the implementer writes after the code, and the feed suite proves the output.
+test-engineer: no. Nothing new is computed: code moves into shared helpers, the feed's image ids are pinned by a
+regression test the implementer writes after the code, and the feed suite proves the output.
 
 ## Acceptance criteria
 - [ ] Req. 1: `git grep -n "'can_read'" -- includes` lists only `read_access()`; `git grep -n "'level'" -- includes/ai`
@@ -200,7 +199,7 @@ the implementer writes after the code, and the feed suite proves the output.
 Docs (docs-writer, same PR), `docs/developer.md` only: a map row for `Log` (after line 15); line 15 (`Last_Run::record()`,
 the only writer); line 38 (`Product_Entry` primes through `Scan_Window::prime()`); line 41 (`read_access()`); line 45
 (`prime()` has two callers); line 88 (`saveXML()` through `feed_file_path()` and `Last_Run::record()`); line 143
-(`log_level` through `Log::level()`); line 179 (no `prime_caches()`; the root's image ids from its meta, D1 per Q1); line
+(`log_level` through `Log::level()`); line 179 (no `prime_caches()`; the image ids are `Scan_Window::prime()`'s plus the root's getter ids, as the feed reads them); line
 263 (the feed code reads the constants too); line 415 (`Log::log()`, `Log::level()`). `docs/support-agent.md` and
 `docs/user-guide.md` unchanged (nothing visible changes).
 
@@ -222,8 +221,9 @@ or stored data:
   200 (meta), then `image_sizes()` primed them again (no query, cached). After: the root (its post and meta
   already cached by `wc_get_product()`; on WordPress 6.1+ `_prime_post_caches()` still runs at most 1 query for its terms,
   a constant per call, and the build's later term reads of the root then come from the cache), the children as before, the images once by
-  `image_sizes()` in chunks of 200 (the same query, moved). The root's image ids come from `get_post_meta()` on its loaded
-  meta cache: no query. The budget of spec 006 (simple product 60 queries and 0.5 s; 1,000 variations 2,500 queries, 5 s,
+  `image_sizes()` in chunks of 200 (the same query, moved). The root's image ids come from `prime()`'s `get_post_meta()` and
+  from the getters `get_image_id()` / `get_gallery_image_ids()` of the loaded product, both on its loaded meta cache: no
+  query. The budget of spec 006 (simple product 60 queries and 0.5 s; 1,000 variations 2,500 queries, 5 s,
   64 MB growth) is unchanged. The scan runs the same method as today.
 - The creator builds the path once per run and writes the last run once per successful run, as today.
 Full generation time and memory do not change; the suite (same totals) and `tests/manual/preview-matches-feed.php` are
@@ -240,8 +240,7 @@ personal data, no secret).
 ## AI abilities (MCP)
 No new ability, check, area or registry entry; every name, level, permission, input and output schema stays the same.
 `get-status` `details.log_level` and the check `log_level` read through `Log::level()`, same values. `explain-product`
-and `preview-product-entry`: the same output; with Q1 = yes, on a site whose plugins filter the product image getters, their
-image size and type warnings judge the stored image (D1). `get-last-errors`, `find-products-missing-data`,
+and `preview-product-entry`: the same output, image warnings included. `get-last-errors`, `find-products-missing-data`,
 `get-generation-stats`, `list-setting-values`, `get-skroutz-feed-rules`, `update-product-fields` unchanged.
 
 ## Browser check
@@ -258,8 +257,7 @@ feed file and the last run, as any generation does. Dump command (D), into a fil
    exit code (0, 115 passed / 0 failed expected). Then (D) into `"$TEMP/023-before.json"`.
 2. Main checkout at the branch head: the suite again (exit 0, the same totals), then (D) into `"$TEMP/023-after.json"`.
    `diff` of the two files: only `computed_at` values and the times relative to now in the check messages (`feed_fresh`,
-   `schedule`). Only if Q1 = yes, also accepted: a different image warning of a product whose image a plugin filters
-   (write which in the PR). Anything else is a failure. Write both suite results in the PR; delete the two files.
+   `schedule`). Anything else, an image warning included, is a failure. Write both suite results in the PR; delete the two files.
 3. Admin, Digital Challenge → the plugin's settings page: "Log level" shows the stored value
    (`php wp-cli option get dicha_skroutz_feed_log_level`; "Basic logging" when the command finds no option). Leave
    without saving.
@@ -282,6 +280,7 @@ feed file and the last run, as any generation does. Dump command (D), into a fil
    entries or the feed; and one rule for both callers is what this series is for. Depends on it: requirement 4's D1, the
    regression test of `ProductEntryTest` (`[ 5 ]` or `[ 5, 9 ]`), the developer.md line 179 note, manual QA step 2's
    accepted difference.
+   **Answer (Theo, 2026-12-15): no, the getters' ids stay; the explainer explains the feed.**
 
 ## Follow-ups
 Review findings that did not block (major, medium, minor, low) and what QA found. The supervisor writes them, a human
