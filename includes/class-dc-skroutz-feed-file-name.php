@@ -161,7 +161,7 @@ class Dicha_Skroutz_Feed_File_Name {
 
 			$base = Dicha_Skroutz_Feed_Paths::get_base_feed_filename();
 
-			if ( is_file( Dicha_Skroutz_Feed_Paths::get_default_feed_filepath() . $base . '.xml' ) ) {
+			if ( is_file( Dicha_Skroutz_Feed_Paths::feed_file_path( $base ) ) ) {
 				return;
 			}
 

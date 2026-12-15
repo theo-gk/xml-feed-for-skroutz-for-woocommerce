@@ -35,7 +35,7 @@ class Dicha_Skroutz_Feed_File_Status {
 			return self::result( 'error', 'The private feed URL is on but has no random part, so the feed is written to the guessable name. The person must press "Change the private URL" on the plugin\'s page.' );
 		}
 
-		$file = Dicha_Skroutz_Feed_Paths::get_default_feed_filepath() . $base . '.xml';
+		$file = Dicha_Skroutz_Feed_Paths::feed_file_path( $base );
 
 		if ( is_file( $file ) && ! Dicha_Skroutz_Feed_Folder::private_file_exists() ) {
 			return self::result( 'attention', 'The private URL works after the next feed generation.' );
