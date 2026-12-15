@@ -22,7 +22,7 @@ Usage-limit messages: 0. Estimated at API list prices. Supervisor minutes are se
 - Returns from the quality gate: 0
 - Scale: catalog · Performance review: spec PASS (one wording fix, applied by the supervisor), code did not run (no limits set)
 - Review round 1: code PASS, security PASS
-- Round 2: not needed · Blockers: 0 · Trivial fixed: 0 · Follow-ups: 2 (both trivial)
+- Round 2: not needed · Blockers: 0 · Trivial fixed: 2 (after PASS, on Theo's request, delta review code PASS, security PASS on 9ff9c5c) · Follow-ups: 0
 - Browser QA: did not run (kickoff decision for the series; manual QA list)
 - Docs writer: ran (`docs/developer.md` only), spec/code differences found: 0
 - Human interventions beyond the spec approval: 2 (Theo asked what open question 1 meant; the supervisor re-read the code and changed the recommendation from yes to no, Theo approved with no and the architect applied a delta. Theo agreed to detach the main checkout for the feed suite.)
