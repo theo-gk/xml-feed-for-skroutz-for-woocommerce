@@ -816,6 +816,19 @@ class Dicha_Skroutz_Feed_Creator {
 
 
 	/**
+	 * The options of the feed generation, after the filter `dicha_skroutz_feed_custom_options`.
+	 *
+	 * @return array
+	 */
+	public function feed_options(): array {
+
+		$this->init_options();
+
+		return $this->options;
+	}
+
+
+	/**
 	 * Initializes options.
 	 *
 	 * @return void
