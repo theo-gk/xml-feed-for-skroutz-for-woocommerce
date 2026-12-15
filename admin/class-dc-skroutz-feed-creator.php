@@ -1133,7 +1133,7 @@ class Dicha_Skroutz_Feed_Creator {
 			}
 			else {
 				// detect if "skroutz price" exists at least on one group variation (sufficient to trigger parent price recalculation)
-				if ( ! $variations_have_skroutz_price && max( 0.0, $variation->get_meta( 'dicha_skroutz_feed_price' ) ) > 0 ) {
+				if ( ! $variations_have_skroutz_price && max( 0.0, $variation->get_meta( Dicha_Skroutz_Feed_Product_Fields::PRICE_META ) ) > 0 ) {
 					$variations_have_skroutz_price = true;
 				}
 
@@ -1584,8 +1584,7 @@ class Dicha_Skroutz_Feed_Creator {
 		Dicha_Skroutz_Feed_Folder::protect( $xml_location_path );
 		Dicha_Skroutz_Feed_Folder::remove_stale_temp_files( $xml_location_path, $this->feed_type );
 
-		$feed_filename = Dicha_Skroutz_Feed_Paths::get_feed_filename( $this->feed_type ) . '.xml';
-		$filename_with_path = $xml_location_path . $feed_filename;
+		$filename_with_path = Dicha_Skroutz_Feed_Paths::feed_file_path( Dicha_Skroutz_Feed_Paths::get_feed_filename( $this->feed_type ) );
 
 		// write to temporary files and rename them over the final ones when complete, so nobody downloads a half-written feed
 		$tmp_suffix   = '.' . wp_generate_password( 8, false ) . '.tmp';
@@ -1640,7 +1639,7 @@ class Dicha_Skroutz_Feed_Creator {
 		echo "#========================================================================#\n";
 
 		// save last successful run time in UTC timestamp
-		update_option( 'dicha_skroutz_feed_last_run', current_time( 'timestamp', true ), false );
+		Dicha_Skroutz_Feed_Last_Run::record( current_time( 'timestamp', true ) );
 	}
 
 
