@@ -306,8 +306,9 @@ scenario suite). Products: simple 370 "Eames Plastic Side Chair", variable 784 w
   question 3): a separate `fix:` (`'' ===` in `any_size_or_color()`, plus a suite scenario) or accept as is. Effort S ·
   Complexity low · could break: feed output for variations with a term slug `0` (intended).
 
-- [F-UP-020-02] trivial · code-reviewer MINOR: the C4 regression test (`tests/unit/ProductChecksTest.php:433`) builds the
-  checks with `'skroutz'`, so it would stay green if the literal came back; let `checks()` take a feed type and assert
-  e.g. `'bestprice'`. Effort S · Complexity low · could break: nothing outside the test.
+- [F-UP-020-03] trivial · code-reviewer note (delta review of d4aeee8): run alone (`vendor/bin/phpunit tests/unit/ProductChecksTest.php`, the
+  file by itself), `test_for_feed_uses_the_filtered_options` fails with "Class Dicha_Skroutz_Feed_Creator not found",
+  because only another test file loads the creator; the whole suite and `--filter ProductChecksTest` pass. Load the creator in `tests/bootstrap.php`
+  or in that test. Effort S · Complexity low · could break: nothing outside the tests.
 
-Next: [F-UP-020-03]
+Next: [F-UP-020-04]
