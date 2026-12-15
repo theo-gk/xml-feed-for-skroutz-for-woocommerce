@@ -1,6 +1,6 @@
 # Spec 020: Product checks on the creator's own rules
 
-Status: draft · Size: M (part 2 of 5 of an L) · Depends on: none (`dev` at `1dcec45`) · Branch: chore/020-product-checks-shared-rules
+Status: approved (Theo, 2026-12-15) · Size: M (part 2 of 5 of an L) · Depends on: none (`dev` at `1dcec45`) · Branch: chore/020-product-checks-shared-rules
 
 Plan: `docs/decisions.md` → "Specs 019 to 023, removing duplicated code". 019 is merged (#27); 020 and 021 touch different
 files and can be built at the same time; 022 waits for this spec (it uses `Dicha_Skroutz_Feed_Attributes`), 023 for 019 to 022.
@@ -52,8 +52,8 @@ None: no external service is called.
    as it is, `pa_` added only when the slug does not start with it. `init_options()` uses it for `manufacturer`, `color`,
    `size`, `title_attributes`; `Creator::prefix_attributes()` and `Product_Checks::prefixed_attributes()` are deleted.
 3. `Attributes::taxonomy()` is the one prefixing of a single stored slug: `value-source:135`, the three calls of
-   `Specifications::taxonomy()` (lines 59, 105, 166; the private method is deleted), `optional-fields-status:80` and, only
-   if Q2 = yes, `optional-fields-status:48`.
+   `Specifications::taxonomy()` (lines 59, 105, 166; the private method is deleted), `optional-fields-status:80` and
+   `optional-fields-status:48`.
 4. `Attributes::original_slugs()` is the creator's `setup_wc_attributes_list()` mapping; the creator fills
    `$wc_product_attributes_sanitized` from it once per generation and once per preview (as today), never per product.
 5. `Attributes::size_attributes_for_product()` is `creator:436-438`: the size slugs of the settings, `[]` when the product
@@ -95,7 +95,7 @@ None: no external service is called.
       callback sees the same arguments as today.
     - C5: empty entries of the size and colour settings stay in the list (no visible effect: an attribute key is never
       empty).
-    - C6 (only if Q2 = yes): `get-status` → optional fields: an attribute stored with its `pa_` prefix (possible through
+    - C6: `get-status` → optional fields: an attribute stored with its `pa_` prefix (possible through
       `update-setting`) is no longer reported as "does not exist" when the feed reads it; one stored without the prefix
       is checked as today.
 12. `preview_product( $product_id )` returns `preview_products( [ $product_id ] )` reshaped: `in_query` true when the id is
@@ -173,7 +173,7 @@ during `explain-product` they now run once more each, in the same request in whi
 ## Tests
 | Task | Kinds | Test class |
 |---|---|---|
-| 1 | logic, regression | `AttributesTest` (new); `OptionalFieldsTest` (one regression, only if Q2 = yes); `CreatorPreviewTest`, `SpecificationsTest`, `ValueSourceTest` unchanged, must stay green |
+| 1 | logic, regression | `AttributesTest` (new); `OptionalFieldsTest` (one regression); `CreatorPreviewTest`, `SpecificationsTest`, `ValueSourceTest` unchanged, must stay green |
 | 2 | regression | `ProductChecksTest`; `ProductExplainerTest`, `DataHelperTest` unchanged, must stay green |
 | 3 | regression | `CreatorPreviewTest` |
 
@@ -199,7 +199,7 @@ checks adopt them; the implementer writes the regression tests after the code.
 
 ## Acceptance criteria
 - [ ] Req. 1 to 3: `git grep -nE "'pa_'" -- admin includes` lists only `class-dc-skroutz-feed-attributes.php`,
-      `settings-fields.php:450` and `specifications.php:72` (plus `optional-fields-status.php:48` if Q2 = no) (grep,
+      `settings-fields.php:450` and `specifications.php:72` (grep,
       code-reviewer); `AttributesTest`, `OptionalFieldsTest`.
 - [ ] Req. 4 to 6: `AttributesTest`; feed suite (req. 13).
 - [ ] Req. 7 to 10: `git grep -n "get_option\|'skroutz'" includes/class-dc-skroutz-feed-product-checks.php` finds nothing;
@@ -231,7 +231,7 @@ checks adopt them; the implementer writes the regression tests after the code.
 Docs (docs-writer, same PR): `docs/developer.md` lines 35 (Product_Checks takes the creator's options), 158-159 and
 185-186 (`preview_product()` wraps `preview_products()`, one query), a row for `Dicha_Skroutz_Feed_Attributes`;
 `docs/support-agent.md` line 640 (`variation_any_size_or_color` now follows the feed: Greek slugs, value `0`,
-no-variations categories) and, if Q2 = yes, the optional-fields check of `get-status`; `docs/user-guide.md` unchanged.
+no-variations categories) and the optional-fields check of `get-status`; `docs/user-guide.md` unchanged.
 `docs/decisions.md`: the answers to the open questions.
 
 ## WooCommerce compatibility
@@ -264,7 +264,7 @@ capability and rate limit; `get-status` unchanged apart from C6.
 
 ## AI abilities (MCP)
 No new ability, check, area or registry entry; every input and output schema is unchanged. `explain-product` answers
-change only in the cases of requirement 11 (C1 to C5), and, if Q2 = yes, the optional-fields check of `get-status` (C6).
+change only in the cases of requirement 11 (C1 to C5), and the optional-fields check of `get-status` (C6).
 `preview-product-entry` and `find-products-missing-data` answers are unchanged (the feed does not change).
 
 ## Browser check
@@ -287,15 +287,23 @@ scenario suite). Products: simple 370 "Eames Plastic Side Chair", variable 784 w
 1. Approve the changes C1 to C5 of requirement 11 (the explanation follows the feed where the copies drifted)?
    Recommended: yes. The explainer exists to explain the creator's verdict; every case is one where today's answer
    contradicts what the feed does. Rejecting one keeps a drifted copy, which this spec exists to remove.
+   **Answer (Theo, 2026-12-15): yes, C1 to C5 approved.**
 2. `optional-fields-status:48` (not in the plan) prefixes `pa_` without checking, while the feed (`value-source:135`) checks:
    an attribute stored as `pa_season` (possible through `update-setting`) is read by the feed but reported as missing by
    `get-status`. Use `Attributes::taxonomy()` there too (C6)? Recommended: yes, same reason as Q1; one line. Only
    requirement 3's mention of line 48, C6, the `OptionalFieldsTest` regression and the Q2 notes depend on it.
+   **Answer (Theo, 2026-12-15): yes, line 48 uses `Attributes::taxonomy()` (C6 approved).**
 3. The creator counts an attribute value `0` as "Any" (`empty()`), so a variation whose size or colour term has the slug
    `0` (e.g. a size "0") is left out of the feed. This spec keeps it (no feed change) and the checks now report it.
    Recommended: decide a separate `fix:` after 020 (`'' ===` in `any_size_or_color()`, a feed change, with a suite
    scenario), or accept it as is. Nothing in this spec depends on the answer.
+   **Answer (Theo, 2026-12-15): as recommended: 020 keeps the creator's behaviour; whether to make a separate `fix:` is
+   left to Theo as [F-UP-020-01].**
 
 ## Follow-ups
 
-Next: [F-UP-020-01]
+- [F-UP-020-01] Value `0` of a size or colour counts as "Any" and leaves the variation out of the feed (open
+  question 3): a separate `fix:` (`'' ===` in `any_size_or_color()`, plus a suite scenario) or accept as is. Effort S ·
+  Complexity low · could break: feed output for variations with a term slug `0` (intended).
+
+Next: [F-UP-020-02]
