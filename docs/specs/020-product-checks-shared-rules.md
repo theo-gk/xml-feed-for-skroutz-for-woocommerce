@@ -306,4 +306,8 @@ scenario suite). Products: simple 370 "Eames Plastic Side Chair", variable 784 w
   question 3): a separate `fix:` (`'' ===` in `any_size_or_color()`, plus a suite scenario) or accept as is. Effort S ·
   Complexity low · could break: feed output for variations with a term slug `0` (intended).
 
-Next: [F-UP-020-02]
+- [F-UP-020-02] trivial · code-reviewer MINOR: the C4 regression test (`tests/unit/ProductChecksTest.php:433`) builds the
+  checks with `'skroutz'`, so it would stay green if the literal came back; let `checks()` take a feed type and assert
+  e.g. `'bestprice'`. Effort S · Complexity low · could break: nothing outside the test.
+
+Next: [F-UP-020-03]
