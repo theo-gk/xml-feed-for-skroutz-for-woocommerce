@@ -433,9 +433,7 @@ class Dicha_Skroutz_Feed_Creator {
 				$variations_groups = [];
 
 				// 1. find variation atts and available variations
-				$cat_supports_vars_nodes   = empty( array_intersect( $product->get_category_ids(), $this->options['cats_with_no_vars_support'] ) );
-				$size_var_atts_for_product = $cat_supports_vars_nodes ? $this->options['size'] : [];
-				$size_var_atts_for_product = (array) apply_filters( 'dicha_skroutz_feed_size_vars_atts_for_product', $size_var_atts_for_product, $product, $this->options['size'], $this->feed_type );
+				$size_var_atts_for_product = Dicha_Skroutz_Feed_Attributes::size_attributes_for_product( $product, $this->options, $this->feed_type );
 				$available_variations      = $product->get_available_variations( 'objects' );
 				$variation_attributes      = $product->get_variation_attributes();
 				$has_size_variations       = $this->has_size_options( $variation_attributes, $size_var_atts_for_product );
@@ -486,21 +484,8 @@ class Dicha_Skroutz_Feed_Creator {
 					// Detect if a variation with "Any" size or "Any" color exists ("Any" === empty string)
 					// If "Any" attribute is color or size, we must skip the variation because of skroutz requirements
 					// If "Any" attribute is something else, it doesn't bother us, and the script will continue as usual
-					foreach ( $variation_attributes as $attribute_slug => $attribute_value ) {
-						if ( empty( $attribute_value ) ) {
-
-							// in this point, the $attribute_slug is already sanitized,
-							// so we need to fetch the original (unsanitized) slug with non english chars,
-							// to check inside $this->options which contains the unsanitized slugs
-							// Checked for greek slugs
-							if ( isset( $this->wc_product_attributes_sanitized[ $attribute_slug ] ) ) {
-								$attribute_slug = $this->wc_product_attributes_sanitized[ $attribute_slug ];
-							}
-
-							if ( in_array( $attribute_slug, $size_var_atts_for_product ) || in_array( $attribute_slug, $this->options['color'] ) ) {
-								continue 2;
-							}
-						}
+					if ( [] !== Dicha_Skroutz_Feed_Attributes::any_size_or_color( $variation_attributes, $size_var_atts_for_product, $this->options['color'], $this->wc_product_attributes_sanitized ) ) {
+						continue;
 					}
 
 					// if exist variations with attributes that are not "size", then split to "variations groups"
@@ -838,10 +823,10 @@ class Dicha_Skroutz_Feed_Creator {
 	private function init_options(): void {
 
 		$options = [
-			'manufacturer'              => $this->prefix_attributes( get_option( 'dicha_skroutz_feed_manufacturer', [] ) ),
-			'color'                     => $this->prefix_attributes( get_option( 'dicha_skroutz_feed_color', [] ) ),
-			'size'                      => $this->prefix_attributes( get_option( 'dicha_skroutz_feed_size', [] ) ),
-			'title_attributes'          => $this->prefix_attributes( get_option( 'dicha_skroutz_feed_title_attributes', [] ) ),
+			'manufacturer'              => Dicha_Skroutz_Feed_Attributes::prefix( get_option( 'dicha_skroutz_feed_manufacturer', [] ) ),
+			'color'                     => Dicha_Skroutz_Feed_Attributes::prefix( get_option( 'dicha_skroutz_feed_color', [] ) ),
+			'size'                      => Dicha_Skroutz_Feed_Attributes::prefix( get_option( 'dicha_skroutz_feed_size', [] ) ),
+			'title_attributes'          => Dicha_Skroutz_Feed_Attributes::prefix( get_option( 'dicha_skroutz_feed_title_attributes', [] ) ),
 			'xml_availability'          => get_option( 'dicha_skroutz_feed_availability' ),
 			'include_backorders'        => get_option( 'dicha_skroutz_feed_include_backorders' ),
 			'description'               => get_option( 'dicha_skroutz_feed_description', 'short' ),
@@ -1329,21 +1314,6 @@ class Dicha_Skroutz_Feed_Creator {
 
 
 	/**
-	 * Adds the 'pa_' prefix to attributes slugs, only if missing.
-	 *
-	 * @param string[] $atts_array Attributes slugs.
-	 *
-	 * @return string[]
-	 */
-	private function prefix_attributes( array $atts_array ): array {
-		return array_map( function ( $v ) {
-			if ( empty( $v ) ) return $v;
-			return strpos( $v, 'pa_' ) === 0 ? $v : 'pa_' . $v;
-			}, $atts_array );
-	}
-
-
-	/**
 	 * Detect if WP_Errors exist in node data and also adds the problematic node to the errors array.
 	 *
 	 * @param array $node_data The node data.
@@ -1539,15 +1509,7 @@ class Dicha_Skroutz_Feed_Creator {
 	 * @return void
 	 */
 	private function setup_wc_attributes_list(): void {
-
-		global $wc_product_attributes;
-
-		foreach ( $wc_product_attributes as $wc_product_attribute_slug => $wc_product_attribute_obj ) {
-
-			if ( ! isset( $wc_product_attribute_obj->attribute_id ) || $wc_product_attribute_obj->attribute_id < 1 ) continue;
-
-			$this->wc_product_attributes_sanitized[ 'pa_' . sanitize_title( $wc_product_attribute_obj->attribute_name ) ] = $wc_product_attribute_slug;
-		}
+		$this->wc_product_attributes_sanitized = Dicha_Skroutz_Feed_Attributes::original_slugs();
 	}
 
 
