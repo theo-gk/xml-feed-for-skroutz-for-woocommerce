@@ -228,11 +228,9 @@ class Dicha_Skroutz_Feed_Creator {
 
 		$this->lock_lost = true;
 
-		if ( 'disabled' === get_option( 'dicha_skroutz_feed_log_level', 'minimal' ) ) return;
-
-		wc_get_logger()->warning(
+		Dicha_Skroutz_Feed_Log::log(
 			sprintf( 'XML generation stopped for feed type %s: the generation lock was lost to another run.', $this->feed_type ),
-			[ 'source' => DICHA_SKROUTZ_FEED_SLUG ]
+			'warning'
 		);
 	}
 
@@ -244,11 +242,9 @@ class Dicha_Skroutz_Feed_Creator {
 	 */
 	private function log_generation_refused(): void {
 
-		if ( 'disabled' === get_option( 'dicha_skroutz_feed_log_level', 'minimal' ) ) return;
-
-		wc_get_logger()->warning(
+		Dicha_Skroutz_Feed_Log::log(
 			sprintf( 'XML generation skipped for feed type %s: another generation is already running.', $this->feed_type ),
-			[ 'source' => DICHA_SKROUTZ_FEED_SLUG ]
+			'warning'
 		);
 	}
 
@@ -1360,9 +1356,11 @@ class Dicha_Skroutz_Feed_Creator {
 	 */
 	private function write_logs(): void {
 
-		$log_level = get_option( 'dicha_skroutz_feed_log_level', 'minimal' );
+		$log_level = Dicha_Skroutz_Feed_Log::level();
 
 		if ( 'disabled' === $log_level ) return;
+
+		$errors_in_readable_form = [];
 
 		if ( 'full' === $log_level ) {
 			$errors_in_readable_form = array_filter( array_map( [ $this, 'prepare_error_for_printing' ], $this->products_with_errors ) );
