@@ -13,6 +13,9 @@ each section.
 - **Quick Edit "Default availability" (Theo, 2026-12-15, spec 019 open question 1):** deletes the meta, like the product
   screen and Bulk Edit; existing empty values stay (the feed, the column and the filter read them as missing); Quick and
   Bulk Edit need `edit_post` on top of `manage_woocommerce` (open question 3). PR #27.
+- **Follow-ups of spec 019 (Theo, 2026-12-15):** F-UP-019-02 fixed in PR #27 (ed95f16, test bootstrap). F-UP-019-01
+  rejected: a variation save keeps `edit_post` on the variation and on the parent, so a custom role without the primitive
+  `edit_product` cannot save a variation's Skroutz fields (administrator and shop manager have it).
 - **EAN setting default (Theo, 2026-12-15, spec 019 open question 2):** left as it is, no fix and no follow-up: few sites
   run WooCommerce older than 9.2.
 
