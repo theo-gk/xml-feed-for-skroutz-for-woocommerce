@@ -333,11 +333,13 @@ class Dicha_Skroutz_Feed_Creator {
 	/**
 	 * Gets all products for export and fills an array with their export data.
 	 *
+	 * @param array|null $skroutz_products The products the query already returned (the preview), or null to run the query.
+	 *
 	 * @return void
 	 */
-	private function build_product_export_data(): void {
+	private function build_product_export_data( ?array $skroutz_products = null ): void {
 
-		$skroutz_products = $this->collect_products_for_export();
+		$skroutz_products = $skroutz_products ?? $this->collect_products_for_export();
 		$this->products_queried = count( $skroutz_products );
 		// var_dump( $skroutz_products );
 
@@ -668,56 +670,15 @@ class Dicha_Skroutz_Feed_Creator {
 	 */
 	public function preview_product( int $product_id ) {
 
-		$unavailable = self::preview_unavailable();
+		$result = $this->preview_products( [ $product_id ] );
 
-		if ( $unavailable ) {
-			return $unavailable;
+		if ( is_wp_error( $result ) ) {
+			return $result;
 		}
 
-		// A client filter on the query may widen it: without the limit a long build would read an unset one.
-		$this->find_max_memory_limit();
+		$result['in_query'] = in_array( $product_id, $result['in_query'], true );
 
-		$this->products_for_export  = [];
-		$this->products_with_errors = [];
-
-		$this->init_options();
-		$this->init_data_helper();
-		$this->setup_wc_attributes_list();
-
-		$narrow_query = function ( $query_args ) use ( $product_id ) {
-
-			$include = ( is_array( $query_args ) && ! empty( $query_args['include'] ) ) ? array_map( 'intval', (array) $query_args['include'] ) : [];
-
-			$query_args['include'] = ( [] === $include || in_array( $product_id, $include, true ) ) ? [ $product_id ] : [ 0 ];
-
-			return $query_args;
-		};
-
-		add_filter( 'dicha_skroutz_feed_product_query_args', $narrow_query, PHP_INT_MAX );
-
-		try {
-			$in_query = in_array( $product_id, array_map( 'intval', $this->collect_products_for_export() ), true );
-
-			// A filter that ignores "include" would make the build run on the whole catalogue.
-			if ( [] !== array_diff( array_map( 'intval', $this->collect_products_for_export() ), [ $product_id ] ) ) {
-				return $this->preview_query_widened_error();
-			}
-
-			if ( $in_query ) {
-				add_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
-				$this->build_product_export_data();
-			}
-		}
-		finally {
-			remove_filter( 'dicha_skroutz_feed_product_query_args', $narrow_query, PHP_INT_MAX );
-			remove_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
-		}
-
-		return [
-			'in_query' => $in_query,
-			'nodes'    => $this->products_for_export,
-			'errors'   => $this->products_with_errors,
-		];
+		return $result;
 	}
 
 
@@ -773,7 +734,8 @@ class Dicha_Skroutz_Feed_Creator {
 		add_filter( 'dicha_skroutz_feed_product_query_args', $narrow_query, PHP_INT_MAX );
 
 		try {
-			$found = array_values( array_unique( array_map( 'intval', $this->collect_products_for_export() ) ) );
+			$queried = $this->collect_products_for_export();
+			$found   = array_values( array_unique( array_map( 'intval', $queried ) ) );
 
 			// A filter that ignores "include" would make the build run on the whole catalogue.
 			if ( [] !== array_diff( $found, $asked ) ) {
@@ -784,7 +746,7 @@ class Dicha_Skroutz_Feed_Creator {
 
 			if ( [] !== $found ) {
 				add_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
-				$this->build_product_export_data();
+				$this->build_product_export_data( $queried );
 			}
 		}
 		finally {
