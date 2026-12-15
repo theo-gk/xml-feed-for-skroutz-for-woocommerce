@@ -37,11 +37,6 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 	private array $products = [];
 
 	/**
-	 * The stored last run (UTC timestamp, 0 means never).
-	 *
-	 * @var int
-	 */
-	/**
 	 * Value of dicha_skroutz_feed_last_run.
 	 *
 	 * @var int|string

@@ -46,7 +46,7 @@ class FeedCodesTest extends Dicha_Skroutz_Feed_Test_Case {
 			$this->assertNull( Dicha_Skroutz_Feed_Feed_Codes::message_of( $code ) );
 		}
 
-		$this->assertSame( 'The variation is out of stock.', Dicha_Skroutz_Feed_Feed_Codes::message_of( 'variation_out_of_stock' ) );
+		$this->assertSame( Dicha_Skroutz_Feed_Feed_Codes::reason( '10-1' )['message'], Dicha_Skroutz_Feed_Feed_Codes::message_of( 'variation_out_of_stock' ) );
 	}
 
 	/**

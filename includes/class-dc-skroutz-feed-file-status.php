@@ -62,14 +62,13 @@ class Dicha_Skroutz_Feed_File_Status {
 	public static function details(): array {
 
 		$base   = Dicha_Skroutz_Feed_Paths::get_base_feed_filename();
-		$folder = Dicha_Skroutz_Feed_Paths::get_default_feed_filepath();
 		$kept   = Dicha_Skroutz_Feed_Folder::kept_old_files();
 		$urls   = [];
 		$linked = [] === $kept ? null : true;
 
 		foreach ( $kept as $name ) {
 			$urls[] = Dicha_Skroutz_Feed_Paths::get_xml_file_url( $name );
-			$stat   = @stat( $folder . $name . '.xml' ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file may vanish between the glob and here
+			$stat   = @stat( Dicha_Skroutz_Feed_Paths::feed_file_path( $name ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- the file may vanish between the glob and here
 
 			if ( ! is_array( $stat ) || $stat['nlink'] < 2 ) {
 				$linked = false;

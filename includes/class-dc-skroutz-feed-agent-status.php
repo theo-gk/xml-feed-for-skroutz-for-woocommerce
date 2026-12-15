@@ -521,11 +521,10 @@ class Dicha_Skroutz_Feed_Agent_Status {
 	 * @return string
 	 */
 	private function feed_file(): string {
-		$folder = Dicha_Skroutz_Feed_Paths::get_default_feed_filepath();
-		$file   = Dicha_Skroutz_Feed_Paths::feed_file_path( Dicha_Skroutz_Feed_Paths::get_feed_filename() );
-		$old    = Dicha_Skroutz_Feed_Paths::get_old_feed_filename();
+		$file = Dicha_Skroutz_Feed_Paths::feed_file_path( Dicha_Skroutz_Feed_Paths::get_feed_filename() );
+		$old  = Dicha_Skroutz_Feed_Paths::get_old_feed_filename();
 
-		return '' !== $old && ! is_file( $file ) && is_file( $folder . $old . '.xml' ) ? $folder . $old . '.xml' : $file;
+		return '' !== $old && ! is_file( $file ) && is_file( Dicha_Skroutz_Feed_Paths::feed_file_path( $old ) ) ? Dicha_Skroutz_Feed_Paths::feed_file_path( $old ) : $file;
 	}
 
 
