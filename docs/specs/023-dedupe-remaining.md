@@ -286,4 +286,7 @@ feed file and the last run, as any generation does. Dump command (D), into a fil
 Review findings that did not block (major, medium, minor, low) and what QA found. The supervisor writes them, a human
 decides: fix now, new task, or reject. The requirements above never change because of a review.
 
-Next: [F-UP-023-01]
+- [F-UP-023-01] (code-reviewer, minor, trivial) `admin/class-dc-skroutz-feed-creator.php:1642` calls `Last_Run::record( current_time( 'timestamp', true ) )`; requirement 6 says `time()`. Same value, but phpcs reports `WordPress.DateTime.CurrentTimeTimestamp.RequestedUTC` on a changed line. Fix: `Dicha_Skroutz_Feed_Last_Run::record( time() );`. Effort S · Complexity low · breaks nothing outside the line.
+- [F-UP-023-02] (code-reviewer, minor, trivial) `tests/unit/LastRunTest.php:37-50`: the `data` test stubs `update_option` with its own alias instead of going through the option store set up in `set_up`, and never reads the value back. Fix: assert the one write `[ 'update_option', OPTION, 1797342229, false ]` in `Dicha_Skroutz_Feed_Option_Store` and `assertSame( 1797342229, Dicha_Skroutz_Feed_Last_Run::time() )`. Effort S · Complexity low · test only.
+
+Next: [F-UP-023-03]
