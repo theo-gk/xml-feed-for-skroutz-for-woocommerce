@@ -123,7 +123,7 @@ class Dicha_Skroutz_Feed_Data_Helper {
 
 			// Brands: appended in the order WooCommerce, YITH, Perfect Brands (the reverse of the table), whatever the order of the setting.
 			foreach ( array_reverse( Dicha_Skroutz_Feed_Brands::TAXONOMIES, true ) as $brand_value => $brand ) {
-				if ( in_array( 'pa_' . $brand_value, $allowed_taxonomies_in_title ) ) {
+				if ( in_array( 'pa_' . $brand_value, $allowed_taxonomies_in_title, true ) ) {
 					$terms_to_add = array_merge( $terms_to_add, [ $brand_value => Dicha_Skroutz_Feed_Brands::terms( $product, 'pa_' . $brand_value ) ] );
 				}
 			}
