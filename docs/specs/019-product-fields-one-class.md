@@ -1,6 +1,6 @@
 # Spec 019: One class for the Skroutz product fields
 
-Status: draft · Size: M (part 1 of 5 of an L) · Depends on: none (`dev` at `189f0e0`) · Branch: chore/019-remove-duplicate-code
+Status: approved (Theo, 2026-12-15) · Size: M (part 1 of 5 of an L) · Depends on: none (`dev` at `189f0e0`) · Branch: chore/019-remove-duplicate-code
 
 Plan: Theo's request of 2026-12-15 (remove duplicated code, no change of the feed) is size L. It is split into five M
 specs, 019 to 023; the split, the scope of each and the order are in `docs/decisions.md` → "Specs 019 to 023, removing
@@ -208,6 +208,8 @@ description already says. Its writes stay unrecorded in the change log (decision
 DC patterns → DCP-019).
 
 ## Browser check
+Not run by browser-qa (kickoff answer, Theo 2026-12-15): these steps go to the manual QA list.
+
 Local site, as admin (no shop manager exists on the site; the capability checks are in the tests). No AI access level
 needed. WP-CLI from `C:/laragon/www/demo-wordpress` as `php wp-cli`. Products: simple 370 "Eames Plastic Side Chair",
 variable 784 with variations 785, 786, 787 (checked 2026-12-15). Decimal separator `.` (`php wp-cli option get
@@ -237,11 +239,14 @@ woocommerce_price_decimal_sep`).
 1. Quick Edit "Default availability": delete the meta (as the product screen and Bulk Edit) or keep storing `''`?
    Recommended: delete (requirement 7). The feed, the column and the filter cannot tell the two apart, so nothing
    visible changes, and one rule remains. Only requirement 7 and the changed test depend on it.
+   **Answer (Theo, 2026-12-15): delete, as recommended.**
 2. The EAN setting's default differs: the product screen shows the field by default on WooCommerce before 9.2, the feed
    reads the EAN only when the setting is stored as "yes". Recommended: leave it out of this refactor (making them agree
    changes the feed of sites on old WooCommerce that never saved the settings page) and decide it as a separate fix.
+   **Answer (Theo, 2026-12-15): leave it out; no fix and no follow-up, few sites run WooCommerce older than 9.2.**
 3. Quick/Bulk Edit add `edit_post` to `manage_woocommerce` (requirement 9) rather than replace it. Recommended: add, so
    nobody gains a permission; a shop manager has both.
+   **Answer (Theo, 2026-12-15): add, as recommended.**
 
 ## Follow-ups
 

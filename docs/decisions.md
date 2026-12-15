@@ -3,7 +3,15 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
-## Specs 019 to 023, removing duplicated code (architect plan, 2026-12-15, waits for Theo)
+## Specs 019 to 023, removing duplicated code (architect plan, 2026-12-15, plan accepted by Theo the same day)
+
+- **Kickoff (Theo, 2026-12-15):** one spec at a time (019, then 020, 021, 022, 023, each in its own session); no
+  browser QA: the browser steps of each spec go to the manual QA list.
+- **Date format (Theo, 2026-12-15, open question for 021 as recommended):** `Z` stays in what the common DC abilities
+  return (DCP-019, DCP-020 code, never edited here); every custom ability and reader of this plugin writes `+00:00`
+  (`gmdate( 'c' )`).
+- **EAN setting default (Theo, 2026-12-15, spec 019 open question 2):** left as it is, no fix and no follow-up: few sites
+  run WooCommerce older than 9.2.
 
 Theo's request (2026-12-15, to land on `dev` before 1.3.0 goes to `main`): remove duplicated code with no change of the
 feed output, public hooks and their arguments, option names, meta keys, Greek feed values or Greek `WP_Error` messages.
