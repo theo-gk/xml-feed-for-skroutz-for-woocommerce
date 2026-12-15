@@ -295,4 +295,6 @@ product 370 "Eames Plastic Side Chair". No AI access level needed; steps 1 and 2
 Review findings that did not block (major, medium, minor, low) and what QA found. The supervisor writes them, a human
 decides: fix now, new task, or reject. The requirements above never change because of a review.
 
-Next: [F-UP-022-01]
+Next: [F-UP-022-02]
+
+- [F-UP-022-01] (code-reviewer, minor, trivial) `admin/class-dc-skroutz-feed-data-helper.php:126`: `in_array( 'pa_' . $brand_value, $allowed_taxonomies_in_title )` without strict `true` (WordPress.PHP.StrictInArray); values are strings, no behaviour change. Effort S · Complexity low · breaks nothing outside the line.
