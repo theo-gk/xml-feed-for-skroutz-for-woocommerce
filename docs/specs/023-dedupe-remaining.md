@@ -219,8 +219,9 @@ or stored data:
 - Log level: one `get_option()` per read, the same number of reads as today (once per run in `write_logs()`, once per lost
   lock or refused run, once per settings page or `get-status` request).
 - Priming in explain/preview, per call: before, the children in chunks of 200 (terms and meta), the images in chunks of
-  200 (meta), then `image_sizes()` primed them again (no query, cached). After: the root (already cached by
-  `wc_get_product()`: `_prime_post_caches()` skips it, no query), the children as before, the images once by
+  200 (meta), then `image_sizes()` primed them again (no query, cached). After: the root (its post and meta
+  already cached by `wc_get_product()`; on WordPress 6.1+ `_prime_post_caches()` still runs at most 1 query for its terms,
+  a constant per call, and the build's later term reads of the root then come from the cache), the children as before, the images once by
   `image_sizes()` in chunks of 200 (the same query, moved). The root's image ids come from `get_post_meta()` on its loaded
   meta cache: no query. The budget of spec 006 (simple product 60 queries and 0.5 s; 1,000 variations 2,500 queries, 5 s,
   64 MB growth) is unchanged. The scan runs the same method as today.
