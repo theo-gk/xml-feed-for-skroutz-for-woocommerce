@@ -163,8 +163,6 @@ class Dicha_Skroutz_Feed_Missing_Data {
 			];
 		}
 
-		$last_run = (int) get_option( 'dicha_skroutz_feed_last_run', 0 );
-
 		return [
 			'products'           => $products,
 			'counts'             => $counts,
@@ -181,7 +179,7 @@ class Dicha_Skroutz_Feed_Missing_Data {
 			'next_cursor'        => $selected['next_cursor'],
 			'done'               => null === $selected['next_cursor'],
 			'computed_at'        => gmdate( 'c' ),
-			'last_generation'    => $last_run > 0 ? gmdate( 'c', $last_run ) : null,
+			'last_generation'    => Dicha_Skroutz_Feed_Last_Run::iso(),
 		];
 	}
 

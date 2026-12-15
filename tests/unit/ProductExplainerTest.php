@@ -41,7 +41,12 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 	 *
 	 * @var int
 	 */
-	private int $last_run = self::LAST_RUN;
+	/**
+	 * Value of dicha_skroutz_feed_last_run.
+	 *
+	 * @var int|string
+	 */
+	private $last_run = self::LAST_RUN;
 
 	protected function set_up(): void {
 		parent::set_up();
@@ -784,6 +789,19 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 
 		$this->assertTrue( $after['changed_since_last_generation'] );
 		$this->assertFalse( $before['changed_since_last_generation'] );
+	}
+
+	/**
+	 * Kind: regression. The 1.0.x text in the option is read as never generated: no product is flagged as changed.
+	 */
+	public function test_changed_since_last_generation_ignores_the_1_0_x_text(): void {
+
+		$this->last_run = '15/12/2024 10:00:00';
+		$this->simple_product( 7, [ 'date_modified' => 1800000000 ] );
+
+		$result = $this->explain( 7, $this->entry_result( [ 'last_generation' => null ] ) );
+
+		$this->assertFalse( $result['changed_since_last_generation'] );
 	}
 
 	/**

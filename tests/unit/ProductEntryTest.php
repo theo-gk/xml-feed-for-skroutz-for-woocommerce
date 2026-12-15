@@ -270,6 +270,20 @@ class ProductEntryTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * Kind: regression. The 1.0.x text in the last-run option gives no last generation, not 1970.
+	 */
+	public function test_last_generation_is_null_for_the_1_0_x_text(): void {
+
+		Functions\when( 'get_option' )->justReturn( '15/12/2024 10:00:00' );
+		$this->variable_with_group();
+		$this->creator_returns( [ $this->group_node() ] );
+
+		$result = $this->entry()->for_product( 20 );
+
+		$this->assertNull( $result['last_generation'] );
+	}
+
+	/**
 	 * Kind: logic. A variation asked is located by the node id and by a variationid; the count is of the whole product.
 	 */
 	public function test_variation_is_located_and_counted_against_the_whole_product(): void {

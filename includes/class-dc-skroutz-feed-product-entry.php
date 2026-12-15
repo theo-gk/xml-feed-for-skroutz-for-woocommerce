@@ -83,7 +83,7 @@ class Dicha_Skroutz_Feed_Product_Entry {
 			'truncated'             => false,
 			'feed_type'             => 'skroutz',
 			'computed_at'           => gmdate( 'c' ),
-			'last_generation'       => $this->last_generation(),
+			'last_generation'       => Dicha_Skroutz_Feed_Last_Run::iso(),
 		];
 
 		if ( ! in_array( $root->get_type(), [ 'simple', 'variable' ], true ) ) {
@@ -361,19 +361,6 @@ class Dicha_Skroutz_Feed_Product_Entry {
 		}
 
 		return $image_ids;
-	}
-
-
-	/**
-	 * The time of the last generation as ISO 8601 UTC, or null when there was none.
-	 *
-	 * @return string|null
-	 */
-	private function last_generation(): ?string {
-
-		$last_run = (int) get_option( 'dicha_skroutz_feed_last_run', 0 );
-
-		return $last_run > 0 ? gmdate( 'c', $last_run ) : null;
 	}
 
 

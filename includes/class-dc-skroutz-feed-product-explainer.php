@@ -109,7 +109,7 @@ class Dicha_Skroutz_Feed_Product_Explainer {
 		$computed = $price['computed'] ?? null;
 		$edit_id  = $entry['parent_id'] ? (int) $entry['parent_id'] : (int) $entry['product_id'];
 		$modified = $product instanceof WC_Product ? $product->get_date_modified() : null;
-		$last_run = (int) get_option( 'dicha_skroutz_feed_last_run', 0 );
+		$last_run = Dicha_Skroutz_Feed_Last_Run::time();
 
 		// The amounts are compared as numbers: the checks write "10", the feed may write "10.00".
 		$price['feed_price']            = $feed_pr;
@@ -132,7 +132,7 @@ class Dicha_Skroutz_Feed_Product_Explainer {
 			'price'                         => $price,
 			'availability'                  => $available,
 			'feed_quantity'                 => null === $node ? null : ( $node['quantity'] ?? null ),
-			'changed_since_last_generation' => $last_run > 0 && null !== $modified && $modified->getTimestamp() > $last_run,
+			'changed_since_last_generation' => null !== $last_run && null !== $modified && $modified->getTimestamp() > $last_run,
 		];
 	}
 
