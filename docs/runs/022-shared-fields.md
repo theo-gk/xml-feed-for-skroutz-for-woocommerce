@@ -18,16 +18,16 @@ Usage-limit messages: 0. Estimated at API list prices. Supervisor minutes are se
 (qa-release not included: it runs after this report.)
 
 ## Flow
-- Tasks in the spec: 3 · implementer runs: 3 (fixes among them: 0) · test-engineer runs: 0
+- Tasks in the spec: 3 · implementer runs: 4 (fixes among them: 1) · test-engineer runs: 0
 - Questions from the test-engineer: 0 · acceptance tests the implementer changed: 1 (`ValueSourceTest:171`, the spec named it: it asserted which field the code asks `wc_get_object_terms()` for)
 - Returns from the quality gate: 0
 - Scale: catalog · Performance review: spec PASS (1 trivial budget note, applied at approval), code did not run (no limits set)
 - Review round 1: code PASS, security PASS
-- Round 2: not needed · Blockers: 0 · Trivial fixed: 0 · Follow-ups: 1 (F-UP-022-01, trivial)
+- Round 2: not needed · Blockers: 0 · Trivial fixed: 1 (F-UP-022-01, on Theo's request, f3b14ea; delta code PASS, security PASS) · Follow-ups: 0
 - Browser QA: did not run (Theo's kickoff decision for 019 to 023); steps go to the manual QA list
 - Docs writer: ran, spec/code differences found: 1 (a private `attribute_choices()` memo besides the two renderers, named in developer.md)
 - Feed scenario suite: 115 passed / 0 failed, exit 0, at merge base 57dc366 and head 5be17a0 (main checkout detached with Theo's consent, switched back)
-- Human interventions beyond the spec approval: 1 (consent to detach the main checkout for the suite)
+- Human interventions beyond the spec approval: 2 (consent to detach the main checkout for the suite; «φτιάξε τα trivial»)
 - Usage-limit messages: 0
 
 ## What slowed us down
