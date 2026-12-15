@@ -6,7 +6,6 @@
 use Brain\Monkey\Functions;
 
 require_once dirname( __DIR__, 2 ) . '/includes/class-dc-skroutz-feed-availability.php';
-require_once dirname( __DIR__, 2 ) . '/includes/fields/class-dc-skroutz-feed-entry-field-inputs.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-product-fields.php';
 require_once dirname( __DIR__, 2 ) . '/admin/class-dc-skroutz-feed-product-list.php';
 
@@ -33,6 +32,7 @@ class AvailabilityValidationTest extends Dicha_Skroutz_Feed_Test_Case {
 		);
 		Functions\when( 'get_option' )->justReturn( 'no' );
 		Functions\when( 'delete_post_meta' )->justReturn( true );
+		Functions\when( 'get_post_meta' )->justReturn( '' );
 
 		$this->list   = new Dicha_Skroutz_Feed_Product_List();
 		$this->fields = new Dicha_Skroutz_Feed_Product_Fields();
