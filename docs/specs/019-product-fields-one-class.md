@@ -181,8 +181,13 @@ Scale: catalog — the code runs on product save hooks (`woocommerce_process_pro
   product save, always). Bulk Edit of N products: N × (at most 1 meta query + at most 1 write), as today.
 - `save_post` during an ERP or CSV import: the handler returns before any query (no `_inline_edit` / `bulk-posts` nonce in
   the request), as today.
-- `update-product-fields`: at most 50 items per call, posts and meta primed in two queries, as today.
+- `update-product-fields`: at most 50 items per call, posts and meta primed in up to three queries (the ids, their
+  parents, `update_meta_cache`), as today.
 - Storefront: nothing runs.
+- Orders: none touched. External calls: 0 per item. Terms/attribute values: not read.
+- Memory: no job; growth per request is limited to WordPress's own Bulk Edit (no per-item array kept).
+- Slowest operation: Bulk Edit of 999 products, ≤ 999 meta writes on top of WordPress's own bulk edit; the meta reads
+  hit the cache WooCommerce has already loaded.
 
 ## Security notes
 No new entry point, form, AJAX action, route, cron job or secret. The existing ones:
