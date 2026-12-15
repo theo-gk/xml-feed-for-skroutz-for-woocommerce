@@ -155,7 +155,7 @@ class Dicha_Skroutz_Feed_File_Name {
 		$key = self::find_existing_key();
 
 		if ( '' === $key ) {
-			if ( false !== get_option( 'dicha_skroutz_feed_last_run', false ) ) {
+			if ( Dicha_Skroutz_Feed_Last_Run::recorded() ) {
 				return;
 			}
 
