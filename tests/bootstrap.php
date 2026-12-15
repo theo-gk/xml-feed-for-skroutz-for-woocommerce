@@ -42,6 +42,7 @@ require_once dirname( __DIR__ ) . '/includes/class-dc-skroutz-feed-shortcode-tex
 require_once dirname( __DIR__ ) . '/admin/class-dc-skroutz-feed-product-fields.php';
 require_once dirname( __DIR__ ) . '/includes/class-dc-skroutz-feed-file-name.php';
 require_once dirname( __DIR__ ) . '/includes/class-dc-skroutz-feed-last-run.php';
+require_once dirname( __DIR__ ) . '/includes/class-dc-skroutz-feed-feed-codes.php';
 require_once dirname( __DIR__ ) . '/includes/class-dc-skroutz-feed-attributes.php';
 
 // One WP_Error stand-in for every test (the unit tests do not load WordPress), so the first test file to run does not decide which getters exist.
