@@ -1639,7 +1639,7 @@ class Dicha_Skroutz_Feed_Creator {
 		echo "#========================================================================#\n";
 
 		// save last successful run time in UTC timestamp
-		Dicha_Skroutz_Feed_Last_Run::record( current_time( 'timestamp', true ) );
+		Dicha_Skroutz_Feed_Last_Run::record( time() );
 	}
 
 
