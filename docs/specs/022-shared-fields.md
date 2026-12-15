@@ -1,6 +1,6 @@
 # Spec 022: One brand map, one attribute label list, one renderer per settings field type
 
-Status: draft · Size: M (part 4 of 5 of an L) · Depends on: 020 (#30, `Dicha_Skroutz_Feed_Attributes`), merged; `dev` at `57dc366` (019 #27, 020 #30, 021 #31 merged) · Branch: chore/022-shared-fields
+Status: approved (Theo, 2026-12-15) · Size: M (part 4 of 5 of an L) · Depends on: 020 (#30, `Dicha_Skroutz_Feed_Attributes`), merged; `dev` at `57dc366` (019 #27, 020 #30, 021 #31 merged) · Branch: chore/022-shared-fields
 
 Plan: `docs/decisions.md` → "Specs 019 to 023, removing duplicated code" (row 022, bullet "022.", item B6).
 023 also edits `admin/class-dc-skroutz-feed-data-helper.php`: build 023 after this spec is merged (see "Notes for spec 023").
@@ -52,9 +52,7 @@ to the optional fields and the Skroutz specifications.
 2. **YITH taxonomy, one rule.** `Brands::taxonomy( 'yith_product_brand' )` is `YITH_WCBR::$brands_taxonomy` when
    `class_exists( 'YITH_WCBR', false )`, else `null`; `pwb-brand` → `pwb-brand`, `woo__product_brand` → `product_brand`,
    any other value → `null`. `Brands::choices()` offers a brand when its `taxonomy()` is not `null` and is registered for
-   `product` (`get_object_taxonomies( 'product' )`); the settings form and `list-setting-values` use it. Only if Q1 =
-   yes (recommended). If Q1 = no: `choices()` tests the literal `yith_product_brand` for YITH, `terms()` keeps the class
-   rule (today's behaviour of both).
+   `product` (`get_object_taxonomies( 'product' )`); the settings form and `list-setting-values` use it (Q1 = yes).
 3. **Feed reads brands through `Brands::terms()`.** `skroutz_get_manufacturer()` keeps the first non-empty value in the
    order of the setting: a brand value gives its term names joined with `, `, any other value `get_attribute()`, nothing
    gives `OEM`. `skroutz_get_name()` appends the terms of every selected brand after the product attributes in the order
@@ -67,8 +65,7 @@ to the optional fields and the Skroutz specifications.
    `setting-values:397-400`, `optional-fields-form:273-283`, `specifications:69-74` switch to it). It skips a row that is
    not an object or lacks `attribute_name` / `attribute_label`, and keeps no cache of its own (WooCommerce caches the
    query; each caller reads it once per object, as today). Labels are decoded with `wp_specialchars_decode( ...,
-   ENT_QUOTES )` and escaped at output: only if Q2 = yes (recommended). If Q2 = no: `labels( bool $decode = true )` and
-   the two forms pass `false`.
+   ENT_QUOTES )` and escaped at output (Q2 = yes).
 5. **One attribute term-name reader.** `Attributes::term_names( $product_id, $taxonomy )` reads
    `wc_get_object_terms( $product_id, $taxonomy )` (the object term cache) and returns slug => decoded name in the order
    WooCommerce returns. `Value_Source::read_attribute()` joins its values with `, `; `Specifications::values()` takes the
@@ -97,7 +94,7 @@ to the optional fields and the Skroutz specifications.
 - `const TAXONOMIES = [ 'pwb-brand' => [ 'taxonomy' => 'pwb-brand', 'name' => 'Perfect Brands for WooCommerce' ],
   'yith_product_brand' => [ 'taxonomy' => 'yith_product_brand', 'name' => 'YITH Brands Add-On' ], 'woo__product_brand'
   => [ 'taxonomy' => 'product_brand', 'name' => 'WooCommerce Brands' ] ]`: stored value => taxonomy and plugin name (a
-  plugin name, never translated). The YITH `taxonomy` entry is used only if Q1 = no.
+  plugin name, never translated). The YITH `taxonomy` entry is not used: `taxonomy()` reads `YITH_WCBR::$brands_taxonomy` (Q1 = yes).
 - `public static function taxonomy( string $value ): ?string`: requirement 2, e.g. `"product_brand"` for
   `woo__product_brand`, `null` for `color`.
 - `public static function choices(): array`, e.g. `{ "pwb-brand": "Perfect Brands for WooCommerce", "woo__product_brand":
@@ -140,7 +137,7 @@ setting, screen text or notice. New CSS class `dicha-skroutz-incl-excl-mode`.
   without `pa_` and for `pa_other-brand`; `pa_woo__product_brand` returns the terms of `product_brand` and
   `pa_pwb-brand` those of `pwb-brand`; `false` and a `WP_Error` from `get_the_terms()` give `[]`. `choices()` with
   `product_brand` and `pwb-brand` registered gives exactly the example above, keys in `TAXONOMIES` order; none registered
-  gives `[]`. `regression`, only if Q1 = yes: without the class `YITH_WCBR` and with `yith_product_brand` registered,
+  gives `[]`. `regression` (Q1 = yes): without the class `YITH_WCBR` and with `yith_product_brand` registered,
   `choices()` has no `yith_product_brand` and `terms( ..., 'pa_yith_product_brand' )` is `[]`; in a second test, run with
   `@runInSeparateProcess` and `@preserveGlobalState disabled`, a stub `class YITH_WCBR { public static $brands_taxonomy =
   'product_tag'; }` and `product_tag` registered give `yith_product_brand` in `choices()` and the terms of `product_tag`.
@@ -164,7 +161,7 @@ pinned by tests the implementer writes after the code, and the feed suite proves
 ## Acceptance criteria
 - [ ] Req. 1: `git grep -n "woo__product_brand\|Perfect Brands for WooCommerce\|get_the_terms" -- admin includes` lists
       only the brands file (code-reviewer); `BrandsTest`.
-- [ ] Req. 2: `BrandsTest` (only if Q1 = yes, the regression tests); manual QA step 2 (`list-setting-values` unchanged).
+- [ ] Req. 2: `BrandsTest` (the regression tests of Q1); manual QA step 2 (`list-setting-values` unchanged).
 - [ ] Req. 3: `DataHelperTest`; the suite (manufacturer scenarios of `simple-data`).
 - [ ] Req. 4: `git grep -n "wc_get_attribute_taxonomies" -- admin includes` lists only the attributes file;
       `AttributesTest`, `SpecificationsTest`, `SettingValuesTest`.
@@ -201,7 +198,7 @@ pinned by tests the implementer writes after the code, and the feed suite proves
 Docs (docs-writer, same PR), `docs/developer.md` only: a map row for `Brands` (after line 33); line 33 (`Attributes`:
 `labels()`, `term_names()`); line 23 (`Settings_Fields`: the two renderers, no `prepare_attributes_list()`); line 215
 (`Setting_Values`: no `BRAND_TAXONOMIES`, brands from `Brands::choices()`); line 226 (`Value_Source` reads
-`Attributes::term_names()`). Only if Q1 = yes: `docs/support-agent.md` line 765, `yith_product_brand` is offered only
+`Attributes::term_names()`). Q1 = yes: `docs/support-agent.md` line 765, `yith_product_brand` is offered only
 while the YITH Brands plugin is active. `docs/user-guide.md` unchanged (no visible change).
 
 ## Notes for spec 023
@@ -233,6 +230,9 @@ data; per product or variation the calls are the same before and after:
 The settings page and `list-setting-values` read the labels once per request (WooCommerce's cache) and the brand list
 from `get_object_taxonomies()` (memory). The full generation time and memory do not change; the suite (same totals) is
 the check, no full-scale measurement is needed.
+Also at this scale (spec review, 2026-12-15): 5,000 terms, 300 attribute taxonomies × 20,000 values; memory growth per
+generation as today (≤128 MB, 20 s per action, no object cache); queries per batch as today (none new); 0 external
+calls per item.
 
 ## Security notes
 No new entry point, form, AJAX action, route, cron job or secret. The settings form posts the same fields to
@@ -242,7 +242,7 @@ class (req. 8).
 
 ## AI abilities (MCP)
 No new ability, check, area or registry entry; an internal refactor. `list-setting-values` (`Setting_Values`) keeps its
-input and output schema, values, names and order; only if Q1 = yes, `yith_product_brand` is listed while the YITH
+input and output schema, values, names and order; Q1 = yes: `yith_product_brand` is listed while the YITH
 Brands plugin is active instead of while a taxonomy of that name is registered. `get-status`, `get-last-errors`,
 `list-settings`, `update-setting`, `explain-product` and `preview-product-entry` are unchanged.
 
@@ -280,11 +280,16 @@ product 370 "Eames Plastic Side Chair". No AI access level needed; steps 1 and 2
    offer a choice the feed reads from another taxonomy, and with YITH inactive the feed writes nothing for that choice
    anyway. Visible only on a site with YITH Brands installed. Depends on it: requirement 2, the `BrandsTest` regression
    tests, the support-agent line.
+   **Answer (Theo, 2026-12-15): yes**, the feed's rule for both.
+3. **Public names deleted** (asked at approval): `Settings_Fields::prepare_attributes_list()` and
+   `Setting_Values::BRAND_TAXONOMIES` are public, with no caller outside their class. **Answer (Theo, 2026-12-15):
+   delete them**, no wrappers.
 2. **Label entities:** only `Setting_Values` and `Specifications` decode the attribute labels; the two settings forms
    print them raw. Decode everywhere and escape at output (yes) or keep the forms raw (no)? Recommended: yes. Nothing
    visible changes on the screens: `esc_html()` never double-encodes an entity (`_wp_specialchars( ..., $double_encode =
    false )`, WordPress 7.2 core on the local site, checked 2026-12-15), so `Dolce &amp; G` and the decoded `Dolce & G`
    print the same HTML; one rule is simpler than two. Depends on it: requirement 4's `$decode` parameter (only if no).
+   **Answer (Theo, 2026-12-15): yes**, decode everywhere and escape at output; no `$decode` parameter.
 
 ## Follow-ups
 Review findings that did not block (major, medium, minor, low) and what QA found. The supervisor writes them, a human
