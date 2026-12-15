@@ -1,6 +1,6 @@
 # Spec 021: One reader for the last run, the lock, the feed codes and the feed paths
 
-Status: draft · Size: M (part 3 of 5 of an L) · Depends on: none (`dev` at `c623891`, 019 #27 and 020 #30 merged) · Branch: chore/021-shared-readers
+Status: approved (Theo, 2026-12-15) · Size: M (part 3 of 5 of an L) · Depends on: none (`dev` at `c623891`, 019 #27 and 020 #30 merged) · Branch: chore/021-shared-readers
 
 Plan: `docs/decisions.md` → "Specs 019 to 023, removing duplicated code" (row 021, bullet "021.", bullet "Date format").
 022 does not touch these files; 023 waits for this spec (it reuses the readers below).
@@ -264,6 +264,7 @@ in memory with `pre_option_*`).
    internals, and no other code on the local site calls them (grep of `wp-content/plugins`, `themes`, `mu-plugins` outside
    this plugin, 2026-12-15; GitHub code search returned nothing, not conclusive). Keeping them leaves two names for one
    table. Only the deletions, the move of `test_feed_code_table` and the developer.md note on line 35 depend on it.
+   **Answer (Theo, 2026-12-15): yes, delete them (as recommended).**
 
 ## Follow-ups
 
