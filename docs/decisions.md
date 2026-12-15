@@ -10,8 +10,9 @@ each section.
 - **Spec 020 (Theo, 2026-12-15, PR #30):** open questions answered as recommended: 1) the AI checks follow the feed
   where the copies drifted (C1 to C5: filtered availability meta key, the creator's "Any" rule with Greek slugs,
   no-variations categories, the size filter and value `0`, the `dicha_skroutz_feed_custom_options` filter); 2)
-  `optional-fields-status` line 48 also uses `Attributes::taxonomy()` (C6); 3) value `0` counted as "Any" stays in the
-  feed for now, Theo decides on a separate `fix:` (F-UP-020-01). `Dicha_Skroutz_Feed_Attributes` exists for spec 022.
+  `optional-fields-status` line 48 also uses `Attributes::taxonomy()` (C6); 3) value `0` counted as "Any" stays as it is:
+  Theo decided (2026-12-15) not to make a `fix:`, because a size or colour term with the slug `0` is not a likely case
+  (F-UP-020-01 closed, accepted as is). `Dicha_Skroutz_Feed_Attributes` exists for spec 022.
   Beyond the spec: `preview_products()` (the scan) also runs its product query once (the private
   `build_product_export_data()` takes the already fetched ids).
 - **Date format (Theo, 2026-12-15, open question for 021 as recommended):** `Z` stays in what the common DC abilities

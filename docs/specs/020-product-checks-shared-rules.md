@@ -298,12 +298,11 @@ scenario suite). Products: simple 370 "Eames Plastic Side Chair", variable 784 w
    Recommended: decide a separate `fix:` after 020 (`'' ===` in `any_size_or_color()`, a feed change, with a suite
    scenario), or accept it as is. Nothing in this spec depends on the answer.
    **Answer (Theo, 2026-12-15): as recommended: 020 keeps the creator's behaviour; whether to make a separate `fix:` is
-   left to Theo as [F-UP-020-01].**
+   left to Theo as [F-UP-020-01].** Theo, later the same day: no `fix:`, the value `0` stays counted as "Any",
+   because a size or colour slug `0` is not a likely case (recorded in docs/decisions.md).
 
 ## Follow-ups
 
-- [F-UP-020-01] Value `0` of a size or colour counts as "Any" and leaves the variation out of the feed (open
-  question 3): a separate `fix:` (`'' ===` in `any_size_or_color()`, plus a suite scenario) or accept as is. Effort S ·
-  Complexity low · could break: feed output for variations with a term slug `0` (intended).
+None open.
 
 Next: [F-UP-020-04]

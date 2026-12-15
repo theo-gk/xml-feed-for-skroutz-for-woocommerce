@@ -23,10 +23,10 @@ Theo's approval), not working time; the supervisor row also counts the parent se
 - Returns from the quality gate: 0
 - Scale: catalog · Performance review: spec PASS (one trivial note, written into the spec), code PASS
 - Review round 1: code PASS, security PASS
-- Round 2: not needed · Blockers: 0 · Trivial fixed: 2 (F-UP-020-02 and F-UP-020-03, after Theo picked them; delta re-checks code PASS, security PASS on d4aeee8 and e24341b) · Follow-ups: 1 (F-UP-020-01)
+- Round 2: not needed · Blockers: 0 · Trivial fixed: 2 (F-UP-020-02 and F-UP-020-03, after Theo picked them; delta re-checks code PASS, security PASS on d4aeee8 and e24341b) · Follow-ups: 1 (F-UP-020-01, accepted as is by Theo)
 - Browser QA: did not run (kickoff answer; no screen changes), steps 0/0, fix needed: no
 - Docs writer: ran, spec/code differences found: 0
-- Human interventions beyond the spec approval: 2 (Theo picked F-UP-020-02, then F-UP-020-03, to fix in this PR)
+- Human interventions beyond the spec approval: 3 (Theo picked F-UP-020-02, then F-UP-020-03, to fix in this PR, and accepted F-UP-020-01 as is)
 - Usage-limit messages: 0
 - Feed scenario suite on the head (b315a30): 115 passed, 0 failed, exit 0; merge-base run is manual QA step 1
 
