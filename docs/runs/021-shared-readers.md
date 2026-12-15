@@ -16,15 +16,15 @@ Kickoff: parallel specs = one at a time (decided for 019 to 023), browser QA = n
 Usage-limit messages: 0. Estimated at API list prices. Supervisor minutes are session length, not working time.
 
 ## Flow
-- Tasks in the spec: 4 · implementer runs: 4 (fixes among them: 0) · test-engineer runs: 0
+- Tasks in the spec: 4 · implementer runs: 5 (fixes among them: 1) · test-engineer runs: 0
 - Questions from the test-engineer: 0 · acceptance tests the implementer changed: 0
 - Returns from the quality gate: 0
 - Scale: none · Performance review: spec did not run, code did not run
 - Review round 1: code PASS, security PASS (codex not available)
-- Round 2: not needed · Blockers: 0 · Trivial fixed: 0 · Follow-ups: 3 (all trivial)
+- Round 2: not needed · Blockers: 0 · Trivial fixed: 3 (on Theo's request, delta review code PASS, security PASS on 8f9857f) · Follow-ups: 0
 - Browser QA: did not run (kickoff answer: no; no screen changes)
 - Docs writer: ran, spec/code differences found: 0
-- Human interventions beyond the spec approval: 2 (open question 1 answered with the approval; consent to detach the
+- Human interventions beyond the spec approval: 3 (fix the trivial follow-ups; open question 1 answered with the approval; consent to detach the
   main checkout of the plugin to the branch head for the feed scenario suite)
 - Usage-limit messages: 0
 - Feed scenario suite: merge base c623891 115 passed / 0 failed, exit 0; head 9e9a179 115 / 0, exit 0

@@ -268,14 +268,6 @@ in memory with `pre_option_*`).
 
 ## Follow-ups
 
-Trivial (code-reviewer, round 1 on 9e9a179, all PASS; Theo decides):
-- [F-UP-021-01] `agent-status:528` (`$folder . $old . '.xml'`, twice in `feed_file()`) and `file-status:72`
-  (`@stat( $folder . $name . '.xml' )`) still build the feed path by hand; use `Paths::feed_file_path()` (R9). Effort S ·
-  Complexity low · trivial · breaks: nothing (same string).
-- [F-UP-021-02] `tests/unit/ProductExplainerTest.php:39-43`: a leftover docblock (`@var int`, "0 means never") above the new
-  one of `$last_run`; delete it. Effort S · Complexity low · trivial · breaks: nothing.
-- [F-UP-021-03] `tests/unit/FeedCodesTest.php:49` asserts the free-text `message` (not a contract, developer.md:164); use
-  `assertNotNull` or compare with `Feed_Codes::reason( '10-1' )['message']`. Effort S · Complexity low · trivial ·
-  breaks: nothing.
+None open. F-UP-021-01 to 03 (trivial) fixed in 8f9857f at Theo's request (2026-12-15).
 
 Next: [F-UP-021-04]
