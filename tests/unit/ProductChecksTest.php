@@ -118,7 +118,7 @@ class ProductChecksTest extends Dicha_Skroutz_Feed_Test_Case {
 		Functions\when( '__' )->returnArg();
 	}
 
-	private function checks(): Dicha_Skroutz_Feed_Product_Checks {
+	private function checks( string $feed_type = 'skroutz' ): Dicha_Skroutz_Feed_Product_Checks {
 		$map = [
 			'dicha_skroutz_feed_include_backorders'    => 'include_backorders',
 			'dicha_skroutz_feed_filter_categories'     => 'selected_cats',
@@ -142,7 +142,7 @@ class ProductChecksTest extends Dicha_Skroutz_Feed_Test_Case {
 			$options[ $key ] = Dicha_Skroutz_Feed_Attributes::prefix( $options[ $key ] ?? [] );
 		}
 
-		return new Dicha_Skroutz_Feed_Product_Checks( $options + $this->extra, 'skroutz' );
+		return new Dicha_Skroutz_Feed_Product_Checks( $options + $this->extra, $feed_type );
 	}
 
 	/**
@@ -428,19 +428,32 @@ class ProductChecksTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * regression: the exclude filter receives the feed type of the checks (C4).
+	 * regression: the filters receive the feed type of the checks, not a fixed one (C4).
 	 */
-	public function test_exclude_filter_receives_the_feed_type(): void {
-		$seen = null;
+	public function test_filters_receive_the_feed_type_of_the_checks(): void {
+		$seen_exclude = null;
+		$seen_key     = null;
 		Filters\expectApplied( 'dicha_skroutz_feed_exclude_variation_from_xml' )->andReturnUsing(
-			function ( $excluded, $variation, $parent, $type ) use ( &$seen ) {
-				$seen = $type;
+			function ( $excluded, $variation, $parent, $type ) use ( &$seen_exclude ) {
+				$seen_exclude = $type;
 				return $excluded;
 			}
 		);
+		Filters\expectApplied( 'dicha_skroutz_feed_availability_meta_key' )->andReturnUsing(
+			function ( $key, $type ) use ( &$seen_key ) {
+				$seen_key = $type;
+				return $key;
+			}
+		);
 
-		$this->any_value_check( [] );
+		$checks = $this->checks( 'bestprice' );
+		$checks->variation_checks(
+			new Dicha_Checks_Test_Variation( [ 'price' => '5', 'variation_attributes' => [] ] ),
+			new Dicha_Checks_Test_Variable( [ 'id' => 1 ] )
+		);
+		$checks->availability( $this->simple() );
 
-		$this->assertSame( 'skroutz', $seen );
+		$this->assertSame( 'bestprice', $seen_exclude );
+		$this->assertSame( 'bestprice', $seen_key );
 	}
 }
