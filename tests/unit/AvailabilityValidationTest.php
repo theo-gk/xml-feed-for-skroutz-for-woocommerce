@@ -79,14 +79,21 @@ class AvailabilityValidationTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
-	 * regression: quick edit keeps the empty "Default availability" value, saves a valid one and ignores an unknown one.
+	 * regression: quick edit deletes the meta for "Default availability", saves a valid value and ignores an unknown one.
 	 */
 	public function test_quick_edit_validates_availability(): void {
 
-		$saved = [];
+		$saved   = [];
+		$deleted = 0;
+		Functions\when( 'get_post_meta' )->justReturn( 'x' );
 		Functions\when( 'update_post_meta' )->alias(
 			function ( $id, $key, $value ) use ( &$saved ) {
 				$saved[] = $value;
+			}
+		);
+		Functions\when( 'delete_post_meta' )->alias(
+			function () use ( &$deleted ) {
+				++$deleted;
 			}
 		);
 
@@ -98,7 +105,37 @@ class AvailabilityValidationTest extends Dicha_Skroutz_Feed_Test_Case {
 			$this->list->quick_and_bulk_edit_save_availability( 5 );
 		}
 
-		$this->assertSame( [ '3', '' ], $saved );
+		$this->assertSame( [ '3' ], $saved );
+		$this->assertSame( 1, $deleted );
+	}
+
+	/**
+	 * security: quick and bulk edit write nothing without manage_woocommerce, and nothing without edit_post.
+	 */
+	public function test_quick_and_bulk_edit_need_both_capabilities(): void {
+
+		Functions\expect( 'update_post_meta' )->never();
+		Functions\expect( 'delete_post_meta' )->never();
+
+		$requests = [
+			[ '_inline_edit' => 'n', 'dicha_skroutz_feed_custom_availability' => '3' ],
+			[ '_wpnonce' => 'n', 'change_dicha_skroutz_feed_custom_availability' => '3' ],
+		];
+
+		foreach ( [ 'manage_woocommerce', 'edit_post' ] as $missing ) {
+			Functions\when( 'current_user_can' )->alias(
+				function ( $cap ) use ( $missing ) {
+					return $cap !== $missing;
+				}
+			);
+
+			foreach ( $requests as $request ) {
+				$_REQUEST = $request;
+				$this->list->quick_and_bulk_edit_save_availability( 5 );
+			}
+		}
+
+		$this->assertTrue( true );
 	}
 
 	/**
