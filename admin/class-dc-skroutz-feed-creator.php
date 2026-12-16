@@ -69,6 +69,12 @@ class Dicha_Skroutz_Feed_Creator {
 	private array $xml_creation_errors = [];
 
 	/**
+	 * The number of nodes handed to the XML build, null until then.
+	 * @var int|null
+	 */
+	private ?int $nodes_count = null;
+
+	/**
 	 * Script execution start time.
 	 *
 	 * @var float
@@ -256,6 +262,7 @@ class Dicha_Skroutz_Feed_Creator {
 	 */
 	private function run_generation(): bool {
 
+		$this->reset_run_state();
 		$this->start_full_time = microtime( true );
 		$this->start_memory       = memory_get_usage( true );
 		$this->peak_memory_before = memory_get_peak_usage( true );
@@ -275,7 +282,7 @@ class Dicha_Skroutz_Feed_Creator {
 		$this->heartbeat();
 
 		if ( $this->lock_lost ) {
-			$this->generation_finished( 'lock_lost' );
+			$this->end_lost_run();
 			return false;
 		}
 
@@ -289,6 +296,44 @@ class Dicha_Skroutz_Feed_Creator {
 		$this->generation_finished( empty( $this->xml_creation_errors ) ? 'success' : 'failed' );
 
 		return empty( $this->xml_creation_errors );
+	}
+
+	/**
+	 * Empties the state of a previous run on the same object.
+	 *
+	 * @return void
+	 */
+	private function reset_run_state(): void {
+
+		$this->products_for_export  = [];
+		$this->products_with_errors = [];
+		$this->xml_creation_errors  = [];
+		$this->nodes_count          = null;
+	}
+
+	/**
+	 * Ends a run that lost its lock and frees its nodes.
+	 *
+	 * @return void
+	 */
+	private function end_lost_run(): void {
+
+		$this->generation_finished( 'lock_lost' );
+		$this->products_for_export = [];
+	}
+
+	/**
+	 * Hands over the nodes and empties the property, so the caller holds the only copy.
+	 *
+	 * @return array
+	 */
+	private function take_nodes(): array {
+
+		$nodes                     = $this->products_for_export;
+		$this->nodes_count         = count( $nodes );
+		$this->products_for_export = [];
+
+		return $nodes;
 	}
 
 	/**
@@ -309,7 +354,7 @@ class Dicha_Skroutz_Feed_Creator {
 			'memory_peak'        => memory_get_peak_usage( true ),
 			'memory_limit'       => (int) $this->memory_limit,
 			'products_queried'   => $this->products_queried,
-			'products_exported'  => count( $this->products_for_export ),
+			'products_exported'  => $this->nodes_count ?? count( $this->products_for_export ),
 			'products_skipped'   => count( $this->products_with_errors ),
 			'result'             => $result,
 			'errors'             => array_values( $this->xml_creation_errors ),
@@ -1544,7 +1589,7 @@ class Dicha_Skroutz_Feed_Creator {
 		}
 		catch ( Exception $e ) {}
 
-		$xml_datas = $this->build_xml( $this->products_for_export, $created_at );
+		$xml_datas = $this->build_xml( $this->take_nodes(), $created_at );
 
 		// keep the previous feed when the new one is not valid XML
 		if ( null === $xml_datas ) {
@@ -1658,6 +1703,12 @@ class Dicha_Skroutz_Feed_Creator {
 		}
 
 		$this->xmlProcess( [ 'products' => $nodes ], $xml_data );
+
+		// the nodes are in the XML object now: free them before the string and the DOM are made
+		unset( $nodes );
+		if ( function_exists( 'gc_mem_caches' ) ) {
+			gc_mem_caches();
+		}
 
 		$dom                     = new DOMDocument( '1.0' );
 		$dom->preserveWhiteSpace = false; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- DOM property.
