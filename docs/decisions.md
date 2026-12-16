@@ -3,6 +3,35 @@
 Decisions taken in chat or in a review, so that nothing stays only in chat. Newest first inside
 each section.
 
+## Release 1.3.0 review (Theo, 2026-12-16, spec 024)
+
+A release-readiness review of 1.3.0 (not released; last release 1.2.4 = `a237770`) found 13 items. Theo decided every one
+in chat on 2026-12-16; spec 024 (`fix/024-release-1-3-0-fixes`, from `dev` at `a9fda27`) builds them. The scope is fixed.
+- **D1, changelog.** `= Unreleased =` (#31 to #34) is merged into `= 1.3.0 =` (version stays 1.3.0, date 16 Dec 2026):
+  what shop owners notice and the behaviour changes first, every developer-facing line in one "Developers:" line, plus
+  the two missing changes (`efa0365`: `dicha_skroutz_feed_custom_node_data` before the data check; `61cb0ab`: a size
+  given twice is written once). `release.yml` publishes only the `= 1.3.0 =` section.
+- **D2a, Plugin Check.** No `Tested up to` in the PHP header (README.txt only); `WC tested up to` / `WC requires at least`
+  stay. A deviation from wordpress-plugin.md / DCP-004 until kit issue dc-plugin-dev-kit#26 is done.
+- **D2b, AI page text domain.** This wordpress.org plugin's copy of `includes/shared/class-dc-ai-assistant.php` uses the
+  plugin's text domain, its strings join the plugin's `.pot`; the pattern stays as it is for other DC plugins (kit issue
+  dc-plugin-dev-kit#27). Spec 024 decides the rest: no `load_textdomain()` in the copy and no `includes/shared/languages/`
+  (loading a file into the plugin's domain would stop the just-in-time loading of its wordpress.org translations).
+- **D3, FTP hosts.** When the native `rename()` of the feed fails, fall back to `$wp_filesystem->move( $tmp, $final, true )`;
+  the native rename stays the first try (atomic); both failing is today's error path, with the file name masked. Spec 024
+  skips the fallback for the `direct` method (its `move()` deletes the live feed first, then repeats the same rename).
+- **D4, wordpress.org SVN.** Its `trunk/` and the version tag get only the files of the release zip that `release.yml`
+  builds, nothing extra (AGENTS.md and `docs/developer.md`).
+- **D5, `update-product-fields`.** Its answer, description and preview say that the change is NOT kept in the change log
+  (decided 2026-12-05: product field changes are not logged).
+- **D6(b), free the node array before the XML is serialized:** yes (Theo, 2026-12-16), task 6 of spec 024; the memory measurement uses at most 500 products.
+- **D7, DCP-020.** Brought up to the catalogue of dc-dev-team 1.4.2 (`dc_change_log_missing`, `keep_out_of_autoload()`,
+  multisite uninstall), first, because D2b and D5 touch the same files.
+- Also in spec 024 (review items, no decision needed): `find-products-missing-data` with `include_invalid` (an int
+  `value`, the string `"false"`), the private file name in the logs, a left-over `.xml.zip` hiding "Remove the old URL",
+  term names decoded in previews and warnings as in the feed, the explainer's price inside the RightPress filter, two lint
+  findings (`current_time( 'timestamp', true )`, a `<br>` for spacing).
+
 ## Specs 019 to 023, removing duplicated code (architect plan, 2026-12-15, plan accepted by Theo the same day)
 
 - **Kickoff (Theo, 2026-12-15):** one spec at a time (019, then 020, 021, 022, 023, each in its own session); no
