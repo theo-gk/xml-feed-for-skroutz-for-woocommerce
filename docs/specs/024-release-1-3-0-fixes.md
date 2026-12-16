@@ -440,4 +440,5 @@ translated). No AI access level needed.
 - **Answer (Theo, 2026-12-16): yes.** Task 6 is in this PR; the performance measurement uses at most 500 products.
 
 ## Follow-ups
-Next: [F-UP-024-05]
+Next: [F-UP-024-06]
+- [F-UP-024-05] (security-reviewer and code-reviewer, low, delta review of the follow-ups) `admin/class-dc-skroutz-feed-creator.php:1748-1753` (`remove_temp_files()`): after `wp_delete_file()` has already removed the temp file, `$wp_filesystem->delete( $path )` still runs on a non-direct method; `WP_Filesystem_FTPext::delete()` then finds no file and calls `ftp_rmdir()` (SSH2: `ssh2_sftp_rmdir()`) without `@`, whose warning can carry the private name to the PHP log (what F-UP-024-03 closed). Fix: `if ( file_exists( $path ) && 'direct' !== $wp_filesystem->method ) { $wp_filesystem->delete( $path, false, 'f' ); }`, and `'f'` in `includes/class-dc-skroutz-feed-folder.php:337` too. Effort S · Complexity low · could break: nothing outside the two lines · trivial.
