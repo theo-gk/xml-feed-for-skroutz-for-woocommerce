@@ -155,6 +155,7 @@ It is optimized to run on servers with low resources and the minimum PHP memory 
 * Fix: Uninstall also removes the category/tag include-exclude mode options.
 * Security: The "Update XML feed" button checks the user's permission and a security token, and a feed file that cannot be written no longer puts the private file name in the logs.
 * Performance: Building the feed uses less peak memory in the XML stage.
+* Developers: the constants `DICHA_SKROUTZ_FEED_FILE` and `DICHA_SKROUTZ_FEED_PLUGIN_DIR_URL` are removed (use `DICHA_SKROUTZ_FEED_PLUGIN_FILE`, `DICHA_SKROUTZ_FEED_PLUGIN_DIR`, `DICHA_SKROUTZ_FEED_PLUGIN_URL`); the static helpers of `Dicha_Skroutz_Feed_Admin` for the availability options and the feed paths moved to `Dicha_Skroutz_Feed_Availability::get_options()` and `Dicha_Skroutz_Feed_Paths`, without wrappers; the filter `dicha_skroutz_feed_custom_node_data` now runs before the missing-data check, so a callback that fills a missing value puts the product in the feed; for colour groups a `dicha_skroutz_feed_custom_price` callback must change the variations' price too, not only the parent's; a file name set with `dicha_skroutz_feed_custom_xml_filename` gets no random part; new action `dicha_skroutz_feed/generation/finished` with the numbers of each run. The other filters and actions keep their names and arguments.
 
 = 1.2.4 =
 *Release Date - 22 Apr 2026*
