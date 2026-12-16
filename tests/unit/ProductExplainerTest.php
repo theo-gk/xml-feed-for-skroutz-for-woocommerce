@@ -300,6 +300,30 @@ class ProductExplainerTest extends Dicha_Skroutz_Feed_Test_Case {
 	}
 
 	/**
+	 * Kind: regression. The product and variation checks are read in the feed context too, and the filter is gone afterwards.
+	 */
+	public function test_product_and_variation_checks_run_in_the_feed_context(): void {
+
+		$this->variable_product();
+		$this->variation();
+		$this->entry->shouldReceive( 'for_product' )->andReturn( $this->entry_result( [ 'product_id' => 21, 'parent_id' => 20, 'type' => 'variation' ] ) );
+		$seen = [];
+		foreach ( [ 'product_checks', 'variation_checks' ] as $method ) {
+			$this->checks->shouldReceive( $method )->once()->andReturnUsing(
+				function () use ( &$seen ) {
+					$seen[] = (bool) has_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
+					return [];
+				}
+			);
+		}
+
+		( new Dicha_Skroutz_Feed_Product_Explainer( $this->entry, $this->checks ) )->explain( 21 );
+
+		$this->assertSame( [ true, true ], $seen );
+		$this->assertFalse( has_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' ) );
+	}
+
+	/**
 	 * Kind: logic. A product the query left out: each failing product check is one reason, in order.
 	 *
 	 * @dataProvider provide_failing_product_checks
