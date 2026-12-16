@@ -1744,13 +1744,11 @@ class Dicha_Skroutz_Feed_Creator {
 		global $wp_filesystem;
 
 		foreach ( $paths as $path ) {
-			if ( file_exists( $path ) ) {
-				wp_delete_file( $path );
+			wp_delete_file( $path );
 
-				// a FTP or SSH filesystem owns the file: the PHP user cannot delete it
-				if ( 'direct' !== $wp_filesystem->method ) {
-					$wp_filesystem->delete( $path );
-				}
+			// a FTP or SSH filesystem owns the file: the PHP user cannot delete it
+			if ( file_exists( $path ) && 'direct' !== $wp_filesystem->method ) {
+				$wp_filesystem->delete( $path, false, 'f' );
 			}
 		}
 	}
