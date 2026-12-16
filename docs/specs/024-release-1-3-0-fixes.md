@@ -347,11 +347,12 @@ per value in the creator; previews add one `html_entity_decode()` per value of o
   `dicha_skroutz_feed_fields_in_cdata`, the start of `build_xml()` (`decide_nodes_for_cdata()`); `$p[1]` at
   `dicha_skroutz_feed_format_output`, after the `new DOMDocument` that follows the unset and `gc_mem_caches()`.
   Limits, medians: entries equal; branch freed_kb ≥ 1.0 × entries (no description in the fixture), base |freed_kb| ≤
-  0.1 × entries; branch freed_real_mb ≥ 2 (at least one chunk returned) and above the base's (a large temporary freed in `xmlProcess()` may return one chunk on the base too); queries branch ≤ base + 2; seconds
+  0.1 × entries; freed_real_mb only reported here (at 500 products the array, about 0.76 MB, is smaller than one 2 MB chunk; F-UP-024-04, Theo 2026-12-16); queries branch ≤ base + 2; seconds
   branch ≤ base + 1; growth_mb branch ≤ base + 0.5 and maxrss_mb branch ≤ base + 2 (no regression: at this size the
   run's peak is in the build stage). In the PR: the numbers per side, KB per entry, A extrapolated to 50,000 and 290,000
   entries. Then `many-products.php delete` (marker count 0) and one `php wp-cli dicha-skroutz-xml generate --type=skroutz`.
-  Full scale: manual QA for Theo (same command on a seeded copy of the largest catalogue).
+  Full scale: manual QA for Theo (same command on a seeded copy of the largest catalogue): branch freed_real_mb ≥ 2 and
+  above the base's, and the statistics' `memory_peak` not above the base's.
 
 ## Security notes
 - No new form, admin-post or AJAX action, REST route, webhook, cron job or secret.
@@ -440,7 +441,3 @@ translated). No AI access level needed.
 
 ## Follow-ups
 Next: [F-UP-024-05]
-- [F-UP-024-01] (code-reviewer, minor) `includes/class-dc-skroutz-feed-product-explainer.php:89-98`: `product_checks()` and `variation_checks()` run outside `Feed_Context::run()` (requirement 26 only partly met): with RightPress the `variation_price` detail and the filter `dicha_skroutz_feed_exclude_variation_from_xml` see the price outside the feed context, so `checks` and `price` of one answer can differ. Fix: lines 89-93 inside the closure returning `[ $checks, $price, $available ]`, a `has_filter` check in the fake `variation_checks()` of `ProductExplainerTest`. Effort S · Complexity low · could break: only the mocks of `ProductExplainerTest`.
-- [F-UP-024-02] (security-reviewer, low) `admin/class-dc-skroutz-feed-creator.php:1635`, `:1655` (`remove_temp_files()` `:1741-1748`), `includes/class-dc-skroutz-feed-folder.php:333`: on an FTP host whose server refuses to rename over an existing file (F2, unverified), the `.tmp` written through `$wp_filesystem` is not removed by the native `wp_delete_file()`, so each failed run leaves a feed-sized `.tmp`. Fix: when the file is still there and the method is not `direct`, `$wp_filesystem->delete( $path )` (or a `File_Writer::discard()`). Effort S · Complexity low · could break: nothing outside the failure path of `saveXML()` · trivial.
-- [F-UP-024-03] (security-reviewer, low) `admin/class-dc-skroutz-feed-creator.php:1631`: on an `ftpext` host a failed `$wp_filesystem->put_contents()` lets `ftp_fput()` print a warning that some FTP servers (ProFTPD) fill with the path, so the private name can reach the PHP log. Fix: silence that call (`phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged` with the reason of `File_Writer`); the failure stays reported, masked. Effort S · Complexity low · could break: nothing (only that warning is lost) · trivial.
-- [F-UP-024-04] (performance-reviewer, minor) Performance budget (`freed_real_mb` limit) and Acceptance "Measurement": at 500 products the node array (456 entries × 1.70 KB = 0.76 MB) is smaller than one 2 MB chunk, so "branch freed_real_mb ≥ 2 and above the base's" cannot be met reliably (measured 2.0/0/0 on the branch, 0/0/0 on the base); the code keeps the plan (freed_kb 774 KB on the branch, -2 on the base). Fix: the limit only reported at ≤ 500 products and checked in the full-scale manual QA (with the statistics' `memory_peak` not above the base's), or the PR note accepted. Theo decides. Effort S · Complexity low · could break: nothing in the code.
