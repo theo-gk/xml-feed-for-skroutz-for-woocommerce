@@ -1594,7 +1594,7 @@ class Dicha_Skroutz_Feed_Creator {
 		$file_creation_result = $wp_filesystem->put_contents( $tmp_xml_path, $xml_datas );
 
 		if ( ! $file_creation_result ) {
-			$this->xml_creation_errors[] = 'Could not create the file: ' . $filename_with_path;
+			$this->xml_creation_errors[] = Dicha_Skroutz_Feed_File_Writer::failure( $filename_with_path );
 			$this->remove_temp_files( [ $tmp_xml_path ] );
 			return;
 		}
@@ -1611,16 +1611,16 @@ class Dicha_Skroutz_Feed_Creator {
 			}
 		}
 
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- an atomic replace needs the native rename()
-		if ( ! rename( $tmp_xml_path, $filename_with_path ) ) {
-			$this->xml_creation_errors[] = 'Could not create the file: ' . $filename_with_path;
+		$writer = new Dicha_Skroutz_Feed_File_Writer( $wp_filesystem );
+
+		if ( ! $writer->replace( $tmp_xml_path, $filename_with_path ) ) {
+			$this->xml_creation_errors[] = Dicha_Skroutz_Feed_File_Writer::failure( $filename_with_path );
 			$this->remove_temp_files( [ $tmp_xml_path, $tmp_zip_path ] );
 			return;
 		}
 
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename -- an atomic replace needs the native rename()
-		if ( file_exists( $tmp_zip_path ) && ! rename( $tmp_zip_path, $filename_with_path . '.zip' ) ) {
-			$this->xml_creation_errors[] = 'Could not create the file: ' . $filename_with_path . '.zip';
+		if ( file_exists( $tmp_zip_path ) && ! $writer->replace( $tmp_zip_path, $filename_with_path . '.zip' ) ) {
+			$this->xml_creation_errors[] = Dicha_Skroutz_Feed_File_Writer::failure( $filename_with_path . '.zip' );
 			$this->remove_temp_files( [ $tmp_zip_path ] );
 			return;
 		}
