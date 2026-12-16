@@ -149,7 +149,7 @@ Checked 2026-12-16, in the local WordPress 7.2 source (`C:/laragon/www/demo-word
 **K. Free the nodes before serialization (only if Q1 = yes).**
 34. `saveXML()` hands the array to `build_xml()` as `$this->build_xml( $this->take_nodes(), $created_at )`, with no
     local variable that would keep it alive (private `take_nodes()`: stores the count in a private `?int $nodes_count`,
-    returns the array and empties the property). `build_xml()` runs `unset( $nodes ); gc_mem_caches();` right after
+    returns the array and empties the property). `build_xml()` runs `unset( $nodes );` then `gc_mem_caches()` guarded by `function_exists()` (hosts may disable it) right after
     `xmlProcess( [ 'products' => $nodes ], ... )` (`:1660` at `118a4bd`) and before `new DOMDocument` (`:1662`, so
     before the `dicha_skroutz_feed_format_output` filter). `unset()` only puts the array's small blocks in the
     allocator's free lists; `gc_mem_caches()` gives back the 2 MB chunks left empty, also those the object-cache flush
@@ -398,7 +398,7 @@ translated). No AI access level needed.
   is destroyed; the object of `define_feed_generation_hooks()` lives the whole request (an Action Scheduler batch), so
   the array stays after the file is written, and after a lost lock (`:277-280`) for the rest of the request.
 - **The change (task 6).** `saveXML()` hands the array to `build_xml()` through `take_nodes()` (count stored, property
-  emptied, no local copy); `build_xml()` runs `unset( $nodes ); gc_mem_caches();` right after `:1660`, before
+  emptied, no local copy); `build_xml()` runs `unset( $nodes );` then `gc_mem_caches()` guarded by `function_exists()` (hosts may disable it) right after `:1660`, before
   `new DOMDocument`. `run_generation()` starts by resetting the run's arrays and count, and the lock-lost path empties
   the array after its action (requirement 36). `xmlProcess()` and the XML are not touched. About 30 lines in one file.
 - **Who reads the array after `build_xml()`.** Only `generation_finished()` (`:312`, `count()` for `products_exported` of
