@@ -147,11 +147,23 @@ Checked 2026-12-16, in the local WordPress 7.2 source (`C:/laragon/www/demo-word
 33. `docs/developer.md` gets a "Releases" section with the rule of 32 (docs-writer).
 
 **K. Free the nodes before serialization (only if Q1 = yes).**
-34. `saveXML()` stores the node count in a private `?int $nodes_count` and hands the array to `build_xml()` without
-    keeping it (private `take_nodes()`: returns it and empties the property); `build_xml()` unsets `$nodes` right after
-    `xmlProcess( [ 'products' => $nodes ], ... )` (`:1668`), before `asXML()` (`:1673`).
+34. `saveXML()` hands the array to `build_xml()` as `$this->build_xml( $this->take_nodes(), $created_at )`, with no
+    local variable that would keep it alive (private `take_nodes()`: stores the count in a private `?int $nodes_count`,
+    returns the array and empties the property). `build_xml()` runs `unset( $nodes ); gc_mem_caches();` right after
+    `xmlProcess( [ 'products' => $nodes ], ... )` (`:1660` at `118a4bd`) and before `new DOMDocument` (`:1662`, so
+    before the `dicha_skroutz_feed_format_output` filter). `unset()` only puts the array's small blocks in the
+    allocator's free lists; `gc_mem_caches()` gives back the 2 MB chunks left empty, also those the object-cache flush
+    at the end of the build emptied ("Reclaims memory used by the Zend Engine memory manager", returns the bytes
+    freed, PHP 7 and 8: https://www.php.net/manual/en/function.gc-mem-caches.php, checked 2026-12-16). A caller that
+    keeps its own copy (the feed scenario suite) keeps it intact.
 35. `generation_finished()` sends `products_exported` = `$nodes_count ?? count( $this->products_for_export )`: the same
-    numbers as today on every path (the lock-lost path ends before `saveXML()`). The XML does not change.
+    numbers as today on every path. The XML does not change.
+36. Per-run state. `run_generation()` starts with private `reset_run_state()`: `products_for_export`,
+    `products_with_errors` and `xml_creation_errors` `[]`, `nodes_count` null, so a second run on the same object (the
+    creator of `define_feed_generation_hooks()` lives the whole request, e.g. an Action Scheduler batch) neither adds to
+    the first run's arrays nor reports its count or errors (`xml_creation_errors`: same kind, found while checking
+    this). The lock-lost path (`:277-280`) calls private `end_lost_run()`: `generation_finished( 'lock_lost' )` with the
+    count of the array, then `products_for_export = []`, so the array is not kept for the rest of the request.
 
 The `= 1.3.0 =` section (requirement 30), owner-facing first, all developer lines in one:
 ```text
@@ -219,7 +231,7 @@ The `= 1.3.0 =` section (requirement 30), owner-facing first, all developer line
   `{ "applied": true, "result": { "count": 2, "notices": [] }, "message": "Applied. Product field changes are not kept in the change log." }`.
 - `DC_AI_Assistant` (this repo's copy): `TEXT_DOMAIN = 'xml-feed-for-skroutz-for-woocommerce'`, no `load_textdomain()`.
 - Creator: private `decode_for_cdata()` removed. Only if Q1 = yes: private `?int $nodes_count = null`, private
-  `take_nodes(): array`. Payload of `dicha_skroutz_feed/generation/finished` unchanged; `errors` example:
+  `take_nodes(): array`, private `reset_run_state(): void`, private `end_lost_run(): void`. Payload of `dicha_skroutz_feed/generation/finished` unchanged; `errors` example:
   `[ "Could not create the file: /home/shop/public_html/wp-content/uploads/dc-export-feeds/skroutz-[hidden].xml" ]`.
 - No new option, table, meta, hook, Action Scheduler action, setting, label or notice.
 
@@ -231,7 +243,7 @@ The `= 1.3.0 =` section (requirement 30), owner-facing first, all developer line
 | 3 | regression (items 6, 7); `CreatorPreviewTest` existing, must stay green | `ProductEntryTest`, `NodeWarningsTest`, `ProductExplainerTest`, `CreatorPreviewTest` |
 | 4 | regression (item 2, the `"false"` string, item 5); item 8 none (output, lint) | `MissingDataTest`, `MissingDataAbilitiesTest`, `FeedFolderTest` |
 | 5 | none: changelog, header, AGENTS.md (texts) | |
-| 6 | data (`products_exported`, stored by the statistics), only if Q1 = yes | `GenerationFinishedTest` |
+| 6 | data (`products_exported`, stored by the statistics); regression (a second run in the same request, the lock-lost array); only if Q1 = yes. The memory gain is measured (Performance budget), not unit-tested | `GenerationFinishedTest` |
 
 test-engineer: no. Each test is a `regression` of a found bug (or a `data` check of an unchanged payload), which the
 implementer writes with the fix; there is no new logic worth an independent check.
@@ -254,8 +266,15 @@ implementer writes with the fix; there is no new logic worth an independent chec
       `[ 'include_invalid' => true, 'include_image_size' => 'true' ]`.
 - [ ] `FeedFolderTest`: private on, the private file present and only `skroutz.xml.zip` as old file: `kept_old_files()`
       is `[ 'skroutz' ]`; `remove_old_files()` is `[ 'removed' => [ 'skroutz.xml.zip' ], 'failed' => [] ]`; the zip is gone.
-- [ ] Only if Q1 = yes, `GenerationFinishedTest`: `products_for_export` `[]` and `nodes_count` 3 give `products_exported`
-      3; the existing methods pass unchanged.
+- [ ] Only if Q1 = yes, `GenerationFinishedTest` (private members through reflection, as its `finish()` helper): the
+      existing methods pass unchanged; `products_for_export` `[]` and `nodes_count` 3 give `products_exported` 3;
+      `take_nodes()` with 3 entries returns those 3, then `nodes_count` is 3 and `products_for_export` `[]`;
+      `reset_run_state()` after `products_for_export` 3 entries, `products_with_errors` 1, `xml_creation_errors` 1,
+      `nodes_count` 5: the three arrays `[]` and `nodes_count` null, and a following `generation_finished( 'success' )`
+      with `products_for_export` of 2 entries sends `products_exported` 2, `products_skipped` 0, `errors` `[]`;
+      `end_lost_run()` with `products_for_export` 3 entries fires once with `result` `lock_lost` and `products_exported`
+      3, and afterwards `products_for_export` is `[]`.
+- [ ] Only if Q1 = yes, measurement (Performance budget, task 6): within its limits, numbers in the PR.
 - [ ] `cmp` of the contract with the catalogue is clean; `template-diff.php` (DCP-020 → Verify, with
       `--prefix=dicha_skroutz_feed --class=Dicha_Skroutz_Feed --const=DICHA_SKROUTZ_FEED --name="Skroutz/BestPrice XML"`)
       exits 0 for the access class, and for the abilities class lists only the allowed four, `get_status()`,
@@ -296,9 +315,10 @@ Catalogue: `C:/Users/Theo/AppData/Local/Claude-Data/claude_pzs8sxrjxfjjc/rpm/b4e
 5. **Release texts.** Requirements 30 to 32 (33: docs-writer). Pattern `DCP-004-plugin-headers.md` (the deviation).
    Files: `README.txt`, `xml-feed-for-skroutz-for-woocommerce.php`, `AGENTS.md`, `docs/decisions.md` (DCP-004 row).
    No tests; Plugin Check (Acceptance).
-6. **Only if Q1 = yes: free the nodes before serialization.** Requirements 34, 35. Files: the creator (`saveXML()`,
-   `build_xml()`, `generation_finished()`), `tests/unit/GenerationFinishedTest.php`. Tests: `GenerationFinishedTest`.
-   Feed scenario suite; the measurement of Performance budget on 500 products.
+6. **Only if Q1 = yes: free the nodes before serialization.** Requirements 34 to 36. Files: the creator
+   (`run_generation()`, `generation_finished()`, `saveXML()`, `build_xml()`, the new private methods),
+   `tests/unit/GenerationFinishedTest.php`. Tests: `GenerationFinishedTest`. Feed scenario suite; the measurement of
+   Performance budget (500 products, after the task's commit).
 
 Docs-writer, same PR: `docs/developer.md` (Releases section; the shared page's domain and the make-pot command;
 masked errors at `:358` and `:384`; `File_Writer`, `Feed_Context`), `docs/support-agent.md` (`update-product-fields`
@@ -308,16 +328,30 @@ not logged; missing-data `value` and booleans; decoded preview values), `docs/us
 - HPOS: not affected (no order is read or written). Block checkout: not affected.
 
 ## Performance budget
-Scale: catalog, only because of task 6 (Q1): it changes the memory of the full generation. Tasks 1 to 5 alone are
-`none`: no new loop or query; the creator does the same decode per node through `Xml_Text::decode()`, and the previews
-add one `html_entity_decode()` per value of at most one scan window. If Q1 = no, this section is `Scale: none`.
-- Target: 50,000 products, 250,000 variations; worst case 290,000 entries (spec 016); 128 MB `memory_limit`, shared host.
-- Task 6 adds no loop, query, chunk or API call; it frees one array earlier. Numbers and their basis: Q1.
-- Measurement (task 6), local site: `many-products.php create 500` (at most 500, `docs/decisions.md` → spec 018 R27),
-  then spec 013's "Full run" command (its Performance budget), 3 fresh processes on the merge base
-  (`git switch --detach <merge-base>`) and 3 on the branch; medians of `growth_mb` and `maxrss_mb` in the PR; expected:
-  branch `growth_mb` below the base's. Then `many-products.php delete` (marker count 0) and one
-  `php wp-cli dicha-skroutz-xml generate --type=skroutz`. The full-scale run is a manual QA step for Theo.
+Scale: catalog, only because of task 6 (Q1). Tasks 1 to 5 alone are `none`: no loop or query per product (same decode
+per value in the creator; previews add one `html_entity_decode()` per value of one scan window, ≤ 500 items, ~10-20 ms).
+- Target: 50,000 products, 250,000 variations, worst case 290,000 entries (spec 016); 128 MB growth over boot per run;
+  no persistent object cache; no order read; no external call.
+- Today the node array A (2.3-3.5 KB per entry: 115-175 MB at 50,000 entries) is alive while `asXML()` and `saveXML()`
+  make the XML string S (~1.9 KB per entry, ~95 MB). Task 6 does not make the target fit (A alone exceeds 128 MB;
+  streaming is F-UP-013-01): it lowers the XML stage from A + S to S plus the part of A left in partly used 2 MB chunks.
+- Task 6 adds no loop, query or API call; CPU: `gc_mem_caches()` once per run (and once per `build_xml()` call of the
+  feed scenario suite), one pass over the free slots, ≤ 2 s at 290,000 entries (estimate). `reset_run_state()` and
+  `end_lost_run()` only assign.
+- Measurement, at most 500 products (`docs/decisions.md` → spec 018 R27). From the WordPress root:
+  `php wp-cli eval-file wp-content/plugins/xml-feed-for-skroutz-for-woocommerce/tests/manual/many-products.php create 500`;
+  then 3 fresh processes on the merge base (`git switch --detach a9fda27`) and 3 on the branch (after task 6's commit),
+  same fixture and options, each:
+  `php wp-cli eval 'if ( function_exists( "memory_reset_peak_usage" ) ) memory_reset_peak_usage(); $p = []; $n = 0; $at = function ( $v ) use ( &$p ) { $p[] = [ memory_get_usage(), memory_get_usage( true ) ]; return $v; }; add_filter( "dicha_skroutz_feed_fields_in_cdata", $at ); add_filter( "dicha_skroutz_feed_format_output", $at ); add_action( "dicha_skroutz_feed/generation/finished", function ( $r ) use ( &$n ) { $n = $r["products_exported"]; } ); $q = $GLOBALS["wpdb"]->num_queries; $m = memory_get_usage(); $t = microtime( true ); ob_start(); ( new Dicha_Skroutz_Feed_Creator() )->create_feed(); ob_end_clean(); printf( "entries %d freed_kb %.1f freed_real_mb %.1f queries %d seconds %.2f growth_mb %.1f maxrss_mb %.1f\n", $n, ( $p[0][0] - $p[1][0] ) / 1024, ( $p[0][1] - $p[1][1] ) / 1048576, $GLOBALS["wpdb"]->num_queries - $q, microtime( true ) - $t, ( memory_get_peak_usage() - $m ) / 1048576, getrusage()["ru_maxrss"] / 1024 );'`
+  The two points (checked on `a9fda27` and `118a4bd`, each filter applied once per run): `$p[0]` at
+  `dicha_skroutz_feed_fields_in_cdata`, the start of `build_xml()` (`decide_nodes_for_cdata()`); `$p[1]` at
+  `dicha_skroutz_feed_format_output`, after the `new DOMDocument` that follows the unset and `gc_mem_caches()`.
+  Limits, medians: entries equal; branch freed_kb ≥ 1.0 × entries (no description in the fixture), base |freed_kb| ≤
+  0.1 × entries; branch freed_real_mb ≥ 2 (at least one chunk returned) and above the base's (a large temporary freed in `xmlProcess()` may return one chunk on the base too); queries branch ≤ base + 2; seconds
+  branch ≤ base + 1; growth_mb branch ≤ base + 0.5 and maxrss_mb branch ≤ base + 2 (no regression: at this size the
+  run's peak is in the build stage). In the PR: the numbers per side, KB per entry, A extrapolated to 50,000 and 290,000
+  entries. Then `many-products.php delete` (marker count 0) and one `php wp-cli dicha-skroutz-xml generate --type=skroutz`.
+  Full scale: manual QA for Theo (same command on a seeded copy of the largest catalogue).
 
 ## Security notes
 - No new form, admin-post or AJAX action, REST route, webhook, cron job or secret.
@@ -357,32 +391,50 @@ translated). No AI access level needed.
 
 ## Open questions
 **Q1 (D6(b)): free the feed's node array before the XML is serialized?** Theo asked for the facts first.
-- **Where.** `admin/class-dc-skroutz-feed-creator.php`: `saveXML()` passes the array at `:1555`
-  (`$xml_datas = $this->build_xml( $this->products_for_export, $created_at );`); `build_xml()` turns it into the SimpleXML
-  tree at `:1668` and serializes from `:1673` (`asXML()`, `DOMDocument::loadXML()`, `saveXML()`). Today the array lives in
-  `$this->products_for_export` until the creator object is destroyed, after the file is written.
-- **The change (task 6).** `saveXML()` stores the count and hands the array over without keeping it; `build_xml()` unsets
-  it right after `:1668`, before `asXML()`. `xmlProcess()` and the XML are not touched. About 15 lines in one file.
-- **Who reads the array after `build_xml()`.** Only `generation_finished()` (`:318`, `count()` for `products_exported` of
+- **Where** (lines at `118a4bd`; tasks 2 and 3 moved them). `admin/class-dc-skroutz-feed-creator.php`: `saveXML()` passes
+  the array at `:1547` (`$xml_datas = $this->build_xml( $this->products_for_export, $created_at );`); `build_xml()` turns
+  it into the SimpleXML tree at `:1660`, creates the `DOMDocument` at `:1662` and serializes from `:1665` (`asXML()`,
+  `DOMDocument::loadXML()`, `saveXML()`). Today the array lives in `$this->products_for_export` until the creator object
+  is destroyed; the object of `define_feed_generation_hooks()` lives the whole request (an Action Scheduler batch), so
+  the array stays after the file is written, and after a lost lock (`:277-280`) for the rest of the request.
+- **The change (task 6).** `saveXML()` hands the array to `build_xml()` through `take_nodes()` (count stored, property
+  emptied, no local copy); `build_xml()` runs `unset( $nodes ); gc_mem_caches();` right after `:1660`, before
+  `new DOMDocument`. `run_generation()` starts by resetting the run's arrays and count, and the lock-lost path empties
+  the array after its action (requirement 36). `xmlProcess()` and the XML are not touched. About 30 lines in one file.
+- **Who reads the array after `build_xml()`.** Only `generation_finished()` (`:312`, `count()` for `products_exported` of
   the action `dicha_skroutz_feed/generation/finished`, which `Generation_Stats` stores and `get-generation-stats` reports):
-  it reads the stored count instead. Nothing else: `write_logs()` (`:1357-1394`) reads `products_with_errors`; no public
-  filter or action receives the array (`dicha_skroutz_feed_custom_node_data`, `:420` and `:593`, gets one node before it is
+  it reads the stored count instead. Nothing else: `write_logs()` (`:1349-1386`) reads `products_with_errors`; no public
+  filter or action receives the array (`dicha_skroutz_feed_custom_node_data`, `:414` and `:587`, gets one node before it is
   stored); WP-CLI and the server-cron script read only `create_feed()`'s result and `was_blocked_by_lock()`; the monitor and
-  the last run read the option written at `:1642`; `preview_products()` returns the array but never calls `saveXML()`; the
+  the last run read the option written at `:1634`; `preview_products()` returns the array but never calls `saveXML()`; the
   property is private. The feed scenario suite calls the public `build_xml()` with its own copy, which stays intact.
-- **How much (estimate, not measured).** The array holds 2.3 to 3.5 KB per entry (a 32-slot node table of about 1.3 KB,
-  spec 016, plus its strings, the description the largest): 115 to 175 MB at 50,000 entries (the performance reviewer's
-  figure). The SimpleXML and DOM trees live in libxml, outside `memory_limit` (spec 016, measured); the XML strings are
-  inside it, about 1.9 KB per entry on the local feed (6 products, 11,207 bytes, short descriptions), about 95 MB at
-  50,000. The PHP peak (what `memory_limit` and the statistics' `memory_peak` count) goes from array + string to the
-  larger of the two: about 95 to 150 MB less at 50,000 entries. The memory a host counts for the process (RSS, e.g. a
-  CloudLinux LVE) drops by the whole array while the DOM is built and written. Task 6 measures it on 500 products.
+- **How much (estimate; the measurement of task 6 gives the real figure at 500 products).** The array holds 2.3 to 3.5 KB
+  per entry (a 32-slot node table of about 1.3 KB, spec 016, plus its strings, the description the largest): 115 to 175
+  MB at 50,000 entries (the performance reviewer's figure). The SimpleXML and DOM trees live in libxml, outside
+  `memory_limit` (spec 016, measured); the XML strings are inside it, about 1.9 KB per entry on the local feed (6
+  products, 11,207 bytes, short descriptions), about 95 MB at 50,000.
+  `unset()` alone frees the array for PHP's own count (`memory_get_usage()`) but not for the system: almost every block
+  of it is small (≤ 3,072 bytes; a node's table about 1,280), and PHP's allocator keeps freed small blocks in its free
+  lists, so `memory_get_usage( true )`, the statistics' `memory_peak` (`:309`, `memory_get_peak_usage( true )`) and the
+  memory the host counts (RSS, e.g. a CloudLinux LVE) stay. The allocator gives empty chunks back on its own only when
+  an allocation would pass `memory_limit`, so `unset()` alone helps against the fatal error, not against the host's
+  count (Zend allocator behaviour as the performance reviewer describes it; not measured here). `gc_mem_caches()` gives
+  back at once the 2 MB chunks left completely empty; a chunk that still holds one live block stays.
+  So the gain is those empty chunks, not the whole array: the XML stage needs the string plus the part of the array
+  left in partly used chunks instead of array + string. The shops that gain are those whose array fits in
+  `memory_limit` but array + string does not: they fail today at the end of the run. Task 6 moves the failure point
+  (the largest catalogue that fits) up; it does not remove it. At the target (50,000 products, 128 MB) it does not make
+  the run fit: the array alone is 115 to 175 MB, so the run still fails while it builds the array. The real fix is to
+  stream the XML (F-UP-013-01). The statistics' `memory_peak` drops only on runs whose peak was in the XML stage;
+  at 500 products the peak is in the build stage, so the measurement checks the freed memory, and the peak and RSS
+  only for no regression.
 - **What could break, and the cover.** `products_exported` read after the array is gone (`GenerationFinishedTest`, a new
-  `data` method; the lock-lost path still counts the array); a change of the XML (`xmlProcess()` untouched; the feed
+  `data` method; the lock-lost path counts the array before it empties it); a second run in the same request
+  (`GenerationFinishedTest`, `reset_run_state()`); a change of the XML (`xmlProcess()` untouched; the feed
   scenario suite must exit 0 with the merge base's totals); other readers (none, above). Not a regression: 1.2.4 kept the
   array too.
 - **Recommendation: yes**, in this release: small, the public payload and the XML unchanged, and the gain lands where
-  large shops fail today, the XML stage at the end of the run. If no: task 6 and requirements 34, 35 are deleted, and
+  large shops fail today, the XML stage at the end of the run. If no: task 6 and requirements 34 to 36 are deleted, and
   Performance budget becomes `Scale: none`.
 - **Answer (Theo, 2026-12-16): yes.** Task 6 is in this PR; the performance measurement uses at most 500 products.
 
