@@ -891,7 +891,7 @@ Code patterns detected with dc-dev-team 0.10.0, 2026-11-30.
 | DCP-001 | not-applicable | 2026-11-30 | | No license key: free plugin distributed through wordpress.org. |
 | DCP-002 | already-present | 2026-11-30 | | `.editorconfig` byte-identical to the canonical one (`cmp` clean). |
 | DCP-003 | applied | 2026-11-30 | #1 | Commits 44802ad and 3d02dbb, checked with `git diff -w`. Strict comparisons and `current_time()` sniffs left as they are (they change behaviour). |
-| DCP-004 | applied | 2026-11-30 | #1 | Plugin Name, README name line, Contributors and Stable tag kept (wordpress.org listing); Plugin URI is the wordpress.org page; header order, Author URI and README `Version` line done. |
+| DCP-004 | applied | 2026-11-30 | #1 | Plugin Name, README name line, Contributors and Stable tag kept (wordpress.org listing); Plugin URI is the wordpress.org page; header order, Author URI and README `Version` line done. Deviation (spec 024, D2a): no `Tested up to` in the PHP header (README.txt only) until kit issue dc-plugin-dev-kit#26 is done. |
 | DCP-005 | applied | 2026-11-30 | #1 | Spec 001, commit 6025a2d: `Dicha_Skroutz_Feed::declare_woocommerce_features_compatibility()` in the core class, `custom_order_tables` and `cart_checkout_blocks` both `true`; the admin method is removed. |
 | DCP-006 | skipped | 2026-11-30 | #1 | Theo: releases go to wordpress.org over SVN, by hand; the shared workflow is not needed. `.github/workflows/release.yml` is a GitHub-only release instead (checks the versions, tag, GitHub Release with the changelog and the zip). Re-open only if the plugin moves to the dicha.gr update server. |
 | DCP-007 | applied | 2026-11-30 | chore/dc-dev-team-adopt | No `.distignore` before; no plugin-specific lines needed. |
