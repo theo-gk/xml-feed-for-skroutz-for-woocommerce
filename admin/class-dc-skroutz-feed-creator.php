@@ -1628,7 +1628,8 @@ class Dicha_Skroutz_Feed_Creator {
 		$tmp_xml_path = $filename_with_path . $tmp_suffix;
 		$tmp_zip_path = $filename_with_path . '.zip' . $tmp_suffix;
 
-		$file_creation_result = $wp_filesystem->put_contents( $tmp_xml_path, $xml_datas );
+		// phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a failure is reported through File_Writer::failure(), no warning with the random path reaches a log
+		$file_creation_result = @$wp_filesystem->put_contents( $tmp_xml_path, $xml_datas );
 
 		if ( ! $file_creation_result ) {
 			$this->xml_creation_errors[] = Dicha_Skroutz_Feed_File_Writer::failure( $filename_with_path );
@@ -1740,9 +1741,16 @@ class Dicha_Skroutz_Feed_Creator {
 	 */
 	private function remove_temp_files( array $paths ): void {
 
+		global $wp_filesystem;
+
 		foreach ( $paths as $path ) {
 			if ( file_exists( $path ) ) {
 				wp_delete_file( $path );
+
+				// a FTP or SSH filesystem owns the file: the PHP user cannot delete it
+				if ( 'direct' !== $wp_filesystem->method ) {
+					$wp_filesystem->delete( $path );
+				}
 			}
 		}
 	}

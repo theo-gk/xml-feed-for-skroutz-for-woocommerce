@@ -331,6 +331,12 @@ class Dicha_Skroutz_Feed_Folder {
 
 			if ( ( time() - (int) filemtime( $file ) ) > Dicha_Skroutz_Feed_Generation_Lock::STALE_AFTER ) {
 				wp_delete_file( $file );
+
+				// a FTP or SSH filesystem owns the file: the PHP user cannot delete it
+				if ( file_exists( $file ) && is_object( $GLOBALS['wp_filesystem'] ?? null ) && 'direct' !== $GLOBALS['wp_filesystem']->method ) {
+					$GLOBALS['wp_filesystem']->delete( $file );
+				}
+
 				++$deleted;
 			}
 		}
