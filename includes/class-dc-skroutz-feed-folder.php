@@ -158,7 +158,7 @@ class Dicha_Skroutz_Feed_Folder {
 		$kept = [];
 
 		foreach ( array_unique( $bases ) as $name ) {
-			if ( is_file( $folder . $name . '.xml' ) ) {
+				if ( is_file( $folder . $name . '.xml' ) || is_file( $folder . $name . '.xml.zip' ) ) {
 				$kept[] = $name;
 			}
 		}
