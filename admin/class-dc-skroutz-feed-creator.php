@@ -269,14 +269,8 @@ class Dicha_Skroutz_Feed_Creator {
 
 		// echo '<pre>'; print_r( $this->options ); echo '</pre>';
 
-		// Add compatibility with RightPress - Pricepep - WooCommerce Dynamic Pricing, Discounts & Fees
-		add_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
-
-		// Build product data for export
-		$this->build_product_export_data();
-
-		// Add compatibility with RightPress - Pricepep - WooCommerce Dynamic Pricing, Discounts & Fees
-		remove_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
+		// Build product data for export, in the feed context (compatibility with RightPress dynamic pricing)
+		Dicha_Skroutz_Feed_Feed_Context::run( fn() => $this->build_product_export_data() );
 
 		$this->heartbeat();
 
@@ -741,13 +735,11 @@ class Dicha_Skroutz_Feed_Creator {
 			sort( $found );
 
 			if ( [] !== $found ) {
-				add_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
-				$this->build_product_export_data( $queried );
+				Dicha_Skroutz_Feed_Feed_Context::run( fn() => $this->build_product_export_data( $queried ) );
 			}
 		}
 		finally {
 			remove_filter( 'dicha_skroutz_feed_product_query_args', $narrow_query, PHP_INT_MAX );
-			remove_filter( 'rp_wcdpd_request_is_product_feed', '__return_true' );
 		}
 
 		return [
@@ -1748,13 +1740,13 @@ class Dicha_Skroutz_Feed_Creator {
 					// Exception: if additional images, then don't create sub-nodes, but add same-level nodes
 					if ( in_array( $node_name, $this->fields_in_cdata ) ) {
 						foreach ( $value as $additional_img_url ) {
-							$xml_data->addChildCData( $node_name, $this->decode_for_cdata( $node_name, $this->sanitize_xml_text( $additional_img_url ) ) );
+							$xml_data->addChildCData( $node_name, Dicha_Skroutz_Feed_Xml_Text::decode( $node_name, $this->sanitize_xml_text( $additional_img_url ) ) );
 						}
 					}
 					else {
 						foreach ( $value as $additional_img_url ) {
 							$child    = $xml_data->addChild( $node_name );
-							$child[0] = html_entity_decode( (string) $this->sanitize_xml_text( $additional_img_url ), ENT_QUOTES | ENT_XML1, 'UTF-8' );
+							$child[0] = Dicha_Skroutz_Feed_Xml_Text::decode( $node_name, $this->sanitize_xml_text( $additional_img_url ) );
 						}
 					}
 				}
@@ -1771,35 +1763,15 @@ class Dicha_Skroutz_Feed_Creator {
 				if ( $value === '' ) continue;
 
 				if ( in_array( $node_name, $this->fields_in_cdata ) ) {
-					$xml_data->addChildCData( $node_name, $this->decode_for_cdata( $node_name, (string) $value ) );
+					$xml_data->addChildCData( $node_name, Dicha_Skroutz_Feed_Xml_Text::decode( $node_name, (string) $value ) );
 				}
 				else {
 					// write as escaped text: addChild( $name, $value ) leaves a bare & unescaped; entities WordPress stores (&amp;) are decoded first, so they are not escaped twice
 					$child    = $xml_data->addChild( $node_name );
-					$child[0] = $this->decode_for_cdata( $node_name, (string) $value );
+					$child[0] = Dicha_Skroutz_Feed_Xml_Text::decode( $node_name, (string) $value );
 				}
 			}
 		}
-	}
-
-
-	/**
-	 * Decodes the entities of a value once, for the CDATA and the escaped-text branch alike (term names are stored escaped).
-	 *
-	 * The description is not decoded again: the data helper already decoded it.
-	 *
-	 * @param string $node_name The node the value goes into.
-	 * @param string $value     The value.
-	 *
-	 * @return string
-	 */
-	private function decode_for_cdata( string $node_name, string $value ): string {
-
-		if ( 'description' === $node_name ) {
-			return $value;
-		}
-
-		return html_entity_decode( $value, ENT_QUOTES | ENT_XML1, 'UTF-8' );
 	}
 
 

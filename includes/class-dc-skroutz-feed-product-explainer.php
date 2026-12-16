@@ -92,8 +92,10 @@ class Dicha_Skroutz_Feed_Product_Explainer {
 					$checks = array_merge( $checks, $this->checks->variation_checks( $product, $root ) );
 				}
 
-				$price     = $this->checks->price( $product );
-				$available = $this->checks->availability( $product );
+				// The prices the feed shows (RightPress dynamic pricing reads the feed context).
+				list( $price, $available ) = Dicha_Skroutz_Feed_Feed_Context::run(
+					fn() => [ $this->checks->price( $product ), $this->checks->availability( $product ) ]
+				);
 			}
 		}
 
