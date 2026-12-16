@@ -398,7 +398,7 @@ class Dicha_Skroutz_Feed_Abilities {
 		return [
 			'applied' => true,
 			'result'  => $outcome['result'] ?? [],
-			'message' => $logged ? 'Applied and kept in the change log.' : 'Applied.',
+			'message' => $definition['applied_message'] ?? ( $logged ? 'Applied and kept in the change log.' : 'Applied.' ),
 		];
 	}
 
